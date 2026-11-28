@@ -887,6 +887,8 @@ class GamedayComponent : public Component, public AsyncWebHandler {
                          const char *comp_slug = nullptr);
   void emit_(const ::espn::Splash &splash);
   // countdown: a kickoff countdown replaces the clock.
+  // The ticker switches; view_w 0 for the main board
+  TickerOptions ticker_opts_(int view_w) const;
   // view_w: the drawing's width; 0 for the main board.
   void game_fields_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f, bool countdown = false,
                     int view_w = 0);

@@ -720,13 +720,15 @@ std::string football_situation(const GameSnapshot &s, bool wide) {
   return wide && !s.short_down_distance.empty() ? ball_on(s) : s.down_distance;
 }
 
-std::string narrow_ticker(std::string line, const GameSnapshot &s) {
-  if (s.sport != Sport::FOOTBALL || s.state != GameState::IN)
+std::string narrow_ticker(std::string line, const GameSnapshot &s, TickerOptions o) {
+  if (s.state != GameState::IN)
     return line;
-  const std::string spot = football_situation(s, true);
-  const size_t at = spot.empty() ? std::string::npos : line.find(spot);
-  if (at != std::string::npos)
-    line.replace(at, spot.size(), s.down_distance);
+  o.wide = true;
+  const std::string wide = status_text(s, o, "");
+  o.wide = false;
+  // Cards and rotations replace the line: left alone
+  if (line.rfind(wide, 0) == 0)
+    line.replace(0, wide.size(), status_text(s, o, ""));
   return line;
 }
 

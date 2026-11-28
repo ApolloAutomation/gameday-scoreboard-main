@@ -65,11 +65,12 @@ These three, Down and distance, Count and at-bat and Match stats, are the game s
 With every switch off during play, or in hockey and basketball with **Last play** off, the ticker shows the game's name, a playoff series, the venue and the TV channel, like **Hilton Coliseum | NBA TV**, so it never repeats the clock row. Only when ESPN sends none of those does it show ESPN's short status for the game, the same as the clock row, holding still when it fits.
 
 :::note[Coming in the next release]
-During play the ticker never repeats what the board already shows, and it always has something to scroll.
+During play the ticker never repeats what the board already shows, and it usually has more to scroll.
 
-- On a board 128 wide or more, the down and distance has its own row under the clock, so football's **Down and distance** part says only where the ball is, like **Ball on UK 40**, or **Ball on the 50** at midfield, still after **RED ZONE** inside the 20. On a single 64x64 panel, and in a second area one panel wide, it keeps the whole line, like "3rd & 4 at FIU 31".
+- On a board 128 wide or more, the down and distance has its own row under the clock, so football's **Down and distance** part says only where the ball is, like **Ball on UK 40**, or **Ball on the 50** at midfield, with **RED ZONE** before it inside the 20. On a single 64x64 panel, and in a second area one panel wide, it keeps the whole line, like "3rd & 4 at FIU 31".
+- On a board 128 wide or more, baseball's count and outs are drawn beside the bases, so **Count and at-bat** gives only the pitcher and batter there. On a single 64x64 panel, and in a second area one panel wide, it starts with the count, like "2-1, 2 outs".
+- In basketball, a board 128 wide or more already shows the playoff series under the clock, so the ticker leaves it out there. A second area one panel wide keeps it.
 - After the situation and the last play, every live game in football, baseball, basketball, hockey and soccer goes on with the game's name, a playoff series or cup stage, the venue and the TV channel, then your favorite players, bets and props. A college football game with **Last play** off reads like **Ball on UK 40 | Kroger Field | ESPN**.
-- In basketball, a board 128 wide or more already shows the playoff series under the clock, so the ticker leaves it out there.
 :::
 
 The game clock always has its own row on the board, so it never goes in the ticker.

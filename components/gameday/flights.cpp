@@ -1595,7 +1595,7 @@ Card card_of(const Plane &p, RouteCache *routes, const Units &u, uint32_t now_s)
   c.sub = c.route ? c.from + "-" + c.to : c.tail;
   c.type_code = p.type;
   c.reg = p.reg;
-  // No airline: the registration, unless shown or the type's line has it
+  // No airline: the registration, unless shown
   const bool typed = p.type[0] != '\0' || cat != nullptr;
   if (c.who.empty() && typed && c.reg != c.label && c.reg != c.tail)
     c.who = c.reg;

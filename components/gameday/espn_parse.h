@@ -583,12 +583,12 @@ void carry_football(const GameSnapshot &prev, GameSnapshot &next);
 // ESPN also sets isRedZone on tries and after scores.
 bool in_red_zone(const GameSnapshot &s);
 
-// "Ball on UK 40" from the down text; "" without a spot.
+// "Ball on UK 40"; "" without a spot
 std::string ball_on(const GameSnapshot &s);
 // The ticker's down part; wide boards show the down already.
 std::string football_situation(const GameSnapshot &s, bool wide);
 // A wide board's ticker line for a narrow one
-std::string narrow_ticker(std::string line, const GameSnapshot &s);
+std::string narrow_ticker(std::string line, const GameSnapshot &s, TickerOptions o);
 
 // The team endpoint does not say which league answered, so a freshly parsed
 // Schedule carries league 0 (NFL). Favorites and the live modes choose the
