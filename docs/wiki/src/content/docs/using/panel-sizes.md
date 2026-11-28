@@ -73,7 +73,7 @@ Two rows of two, and three or four panels in a row, can show something else besi
 On three or four panels in a row, the two tickers share the bottom line, so they're kept apart: the board's ticker stops a few dots short of the second area, behind a dim divider, and the second area's ticker holds still, showing one item at a time in small letters every few seconds, behind a small mark for what it shows. Under the area's clock it scrolls. See [The second area's ticker](/using/ticker/#the-second-areas-ticker).
 
 :::note[Coming in the next release]
-While the second area shows **Live games**, the board's ticker leaves out its **Other scores**, since the area's ticker already scrolls them. See [The switches](/using/ticker/#the-switches).
+While the second area shows **Live games**, the board's ticker leaves out its **Other scores**, since the area's ticker already scrolls them. While it shows **Game details**, the board's ticker leaves out the game leaders and the chance to win, which the area's ticker has, and while it shows **A second team's game**, that game isn't among the board's other scores. See [The switches](/using/ticker/#the-switches).
 :::
 
 | Arrangement | The second area | Starts on |

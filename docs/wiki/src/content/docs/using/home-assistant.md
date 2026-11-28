@@ -78,7 +78,7 @@ A few diagnostic sensors, the Wi-Fi signal and the free memory readings, are the
 
 The firmware for the MoonHub75 pinout, on an Apollo M-1 or a board you built, also shows a **Microphone Enabled** switch, because the M-1 and the MoonHub75 carry a microphone. The panel doesn't use it.
 
-Favorites, the timezone, the ticker switches, the celebrations, the Live games leagues, the panel layout and the newer settings, like the idle display, the night hours, the second area and its **Full screen** switch, favorite players, bets and [Weather](/using/weather/) with its **Weather warnings in the ticker** switch, have no entities. Set them on the device page. Game Status leaves out bets, favorite players' stat lines and the address line the ticker shows after joining Wi-Fi.
+Favorites, the timezone, the other ticker switches, the celebrations, the Live games leagues, the panel layout and the newer settings, like the idle display, the night hours, the second area and its **Full screen** switch, favorite players, bets and [Weather](/using/weather/) with its **Weather warnings in the ticker** switch, have no entities. Set them on the device page. Game Status leaves out bets, favorite players' stat lines and the address line the ticker shows after joining Wi-Fi.
 
 ## What you can automate
 

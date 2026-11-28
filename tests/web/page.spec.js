@@ -2278,6 +2278,17 @@ test("live parts: game leaders, live odds and other scores start on, each posts 
   await expect(sw("Last play")).toBeVisible();
   for (const name of ["Game leaders", "Live odds", "Other scores"])
     await expect(sw(name)).toBeHidden();
+  // Golf alone has none; soccer alone has no leaders
+  await reset(request, { team: { l: "pga", id: 1106, abbr: "PGA", name: "PGA Tour" }, favs: [{}, {}, {}, {}] });
+  await page.reload();
+  await expect(sw("Last play")).toBeVisible();
+  for (const name of ["Game leaders", "Live odds", "Other scores"])
+    await expect(sw(name)).toBeHidden();
+  await reset(request, { team: { l: "mls", id: 18418, abbr: "ATX", name: "Austin FC" }, favs: [{}, {}, {}, {}] });
+  await page.reload();
+  await expect(sw("Game leaders")).toBeHidden();
+  await expect(sw("Live odds")).toBeVisible();
+  await expect(sw("Other scores")).toBeVisible();
 });
 
 test("the picker has a tab per league and follows a team from another sport", async ({ page, request }) => {

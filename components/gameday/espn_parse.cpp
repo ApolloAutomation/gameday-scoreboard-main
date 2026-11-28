@@ -464,10 +464,11 @@ void put_chars(char *dst, size_t cap, const std::string &s) { GolfRow::put(dst, 
 
 void put_top(GameSnapshot &s, JsonObjectConst l, const std::string &stat) {
   const uint32_t id = id_of(l["athlete"]["id"]);
-  for (const TopLine &t : s.tops)
-    if (id != 0 && t.athlete == id)
-      return;
   const std::string name = leader_name(str_or_empty(l["athlete"]["shortName"]));
+  // A player once; by name when ESPN gives no id
+  for (const TopLine &t : s.tops)
+    if (id != 0 ? t.athlete == id : name == t.name)
+      return;
   const std::string v = stat_trim(stat, sizeof(TopLine::stat) - 1);
   if (s.tops.size() >= kTopMax || name.empty() || v.empty())
     return;
@@ -486,9 +487,13 @@ JsonObjectConst cat_leader(JsonObjectConst c, const char *cat, int nth = 0) {
   return JsonObjectConst();
 }
 
+// -1 unless 0 to 999
 int count_of(JsonObjectConst l) {
   const std::string v = str_or_empty(l["displayValue"]);
-  return v.empty() || !isdigit((unsigned char) v[0]) ? -1 : atoi(v.c_str());
+  if (v.empty() || !isdigit((unsigned char) v[0]))
+    return -1;
+  const long n = strtol(v.c_str(), nullptr, 10);
+  return n > 999 ? -1 : (int) n;
 }
 
 // Points leader as goals and assists when they add up
@@ -499,7 +504,7 @@ void hockey_tops(JsonObjectConst c, GameSnapshot &s) {
   if (pv > 0) {
     const int gv = id_of(g["athlete"]["id"]) == pid ? count_of(g) : -1;
     const int av = id_of(a["athlete"]["id"]) == pid ? count_of(a) : -1;
-    char buf[24];
+    char buf[32];
     if (gv > 0 && av > 0 && gv + av == pv)
       snprintf(buf, sizeof buf, "%d G, %d A", gv, av);
     else if (gv == pv || av == pv)
@@ -526,7 +531,7 @@ void side_tops(JsonObjectConst c, Sport sport, GameSnapshot &s) {
   JsonObjectConst r = cat_leader(c, "rating"), p = cat_leader(c, "points");
   if (!r.isNull())
     put_top(s, r, str_or_empty(r["displayValue"]));
-  if (count_of(p) >= 0)
+  if (count_of(p) > 0)
     put_top(s, p, str_or_empty(p["displayValue"]) + " PTS");
 }
 
@@ -576,11 +581,21 @@ void tops_from_event(JsonObjectConst ev, Sport sport, GameSnapshot &s) {
 }
 
 void add_live_extras(std::string &out, const GameSnapshot &s, const TickerOptions &o, const std::string &series) {
-  if (o.leaders)
-    add_part(out, tops_text(s, o));
-  if (o.live_odds)
-    add_part(out, live_odds_text(s));
-  add_part(out, o.others);
+  std::string tops = o.leaders ? tops_text(s) : std::string();
+  const std::string odds = o.live_odds ? live_odds_text(s) : std::string();
+  std::string others = o.others;
+  // Over kLiveMax: other games go first, then leaders
+  auto over = [&]() { return tops.size() + odds.size() + others.size() > kLiveMax; };
+  while (over() && !others.empty()) {
+    const size_t cut = others.rfind(" | ");
+    others.resize(cut == std::string::npos ? 0 : cut);
+  }
+  for (size_t n = kTopMax - 1; over() && n >= 2; n--)
+    tops = tops_text(s, n);
+  add_part(out, tops);
+  add_part(out, odds);
+  if (!others.empty())
+    add_part(out, "Scores: " + others);
   add_part(out, s.game_name);
   add_part(out, series);
   if (s.venue != s.game_name)
@@ -896,12 +911,18 @@ std::string leader_name(const std::string &short_name) {
   return n;
 }
 
-std::string tops_text(const GameSnapshot &s, const TickerOptions &o) {
+std::string tops_text(const GameSnapshot &s, size_t max) {
   std::string out;
-  for (const TopLine &t : s.tops)
-    if (!o.is_fav(t.athlete))
-      add_part(out, std::string(t.name) + " " + t.stat);
+  for (size_t i = 0; i < s.tops.size() && i < max; i++)
+    add_part(out, std::string(s.tops[i].name) + " " + s.tops[i].stat);
   return out;
+}
+
+bool top_shown(const std::string &line, const GameSnapshot &s, uint32_t athlete) {
+  for (const TopLine &t : s.tops)
+    if (athlete != 0 && t.athlete == athlete && line.find(std::string(t.name) + " " + t.stat) != std::string::npos)
+      return true;
+  return false;
 }
 
 std::string win_chance(const GameSnapshot &s) {

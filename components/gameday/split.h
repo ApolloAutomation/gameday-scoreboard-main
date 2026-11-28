@@ -348,16 +348,18 @@ inline std::string rot_ticker(const std::vector<WatchGame> &games, uint8_t cur_l
   return out;
 }
 
-// The main ticker's other live scores in the board's league
+// Other live league games, best watch_rank first
+// skip: the second area's game
 static const size_t kOtherScores = 4;
 inline std::string other_scores(const std::vector<WatchGame> &games, uint8_t league, const std::string &board_event,
-                                uint32_t cycle, size_t max = kOtherScores) {
+                                uint32_t cycle, const std::string &skip = "", size_t max = kOtherScores) {
   std::string out;
   size_t n = 0;
   for (const auto &g : games) {
     if (n >= max)
       break;
-    if (g.league != league || !rot_ok(g, league, board_event) || cycle - g.read_cycle > kWatchStaleCycles)
+    if (g.league != league || !rot_ok(g, league, board_event) || cycle - g.read_cycle > kWatchStaleCycles ||
+        (!skip.empty() && skip == g.event_id))
       continue;
     out += (out.empty() ? "" : " | ") + rot_score(g);
     n++;

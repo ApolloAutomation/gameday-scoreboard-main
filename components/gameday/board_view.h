@@ -13,6 +13,7 @@
 #include "apps.h"
 #include "board_layout.h"
 #include "field.h"
+#include "ticker_hold.h"
 #include "ticker_seam.h"
 
 namespace esphome::gameday {
@@ -124,6 +125,8 @@ struct DrawResult {
 
 // The bound board, or nullptr before binding
 BoardView *board_view();
+// The main ticker's scroll pass for its current line
+::espn::TickerPass board_ticker_pass();
 // Copies bound into PSRAM; nullptr when out of memory
 BoardView *board_view_set(const BoardView &bound);
 // Builds splash tiles and clock AM/PM widgets, once

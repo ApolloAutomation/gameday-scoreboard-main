@@ -1247,10 +1247,11 @@ void GamedayComponent::players_changed_(uint8_t halves) {
     this->rebuild_state_(&this->last_fields_);
 }
 
-std::vector<std::string> GamedayComponent::player_lines_(const GameSnapshot &g, uint8_t league) const {
+std::vector<std::string> GamedayComponent::player_lines_(const GameSnapshot &g, uint8_t league,
+                                                         const std::string *shown) const {
   if (this->demo_playing_())
     return {};
-  return ::espn::player_lines(g, league, this->players_.players);
+  return ::espn::player_lines(g, league, this->players_.players, shown);
 }
 
 bool GamedayComponent::bets_tick_() {
@@ -5481,9 +5482,12 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
       this->field_fields_(f, this->game_, this->split_area().w, false);
     if (!this->a2_take_splash_)
       f.splash_text.clear();
-    // A narrow area has no down row
-    if (this->split_area().w < 128 && !f.field)
-      f.status_text = ::espn::narrow_ticker(f.status_text, this->game_, this->live_opts_(this->game_, 64));
+    // No down row: the board's line, narrowed
+    const ::espn::TickerHold &h = this->tick_hold_;
+    const std::string &line = f.status_text;
+    if (this->split_area().w < 128 && !f.field && !h.narrow.empty() && line.size() >= h.text.size() &&
+        line.compare(line.size() - h.text.size(), std::string::npos, h.text) == 0)
+      f.status_text.replace(line.size() - h.text.size(), std::string::npos, h.narrow);
     if (f.sport == (uint8_t) ::espn::Sport::BASEBALL && f.game_state == "IN" && f.outs >= 0)
       f.down_distance = (f.situation.empty() ? std::string() : f.situation + " ") + std::to_string(f.outs) + " OUT";
     return;
@@ -5546,7 +5550,7 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
     f.status_text = ::espn::rot_ticker(this->watch_, this->rot_league_, this->rot_event_, this->mode_league_(),
                                        mg.event_id);
   } else {
-    for (const std::string &line : this->player_lines_(*g, league))
+    for (const std::string &line : this->player_lines_(*g, league, &f.status_text))
       f.status_text += (f.status_text.empty() ? "" : " | ") + line;
     this->bets_ticker_(*g, league, f);
     this->props_ticker_(*g, league, f);
@@ -6541,6 +6545,25 @@ std::string GamedayComponent::kickoff_of_(const GameSnapshot &s) const {
   return ::espn::kickoff_label(kick, now, s.time_tbd);
 }
 
+void GamedayComponent::hold_ticker_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f) {
+  const bool live = g.valid && g.state == GameState::IN && splash.text.empty() && !this->demo_playing_() &&
+                    this->main_view_ == ::espn::MainView::GAMEDAY && this->idle_view_ == ::espn::IdleView::BOARD;
+  ::espn::TickerPass pass;
+#ifdef USE_LVGL
+  if (live)
+    pass = board_ticker_pass();
+#endif
+  uint32_t wait = 0;
+  if (this->tick_hold_.take(live, g.event_id, f.status_text, millis(), pass, wait)) {
+    // Same deadline each time, so one redraw
+    this->set_timeout("ticker_hold", wait + 20, [this]() { this->emit_({}); });
+    return;
+  }
+  this->cancel_timeout("ticker_hold");
+  const bool narrow = this->a2_show_() != ::espn::SplitShow::OFF && this->split_area().w < 128 && !this->field_on_(g);
+  this->tick_hold_.narrow = narrow ? ::espn::narrow_ticker(f.status_text, g, this->live_opts_(g, 64)) : std::string();
+}
+
 void GamedayComponent::emit_(const ::espn::Splash &splash) {
   // Games starting or ending take the panel back now.
   this->idle_update_();
@@ -6548,6 +6571,7 @@ void GamedayComponent::emit_(const ::espn::Splash &splash) {
   const GameSnapshot &g = this->game_;
   UpdateFields f;
   this->game_fields_(g, splash, f);
+  this->hold_ticker_(g, splash, f);
   const bool board = g.valid && ::espn::is_board_sport(g.sport);
   const GameSnapshot &ha = this->ha_game_();
   f.ha_status_text = ::espn::ha_status_text(ha, board && &ha == &g ? f.kickoff : this->kickoff_of_(ha));
@@ -6785,10 +6809,6 @@ TickerOptions GamedayComponent::ticker_opts_(int view_w) const {
   opts.wide = (view_w > 0 ? view_w : this->board_px_()) >= 128;
   opts.leaders = this->ticker_leaders();
   opts.live_odds = this->ticker_live_odds();
-  int n = 0;
-  for (const ::espn::FavPlayer &p : this->players_.players)
-    if (!::espn::player_empty(p) && n < TickerOptions::kFavMax)
-      opts.fav[n++] = p.athlete;
   return opts;
 }
 
@@ -6797,9 +6817,21 @@ __attribute__((noinline)) TickerOptions GamedayComponent::live_opts_(const GameS
   if (&g != &this->game_)
     return opts;
   opts.team_standing = this->standing_text_();
+  const bool split = this->a2_show_() != ::espn::SplitShow::OFF;
+  // Game details in the area has them already
+  if (split && this->a2_view_ == ::espn::AreaView::DETAIL)
+    opts.leaders = opts.live_odds = false;
   // The second area's Live games already scrolls them
-  if (this->ticker_other_scores() && !this->rotation_on_() && g.valid && g.state == GameState::IN)
-    opts.others = ::espn::other_scores(this->watch_, this->board_league_(), g.event_id, this->watch_cycle_);
+  if (!this->ticker_other_scores() || this->rotation_on_() || this->demo_playing_() || !g.valid ||
+      g.state != GameState::IN)
+    return opts;
+  // The second team's game is in the area
+  std::string skip;
+  if (split && this->a2_show_() == ::espn::SplitShow::TEAM && !this->a2_team_.empty())
+    skip = this->a2_team_[0].game.event_id;
+  // Cycles a held watcher hasn't counted yet
+  const uint32_t cycle = this->watch_cycle_ + (millis() - this->watch_cycle_ms_) / ::espn::kWatchCycleMs;
+  opts.others = ::espn::other_scores(this->watch_, this->board_league_(), g.event_id, cycle, skip);
   return opts;
 }
 
@@ -6947,7 +6979,7 @@ void GamedayComponent::game_fields_(const GameSnapshot &g, const ::espn::Splash 
   f.ticker_spans.clear();
   // Players and bets only on the mode's own game.
   if (&g == &this->game_) {
-    for (const std::string &line : this->player_lines_(g))
+    for (const std::string &line : this->player_lines_(g, this->board_league_(), &f.status_text))
       f.status_text += (f.status_text.empty() ? "" : " | ") + line;
     this->bets_ticker_(g, this->board_league_(), f);
     this->props_ticker_(g, this->board_league_(), f);

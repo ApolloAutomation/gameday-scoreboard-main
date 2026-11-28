@@ -50,6 +50,7 @@
 #include "source_mlbstats.h"
 #include "split.h"
 #include "startup.h"
+#include "ticker_hold.h"
 #include "update_mirror.h"
 #include "watch.h"
 #include "wifi_history.h"
@@ -899,6 +900,9 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void take_game_on_now_(const ::espn::Team *team, Schedule &s, const std::string &done_event,
                          const char *comp_slug = nullptr);
   void emit_(const ::espn::Splash &splash);
+  // A live change waits for the scroll pass to end
+  void hold_ticker_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f);
+  ::espn::TickerHold tick_hold_;
   // countdown: a kickoff countdown replaces the clock.
   // The ticker switches; view_w 0 for the main board
   TickerOptions ticker_opts_(int view_w) const;
@@ -1296,7 +1300,9 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   std::vector<std::string> player_lines_(const GameSnapshot &g) const {
     return this->player_lines_(g, this->board_league_());
   }
-  std::vector<std::string> player_lines_(const GameSnapshot &g, uint8_t league) const;
+  // shown: a ticker whose leader lines aren't repeated
+  std::vector<std::string> player_lines_(const GameSnapshot &g, uint8_t league,
+                                         const std::string *shown = nullptr) const;
   int64_t next_midnight_(int64_t now) const;
   void start_fav_job_(uint32_t now);
   void apply_fav_job_(uint32_t now);

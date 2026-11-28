@@ -72,7 +72,7 @@ void test_parse() {
   FCHECK(f.drive_plays == 1 && f.drive_yards == 5 && f.drive_secs == 0);
   FCHECK(buf.home_win == 31);
   FCHECK(f.periods == 2 && f.line[0][0] == 3 && f.line[0][1] == 0 && f.line[1][0] == 0);
-  FCHECK(tops_text(buf, TickerOptions{}).find("ALLEN 5/12, 43 YDS, 1 INT | COOK III 13 CAR, 23 YDS") == 0);
+  FCHECK(tops_text(buf).find("ALLEN 5/12, 43 YDS, 1 INT | COOK III 13 CAR, 23 YDS") == 0);
   // The other side reads the same document
   const GameSnapshot min = event("event_nfl_live.json", 16);
   FCHECK(min.fb.drive_side == 2 && min.fb.line[1][0] == 3);
@@ -209,11 +209,15 @@ void test_words() {
   const std::string t = field_ticker(duke, o);
   FCHECK(t.find("W.Eget") != std::string::npos);
   FCHECK(t.find(" | Drive: 7 plays, 38 yards, 1:36 | DUKE 84% to win") != std::string::npos);
-  FCHECK(!duke.tops.empty() && t.find(tops_text(duke, o)) != std::string::npos);
+  FCHECK(!duke.tops.empty() && t.find(tops_text(duke)) != std::string::npos);
   // The Game leaders switch drops them here too
   o.leaders = false;
   FCHECK(!duke.tops.empty() && field_ticker(duke, o).find(duke.tops[0].stat) == std::string::npos);
   o.leaders = true;
+  // And Live odds the chance to win
+  o.live_odds = false;
+  FCHECK(field_ticker(duke, o).find("to win") == std::string::npos);
+  o.live_odds = true;
   o.last_play = false;
   FCHECK(field_ticker(duke, o).find("W.Eget pass") == std::string::npos);
   o.last_play = true;

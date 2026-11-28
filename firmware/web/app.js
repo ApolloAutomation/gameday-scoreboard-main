@@ -344,9 +344,9 @@
           <div class="ctl" data-sport="baseball"><label>Count and at-bat<small>Baseball: the count, outs, pitcher and batter.</small></label><button class="sw" data-set="count" aria-label="Count and at-bat"></button></div>
           <div class="ctl" data-sport="soccer"><label>Match stats<small>Soccer: goals, cards, possession and shots.</small></label><button class="sw" data-set="match" aria-label="Match stats"></button></div>
           <div class="ctl"><label>Last play<small>ESPN's latest play in every sport. In soccer, the latest goal or card.</small></label><button class="sw" data-set="play" aria-label="Last play"></button></div>
-          <div class="ctl" id="leadRow"><label>Game leaders<small>During play, each team's top stat lines from ESPN. A favorite player's line isn't repeated.</small></label><button class="sw" data-set="lead" aria-label="Game leaders"></button></div>
-          <div class="ctl" id="liveOddsRow"><label>Live odds<small>During play, ESPN's chance to win. Soccer: the live line and over/under.</small></label><button class="sw" data-set="liveodds" aria-label="Live odds"></button></div>
-          <div class="ctl" id="othersRow"><label>Other scores<small>During play, other live games in the same league that the panel follows for big plays. Left out while the second area shows Live games.</small></label><button class="sw" data-set="others" aria-label="Other scores"></button></div>
+          <div class="ctl" id="leadRow"><label>Game leaders<small>During play, the game's top stat lines from ESPN. A favorite player who leads is shown once, here.</small></label><button class="sw" data-set="lead" aria-label="Game leaders"></button></div>
+          <div class="ctl" id="liveOddsRow"><label>Live odds<small>During play, ESPN's chance to win, since ESPN takes the line down at the start. Soccer: the live line and over/under.</small></label><button class="sw" data-set="liveodds" aria-label="Live odds"></button></div>
+          <div class="ctl" id="othersRow"><label>Other scores<small>During play, up to four other live games in the same league, from the games the panel checks for Switch to big plays in other games. Left out while the second area shows Live games.</small></label><button class="sw" data-set="others" aria-label="Other scores"></button></div>
           <div class="ctl"><label>Pre-game odds and TV<small>The line, over/under and TV channel before the start, in every league, when ESPN has them. Golf: the purse before a tournament, and the TV channel during it. Racing: the TV channel.</small></label><button class="sw" data-set="odds" aria-label="Pre-game odds and TV"></button></div>
         </div>
       </details>
@@ -1382,10 +1382,12 @@
     document.querySelectorAll("#tickerCtls .ctl[data-sport], #alertCtls .alertSport").forEach((row) => {
       row.hidden = row.dataset.sport === "players" ? S.players === undefined : sports.size > 0 && !sports.has(row.dataset.sport);
     });
-    // Older firmware has no live parts
-    $("#leadRow").hidden = S.lead == null;
-    $("#liveOddsRow").hidden = S.liveodds == null;
-    $("#othersRow").hidden = S.others == null;
+    // Older firmware has no live parts; golf and racing neither
+    const played = (list) => sports.size === 0 || list.some((s) => sports.has(s));
+    const teamSports = ["football", "baseball", "basketball", "hockey"];
+    $("#leadRow").hidden = S.lead == null || !played(teamSports);
+    $("#liveOddsRow").hidden = S.liveodds == null || !played(teamSports.concat("soccer"));
+    $("#othersRow").hidden = S.others == null || !played(teamSports.concat("soccer"));
     // Firmware from before big-play alerts has neither.
     $("#alertCtls").hidden = $("#alertFavRow").hidden = S.alerts === undefined;
     $("#animRow").hidden = $("#animTryRow").hidden = S.anim === undefined;

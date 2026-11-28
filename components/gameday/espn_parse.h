@@ -453,20 +453,14 @@ struct TickerOptions {
   // During play: game leaders; chance to win or soccer's line
   bool leaders{true};
   bool live_odds{true};
-  // Favorite players' ids, left out of the leaders
-  static constexpr int kFavMax = 16;
-  uint32_t fav[kFavMax]{};
   // Other live scores in the league, after the odds
   std::string others;
   // Seed or place instead of the record; "" for record.
   std::string team_standing;
-  bool is_fav(uint32_t id) const {
-    for (uint32_t f : this->fav)
-      if (id != 0 && f == id)
-        return true;
-    return false;
-  }
 };
+
+// Leaders, odds and other scores together, at most
+static const size_t kLiveMax = 120;
 
 struct Splash {
   std::string text;
@@ -630,8 +624,10 @@ std::string football_situation(const GameSnapshot &s, bool wide);
 std::string narrow_ticker(std::string line, const GameSnapshot &s, TickerOptions o);
 // "A. St. Brown" is "ST. BROWN"; at most 18
 std::string leader_name(const std::string &short_name);
-// Leaders as "ALLEN 5/12, 43 YDS", favorites left out
-std::string tops_text(const GameSnapshot &s, const TickerOptions &o);
+// The first max leaders as "ALLEN 5/12, 43 YDS"
+std::string tops_text(const GameSnapshot &s, size_t max = kTopMax);
+// The leader's words for athlete appear in line
+bool top_shown(const std::string &line, const GameSnapshot &s, uint32_t athlete);
 // "BUF 69%": the side ESPN favors; "" without one
 std::string win_chance(const GameSnapshot &s);
 // "MIN 56% to win", or soccer's live line

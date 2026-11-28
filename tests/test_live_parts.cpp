@@ -1,13 +1,16 @@
 // The live ticker's game leaders, live odds and other scores.
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 #include <string>
 #include <vector>
 
+#include "ArduinoJson.h"
 #include "espn_parse.h"
 #include "players.h"
 #include "split.h"
+#include "ticker_hold.h"
 
 using namespace espn;
 
@@ -152,25 +155,21 @@ void test_order() {
   o.others = "KC 14 LV 10";
   LCHECK_EQ(status_text(g, o, ""),
             "Edwards makes layup | BALL 14 PTS, 7 AST | EDWARDS 19 PTS | NESMITH 19 PTS | MIN 56% to win | "
-            "KC 14 LV 10 | Cup Final | MIN leads series 1-0 | Target Center | ESPN");
+            "Scores: KC 14 LV 10 | Cup Final | MIN leads series 1-0 | Target Center | ESPN");
   // Each switch drops its part alone
   TickerOptions off = o;
   off.leaders = false;
   LCHECK_EQ(status_text(g, off, ""),
-            "Edwards makes layup | MIN 56% to win | KC 14 LV 10 | Cup Final | MIN leads series 1-0 | Target Center | "
-            "ESPN");
+            "Edwards makes layup | MIN 56% to win | Scores: KC 14 LV 10 | Cup Final | MIN leads series 1-0 | "
+            "Target Center | ESPN");
   off = o;
   off.live_odds = false;
   LCHECK(status_text(g, off, "").find("to win") == std::string::npos);
-  LCHECK(status_text(g, off, "").find("NESMITH 19 PTS | KC 14 LV 10") != std::string::npos);
+  LCHECK(status_text(g, off, "").find("NESMITH 19 PTS | Scores: KC 14 LV 10") != std::string::npos);
   off = o;
   off.others.clear();
   LCHECK(status_text(g, off, "").find("to win | Cup Final") != std::string::npos);
-  // A favorite's line stays; their leader line goes
-  off = o;
-  off.fav[3] = 4594268;
-  LCHECK(status_text(g, off, "").find("EDWARDS") == std::string::npos);
-  LCHECK(status_text(g, off, "").find("BALL 14 PTS, 7 AST | NESMITH") != std::string::npos);
+  // A favorite who leads keeps the leader's place
   FavPlayer list[kPlayerSlots]{};
   list[0].athlete = 4594268;
   list[0].league = (uint8_t) League::NBA;
@@ -181,7 +180,28 @@ void test_order() {
   LCHECK(parse_event_str(slurp("event_nba_live.json"), Sport::BASKETBALL, 16, fg, "", &pw, true));
   const std::vector<std::string> fav = player_lines(fg, (uint8_t) League::NBA, list);
   LCHECK(fav.size() == 1 && fav[0] == "EDWARDS 19 PTS");
-  LCHECK_EQ(tops_text(fg, off), "BALL 14 PTS, 7 AST | NESMITH 19 PTS");
+  const std::string with = status_text(fg, o, "");
+  LCHECK(with.find("BALL 14 PTS, 7 AST | EDWARDS 19 PTS | NESMITH") != std::string::npos);
+  LCHECK(top_shown(with, fg, 4594268));
+  LCHECK(player_lines(fg, (uint8_t) League::NBA, list, &with).empty());
+  // Leaders off: the favorite gets their own line
+  off = o;
+  off.leaders = false;
+  const std::string without = status_text(fg, off, "");
+  LCHECK(!top_shown(without, fg, 4594268));
+  LCHECK(player_lines(fg, (uint8_t) League::NBA, list, &without).size() == 1);
+  LCHECK(!top_shown(with, fg, 0));
+  // Hockey has no favorite lines: the leader stays
+  FavPlayer rust[kPlayerSlots]{};
+  rust[0].athlete = 2591155;
+  rust[0].league = (uint8_t) League::NHL;
+  snprintf(rust[0].name, sizeof rust[0].name, "RUST");
+  GameSnapshot hk = board("event_nhl_end.json", Sport::HOCKEY, 23);
+  hk.short_detail = "10:00 - 2nd";
+  hk.display_clock = "10:00";
+  const std::string hl = status_text(hk, opts(), "");
+  LCHECK(hl.find("RUST 1 G") != std::string::npos);
+  LCHECK(player_lines(hk, (uint8_t) League::NHL, rust, &hl).empty());
   // Football: down, last play, leaders, chance, extras
   GameSnapshot f = board("event_nfl_live.json", Sport::FOOTBALL, 2);
   f.venue = "Stadium";
@@ -211,7 +231,7 @@ void test_order() {
 }
 
 void test_narrow_and_steady() {
-  // A narrow area still swaps the down with every part on
+  // A narrow area still swaps the down
   GameSnapshot f = board("event_ncaa_live.json", Sport::FOOTBALL, 2229);
   TickerOptions o = opts();
   o.wide = true;
@@ -228,17 +248,122 @@ void test_narrow_and_steady() {
   later.display_clock = "0:21";
   later.short_detail = "0:21 - 4th";
   LCHECK_EQ(status_text(later, o, ""), wide);
-  // Bounded: every part capped
-  GameSnapshot big = f;
-  big.tops.clear();
-  for (size_t i = 0; i < 10; i++) {
-    TopLine t;
-    snprintf(t.name, sizeof t.name, "%s", "ABCDEFGHIJKLMNOPQR");
-    snprintf(t.stat, sizeof t.stat, "%s", "1234567890123456789012345678");
-    if (big.tops.size() < kTopMax)
-      big.tops.push_back(t);
+}
+
+// ESPN's document with n made-up leader categories added
+std::string many_leaders(int n) {
+  JsonDocument doc;
+  LCHECK(!deserializeJson(doc, slurp("event_nfl_live.json"), DeserializationOption::NestingLimit(40)));
+  JsonArray cats = doc["competitions"][0]["leaders"].as<JsonArray>();
+  for (int i = 0; i < n; i++) {
+    JsonObject c = cats.add<JsonObject>();
+    c["name"] = "extra" + std::to_string(i);
+    JsonObject l = c["leaders"].to<JsonArray>().add<JsonObject>();
+    l["displayValue"] = "1234567890, 1234567890, 1234567890";
+    l["athlete"]["id"] = std::to_string(9000 + i);
+    l["athlete"]["shortName"] = "A. Abcdefghijklmnopqrstuvw" + std::to_string(i);
   }
-  LCHECK(tops_text(big, o).size() <= kTopMax * (18 + 1 + 28 + 3));
+  std::string out;
+  serializeJson(doc, out);
+  return out;
+}
+
+void test_bounded() {
+  // Leaders stop at four, each name and stat cut
+  GameSnapshot big;
+  LCHECK(parse_event_str(many_leaders(8), Sport::FOOTBALL, 2, big, "", nullptr, true));
+  LCHECK(big.tops.size() == kTopMax);
+  for (const TopLine &t : big.tops)
+    LCHECK(strlen(t.name) <= 18 && strlen(t.stat) <= 28);
+  // The live parts stay within kLiveMax: scores go first
+  TickerOptions o = opts();
+  o.others = "KC 14 LV 10 | BUF 7 MIA 3 | GB 0 CHI 7 | NO 0 TB 0";
+  const std::string line = status_text(big, o, "");
+  const std::string tops = tops_text(big), odds = live_odds_text(big);
+  LCHECK(tops.size() + odds.size() > kLiveMax);
+  LCHECK(line.find("Scores:") == std::string::npos);
+  LCHECK(line.find(tops_text(big, 3)) != std::string::npos);
+  LCHECK(line.find(big.tops[3].name) == std::string::npos);
+  // Then down to two leaders, never fewer
+  GameSnapshot longer = big;
+  for (TopLine &t : longer.tops)
+    snprintf(t.stat, sizeof t.stat, "%s", "1234567890123456789012345678");
+  const std::string two = status_text(longer, o, "");
+  LCHECK(two.find(tops_text(longer, 2)) != std::string::npos);
+  LCHECK(two.find(tops_text(longer, 3)) == std::string::npos);
+  // Room left: some scores stay, whole games only
+  GameSnapshot buf = board("event_nfl_live.json", Sport::FOOTBALL, 2);
+  o.others = "KC 14 LV 10 | BUF 7 MIA 3 | GB 0 CHI 7 | NO 0 TB 0 | LAR 0 ARI 0 | SF 3 SEA 0";
+  const std::string some = status_text(buf, o, "");
+  LCHECK(some.find("Scores: KC 14 LV 10") != std::string::npos);
+  LCHECK(some.find("SF 3 SEA 0") == std::string::npos);
+  LCHECK(some.find(tops_text(buf)) != std::string::npos);
+  // A leader without an id is kept once, by name
+  JsonDocument doc;
+  LCHECK(!deserializeJson(doc, slurp("event_nhl_end.json"), DeserializationOption::NestingLimit(40)));
+  for (JsonObject c : doc["competitions"][0]["competitors"].as<JsonArray>())
+    for (JsonObject cat : c["leaders"].as<JsonArray>())
+      for (JsonObject l : cat["leaders"].as<JsonArray>())
+        l["athlete"].remove("id");
+  std::string noid;
+  serializeJson(doc, noid);
+  GameSnapshot h;
+  LCHECK(parse_event_str(noid, Sport::HOCKEY, 23, h, "", nullptr, true));
+  std::string names;
+  for (const TopLine &t : h.tops)
+    names += std::string(t.name) + ",";
+  LCHECK(names.find("WILSON") == names.rfind("WILSON") && names.find("RUST") == names.rfind("RUST"));
+  // Huge counts are left out
+  LCHECK(!deserializeJson(doc, slurp("event_nhl_end.json"), DeserializationOption::NestingLimit(40)));
+  for (JsonObject c : doc["competitions"][0]["competitors"].as<JsonArray>())
+    for (JsonObject cat : c["leaders"].as<JsonArray>())
+      for (JsonObject l : cat["leaders"].as<JsonArray>())
+        l["displayValue"] = "2147483647";
+  std::string huge;
+  serializeJson(doc, huge);
+  GameSnapshot hh;
+  LCHECK(parse_event_str(huge, Sport::HOCKEY, 23, hh, "", nullptr, true));
+  LCHECK(hh.tops.empty());
+}
+
+void test_hold() {
+  TickerHold h;
+  TickerPass p;
+  p.pass_ms = 60000;
+  p.early_ms = 4000;
+  uint32_t wait = 1;
+  std::string a = "Ball on BUF 31 | ALLEN 5/12 | BUF 69% to win";
+  LCHECK(!h.take(true, "1", a, 1000, p, wait) && wait == 0 && h.text == a);
+  // Near the start a change goes straight up
+  std::string b = "Ball on BUF 31 | ALLEN 5/12 | BUF 70% to win";
+  LCHECK(!h.take(true, "1", b, 3000, p, wait) && h.text == b && h.since == 3000);
+  // Mid-pass a new chance, stat or score waits
+  std::string c = "Ball on BUF 31 | ALLEN 6/13 | BUF 71% to win";
+  LCHECK(h.take(true, "1", c, 23000, p, wait) && c == b && wait == 40000);
+  std::string c2 = "Ball on BUF 40 | ALLEN 6/13 | BUF 72% to win";
+  LCHECK(h.take(true, "1", c2, 33000, p, wait) && c2 == b && wait == 30000);
+  // The same line never restarts it
+  std::string same = b;
+  LCHECK(!h.take(true, "1", same, 40000, p, wait) && h.since == 3000);
+  // At the pass's end the newest goes up
+  std::string d = "Ball on BUF 45 | ALLEN 7/14 | BUF 73% to win";
+  LCHECK(!h.take(true, "1", d, 63000, p, wait) && h.text == d && h.since == 63000);
+  // A splash, a break, another game: at once
+  std::string e = "Halftime | 7-3, 5-5";
+  LCHECK(!h.take(false, "1", e, 70000, p, wait) && h.text == e);
+  std::string f = "Ball on KC 20";
+  LCHECK(!h.take(true, "1", f, 80000, p, wait) && h.text == f);
+  std::string g = "Ball on LV 20";
+  LCHECK(!h.take(true, "2", g, 90000, p, wait) && h.text == g);
+  // A line that fits never waits
+  TickerPass fits;
+  std::string i = "Ball on LV 30";
+  LCHECK(!h.take(true, "2", i, 95000, fits, wait) && h.text == i);
+  // millis() wrapping keeps the hold
+  TickerHold w;
+  std::string x = "x", y = "y";
+  w.take(true, "1", x, 0xFFFFF000u, p, wait);
+  LCHECK(w.take(true, "1", y, 0x00001000u, p, wait) && wait == 60000 - 0x2000);
 }
 
 WatchGame live_game(uint8_t league, const char *id, const char *away, int as, const char *home, int hs,
@@ -264,9 +389,11 @@ void test_other_scores() {
       live_game(nfl, "7", "NO", 0, "TB", 0, 10),   live_game(nfl, "8", "LAR", 0, "ARI", 0, 10),
   };
   games[3].state = GameState::POST;
-  // The league's live games, the board's left out, stale ones too
+  // Live league games; board's and stale ones out
   LCHECK_EQ(other_scores(games, nfl, "2", 10), "KC 14 LV 10 | GB 0 CHI 7 | NO 0 TB 0 | LAR 0 ARI 0");
-  LCHECK_EQ(other_scores(games, nfl, "2", 10, 2), "KC 14 LV 10 | GB 0 CHI 7");
+  LCHECK_EQ(other_scores(games, nfl, "2", 10, "", 2), "KC 14 LV 10 | GB 0 CHI 7");
+  // The second area's game is left out too
+  LCHECK_EQ(other_scores(games, nfl, "2", 10, "6"), "KC 14 LV 10 | NO 0 TB 0 | LAR 0 ARI 0");
   LCHECK_EQ(other_scores(games, nba, "", 10), "BOS 50 NY 48");
   LCHECK_EQ(other_scores(games, nba, "3", 10), "");
   LCHECK_EQ(other_scores({}, nfl, "2", 10), "");
@@ -283,6 +410,8 @@ int run_live_part_tests(int &total) {
   test_live_odds();
   test_order();
   test_narrow_and_steady();
+  test_bounded();
+  test_hold();
   test_other_scores();
   printf("live parts: %d checks, %d failures\n", checks, failures);
   total += checks;

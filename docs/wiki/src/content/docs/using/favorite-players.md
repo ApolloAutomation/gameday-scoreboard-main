@@ -44,7 +44,7 @@ What ESPN lists as leaders depends on the sport:
 A long line is cut after its last part that fits. There's no stat line before the start or after the final.
 
 :::note[Coming in the next release]
-With **Game leaders** on in the Ticker card, the ticker also lists the game's top stat lines for both teams. A favorite player among them keeps their own line, after the game's parts, and isn't listed twice. See [The switches](/using/ticker/#the-switches).
+With **Game leaders** on in the Ticker card, the ticker also lists the game's top stat lines. A favorite player who leads is shown once, in the leaders' place, instead of after the game's parts. In hockey, where favorite players have no stat line, a favorite who leads shows among the leaders too. See [The switches](/using/ticker/#the-switches).
 :::
 
 ## The celebration

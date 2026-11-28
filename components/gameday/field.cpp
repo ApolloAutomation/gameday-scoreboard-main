@@ -357,7 +357,7 @@ std::string field_ticker(const GameSnapshot &g, const TickerOptions &o) {
   if (o.last_play)
     detail::add_last_play(out, g.last_play);
   if (o.leaders)
-    detail::add_part(out, tops_text(g, o));
+    detail::add_part(out, tops_text(g));
   const Football &f = g.fb;
   const int side = ball_side(g);
   if (side != 0 && f.drive_side == side && !f.drive_over && !football_break(g)) {
@@ -365,7 +365,7 @@ std::string field_ticker(const GameSnapshot &g, const TickerOptions &o) {
     if (!d.empty())
       detail::add_part(out, "Drive: " + d);
   }
-  const std::string w = field_win(g);
+  const std::string w = o.live_odds ? field_win(g) : std::string();
   if (!w.empty())
     detail::add_part(out, w + " to win");
   return out;

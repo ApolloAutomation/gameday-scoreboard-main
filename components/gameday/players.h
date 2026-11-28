@@ -146,8 +146,6 @@ inline PlayerWatch roster_watch(const WatchRoster &r, uint8_t league) {
 // Fits ESPN's longest football stat line.
 constexpr size_t kPlayerStatMax = 28;
 
-static_assert(kPlayerSlots <= TickerOptions::kFavMax, "every favorite fits the ticker's list");
-
 // Basketball prefers ESPN's summary line, else led categories.
 inline std::string player_stat(const GameSnapshot &g, uint32_t athlete) {
   if (g.sport == Sport::BASKETBALL) {
@@ -171,13 +169,15 @@ inline std::string player_stat(const GameSnapshot &g, uint32_t athlete) {
 }
 
 // e.g. "ALLEN 21/34, 241 YDS, 2 TD", live only.
-inline std::vector<std::string> player_lines(const GameSnapshot &g, uint8_t league, const FavPlayer *list) {
+// shown: a ticker whose leader lines aren't repeated
+inline std::vector<std::string> player_lines(const GameSnapshot &g, uint8_t league, const FavPlayer *list,
+                                             const std::string *shown = nullptr) {
   std::vector<std::string> out;
   if (!g.valid || g.state != GameState::IN || g.leaders.empty() || league_sport((League) league) != g.sport)
     return out;
   for (int i = 0; i < kPlayerSlots; i++) {
     const FavPlayer &p = list[i];
-    if (player_empty(p) || p.league != league)
+    if (player_empty(p) || p.league != league || (shown != nullptr && top_shown(*shown, g, p.athlete)))
       continue;
     const std::string stat = player_stat(g, p.athlete);
     if (!stat.empty())

@@ -171,14 +171,12 @@ size_t render(const GameSnapshot &prev, const GameSnapshot &g, int64_t now) {
     o.last_play = o.odds = (bits & 2) != 0;
     o.leaders = o.live_odds = (bits & 4) != 0;
     o.wide = (bits & 1) != 0;
-    if (bits & 4) {
-      o.others = "KC 14 LV 10";
-      o.fav[0] = g.tops.empty() ? 0 : g.tops[0].athlete;
-    }
+    if (bits & 4)
+      o.others = "KC 14 LV 10 | BUF 7 MIA 3 | GB 0 CHI 7 | NO 0 TB 0";
     const std::string line = status_text(g, o, kick_local);
     n += esphome::gameday::panel_text(line).size() + narrow_ticker(line, g, o).size();
   }
-  n += tops_text(g, TickerOptions{}).size() + live_odds_text(g).size();
+  n += tops_text(g).size() + tops_text(g, 2).size() + live_odds_text(g).size();
   n += esphome::gameday::panel_text(clock_text(g)).size();
   n += ha_status_text(g, kick_local).size();
   for (int flags = 0; flags < 4; flags++)
