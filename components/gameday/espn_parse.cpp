@@ -686,8 +686,8 @@ std::string status_text(const GameSnapshot &s, const TickerOptions &o, const std
   }
   if (o.down_distance && in_red_zone(s))
     add_part(out, "RED ZONE");
-  if (o.down_distance && !football_break(s))
-    add_part(out, s.down_distance);
+  if (o.down_distance)
+    add_part(out, football_situation(s, o.wide));
   // ESPN leaves stale break words in shortDetail; show the clock.
   const bool words = s.short_detail.find(':') == std::string::npos;
   const std::string clock =
@@ -698,12 +698,38 @@ std::string status_text(const GameSnapshot &s, const TickerOptions &o, const std
     add_part(out, clock);
   if (o.last_play)
     add_last_play(out, s.last_play);
-  // Never repeat the board's clock row
-  if (out.empty() && !o.clock)
-    detail::add_live_extras(out, s, "");
+  detail::add_live_extras(out, s, "");
   if (out.empty())
     out = clock.empty() ? "In Progress" : clock;
   return out;
+}
+
+std::string ball_on(const GameSnapshot &s) {
+  const std::string &dd = s.down_distance;
+  const size_t at = dd.rfind(" at ");
+  if (at == std::string::npos || at + 4 >= dd.size())
+    return "";
+  const std::string spot = dd.substr(at + 4);
+  // Midfield has no side: "at 50"
+  return (spot.find(' ') == std::string::npos ? "Ball on the " : "Ball on ") + spot;
+}
+
+std::string football_situation(const GameSnapshot &s, bool wide) {
+  if (football_break(s))
+    return "";
+  return wide && !s.short_down_distance.empty() ? ball_on(s) : s.down_distance;
+}
+
+std::string narrow_ticker(std::string line, const GameSnapshot &s, TickerOptions o) {
+  if (s.state != GameState::IN)
+    return line;
+  o.wide = true;
+  const std::string wide = status_text(s, o, "");
+  o.wide = false;
+  // Cards and rotations replace the line: left alone
+  if (line.rfind(wide, 0) == 0)
+    line.replace(0, wide.size(), status_text(s, o, ""));
+  return line;
 }
 
 std::string ha_status_text(const GameSnapshot &s, const std::string &kickoff_local) {

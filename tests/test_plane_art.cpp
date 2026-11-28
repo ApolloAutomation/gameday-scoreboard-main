@@ -555,7 +555,10 @@ void test_brand_and_cards() {
            "a private plane keeps its big callsign");
     PCHECK(f.sky.w > 0 && f.sky.kind == PlaneKind::HELI && f.sky.tail == kColTail, "a gray helicopter");
     f = card(*heli, 128);
-    PCHECK(text_of(f, "Bell 206") != nullptr && text_of(f, "Bell 206")->x == 66, "no logo: the name as before");
+    int types = 0;
+    for (const Text &t : f.items)
+      types += t.text == "Bell 206";
+    PCHECK(types == 1 && text_of(f, "Bell 206")->x == 1, "no airline: the type once, on its line");
   }
   // Westbound faces left; no track faces right
   Plane west = v[0], none = v[0];

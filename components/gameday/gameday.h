@@ -887,7 +887,11 @@ class GamedayComponent : public Component, public AsyncWebHandler {
                          const char *comp_slug = nullptr);
   void emit_(const ::espn::Splash &splash);
   // countdown: a kickoff countdown replaces the clock.
-  void game_fields_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f, bool countdown = false);
+  // The ticker switches; view_w 0 for the main board
+  TickerOptions ticker_opts_(int view_w) const;
+  // view_w: the drawing's width; 0 for the main board.
+  void game_fields_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f, bool countdown = false,
+                    int view_w = 0);
   // The Field view: g's game in progress, picked or tried
   bool field_on_(const GameSnapshot &g) const {
     return (this->field_view() || this->field_try_ms_ != 0) && ::espn::field_ready(g) && !this->demo_playing_();

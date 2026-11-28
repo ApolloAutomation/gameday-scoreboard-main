@@ -5478,6 +5478,9 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
       this->field_fields_(f, this->game_, this->split_area().w, false);
     if (!this->a2_take_splash_)
       f.splash_text.clear();
+    // A narrow area has no down row
+    if (this->split_area().w < 128 && !f.field)
+      f.status_text = ::espn::narrow_ticker(f.status_text, this->game_, this->ticker_opts_(64));
     if (f.sport == (uint8_t) ::espn::Sport::BASEBALL && f.game_state == "IN" && f.outs >= 0)
       f.down_distance = (f.situation.empty() ? std::string() : f.situation + " ") + std::to_string(f.outs) + " OUT";
     return;
@@ -5535,7 +5538,7 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
     f.splash_color = splash.color;
     return;
   }
-  this->game_fields_(*g, splash, f);
+  this->game_fields_(*g, splash, f, false, this->split_area().w);
   if (rotation) {
     f.status_text = ::espn::rot_ticker(this->watch_, this->rot_league_, this->rot_event_, this->mode_league_(),
                                        mg.event_id);
@@ -6768,8 +6771,20 @@ void GamedayComponent::idle_fields_(UpdateFields &f) {
   f = std::move(out);
 }
 
+TickerOptions GamedayComponent::ticker_opts_(int view_w) const {
+  TickerOptions opts;
+  opts.clock = false;  // the clock has its own row on the panel; never in the ticker
+  opts.down_distance = this->ticker_down_distance();
+  opts.baseball_count = this->ticker_baseball_count();
+  opts.soccer_stats = this->ticker_soccer_stats();
+  opts.last_play = this->ticker_last_play();
+  opts.odds = this->ticker_odds();
+  opts.wide = (view_w > 0 ? view_w : this->board_px_()) >= 128;
+  return opts;
+}
+
 void GamedayComponent::game_fields_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f,
-                                    bool countdown) {
+                                    bool countdown, int view_w) {
   // Standing for the mode's own game, not idle cards.
   const std::string standing = &g == &this->game_ ? this->standing_text_() : std::string();
   f.game_state = g.valid ? ::espn::state_name(g.state) : "NOT_FOUND";
@@ -6857,13 +6872,7 @@ void GamedayComponent::game_fields_(const GameSnapshot &g, const ::espn::Splash 
     f.splash_score = splash.anim_score;
   }
 
-  TickerOptions opts;
-  opts.clock = false;  // the clock has its own row on the panel; never in the ticker
-  opts.down_distance = this->ticker_down_distance();
-  opts.baseball_count = this->ticker_baseball_count();
-  opts.soccer_stats = this->ticker_soccer_stats();
-  opts.last_play = this->ticker_last_play();
-  opts.odds = this->ticker_odds();
+  TickerOptions opts = this->ticker_opts_(view_w);
   opts.team_standing = standing;
 
   std::string kickoff = this->kickoff_of_(g);

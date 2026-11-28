@@ -382,10 +382,11 @@ void test_game_live() {
   MCHECK_EQ(top.mlb.team_errors, 1);
   MCHECK_EQ(baseball_count(top), std::string("2-0"));
   TickerOptions o;
-  MCHECK_EQ(status_text(top, o, ""), std::string("2-0, 2 outs | P J. Garcia, AB A. Ortiz | Top 6th"));
+  MCHECK_EQ(status_text(top, o, ""),
+            std::string("2-0, 2 outs | P J. Garcia, AB A. Ortiz | Top 6th | Estadio Quisqueya Juan Marichal"));
   MCHECK_EQ(clock_text(top), std::string("Top 6th"));
   o.baseball_count = false;
-  MCHECK_EQ(status_text(top, o, ""), std::string("Top 6th"));
+  MCHECK_EQ(status_text(top, o, ""), std::string("Top 6th | Estadio Quisqueya Juan Marichal"));
   GameSnapshot esc = game("mlbstats_game_top.json", kEscogido);
   MCHECK_EQ(esc.possession, 2);
   MCHECK(esc.team_home);
@@ -422,7 +423,8 @@ void test_game_live() {
   MCHECK_EQ(bot.possession, 1);
   MCHECK_EQ(bot.mlb.batter, std::string("R. Cuadrado"));
   MCHECK_EQ(bot.opp_id, kMargarita);
-  MCHECK_EQ(status_text(bot, o, ""), std::string("2-2, 0 outs | P A. Hernandez, AB R. Cuadrado | Bot 9th"));
+  MCHECK_EQ(status_text(bot, o, ""),
+            std::string("2-2, 0 outs | P A. Hernandez, AB R. Cuadrado | Bot 9th | Estadio Alfonso Carrasquel"));
 
   // Later reads: End 9th MAR 10-6, then Game Over.
   GameSnapshot end = game("mlbstats_game_end.json", kMargarita);

@@ -227,6 +227,35 @@ static void test_event_live() {
   CHECK_EQ(s.venue, std::string("AmFirst Stadium"));
   CHECK_EQ(s.kickoff_epoch, parse_iso8601_z("2026-10-14T00:00Z"));
   CHECK(s.last_play.find("J.Kohl pass complete") != std::string::npos);
+  // Never repeats a wide board's down row
+  TickerOptions board;
+  board.clock = board.last_play = false;
+  CHECK_EQ(status_text(s, board, ""), std::string("3rd & 4 at FIU 31 | AmFirst Stadium | ESPNU"));
+  board.wide = true;
+  CHECK_EQ(status_text(s, board, ""), std::string("Ball on FIU 31 | AmFirst Stadium | ESPNU"));
+  CHECK_EQ(narrow_ticker(status_text(s, board, "") + " | Bet", s, board),
+           std::string("3rd & 4 at FIU 31 | AmFirst Stadium | ESPNU | Bet"));
+  CHECK_EQ(narrow_ticker("Score card", s, board), std::string("Score card"));
+  board.last_play = true;
+  const std::string wide_line = status_text(s, board, "");
+  CHECK(wide_line.rfind("Ball on FIU 31 | (00:38) No Huddle", 0) == 0);
+  CHECK(wide_line.find(" | AmFirst Stadium | ESPNU") == wide_line.size() - 26);
+  board.down_distance = false;
+  board.last_play = false;
+  CHECK_EQ(status_text(s, board, ""), std::string("AmFirst Stadium | ESPNU"));
+  GameSnapshot mid = s;
+  mid.down_distance = "1st & 10 at 50";
+  CHECK_EQ(ball_on(mid), std::string("Ball on the 50"));
+  mid.down_distance = "1st & 10";
+  CHECK_EQ(ball_on(mid), std::string(""));
+  board.down_distance = true;
+  CHECK_EQ(status_text(mid, board, ""), std::string("AmFirst Stadium | ESPNU"));
+  // A narrow area still gets the down
+  CHECK_EQ(narrow_ticker(status_text(mid, board, ""), mid, board), std::string("1st & 10 | AmFirst Stadium | ESPNU"));
+  // No board row without the short text: the full one
+  mid.down_distance = "3rd & 4 at FIU 31";
+  mid.short_down_distance.clear();
+  CHECK_EQ(status_text(mid, board, ""), std::string("3rd & 4 at FIU 31 | AmFirst Stadium | ESPNU"));
 
   GameSnapshot x;
   CHECK(!parse_event_str(json, Sport::FOOTBALL, kSeahawks, x, "401871053"));  // not our game
@@ -1922,6 +1951,13 @@ static void test_red_zone() {
   TickerOptions no_down;
   no_down.down_distance = false;
   CHECK(status_text(duke, no_down, "").find("RED ZONE") == std::string::npos);
+  // Goal to go: the ticker says the spot
+  TickerOptions wide;
+  wide.wide = true;
+  wide.last_play = false;
+  const std::string spot = status_text(duke, wide, "");
+  CHECK(spot.rfind("RED ZONE | Ball on ", 0) == 0);
+  CHECK(spot.find("Goal") == std::string::npos);
   GameSnapshot tenn, app;
   CHECK(parse_scoreboard_str(json, "401856666", 2633, tenn));
   CHECK(parse_scoreboard_str(json, "401866627", 2026, app));
@@ -2677,10 +2713,22 @@ static void test_mlb_live() {
   CHECK_EQ(baseball_count(t), std::string("2-1"));
   TickerOptions o;
   o.clock = false;
-  CHECK_EQ(status_text(t, o, ""), std::string("2-1, 2 outs | P D. Fuentes, AB M. Muncy | Pitch 3 : Ball 2"));
+  // The game, series, venue and TV after the play
+  CHECK_EQ(status_text(t, o, ""), std::string("2-1, 2 outs | P D. Fuentes, AB M. Muncy | Pitch 3 : Ball 2 | "
+                                              "NLDS - Game 4 | LAD lead series 2-1 | Truist Park | FS1"));
+  // A wide board draws the count and outs
+  TickerOptions wide = o;
+  wide.wide = true;
+  const std::string at_bat = status_text(t, wide, "");
+  CHECK_EQ(at_bat, std::string("P D. Fuentes, AB M. Muncy | Pitch 3 : Ball 2 | "
+                               "NLDS - Game 4 | LAD lead series 2-1 | Truist Park | FS1"));
+  CHECK_EQ(narrow_ticker(at_bat, t, wide), status_text(t, o, ""));
   TickerOptions quiet = o;
   quiet.baseball_count = quiet.last_play = false;
-  CHECK_EQ(status_text(t, quiet, ""), std::string("Top 7th"));
+  CHECK_EQ(status_text(t, quiet, ""), std::string("NLDS - Game 4 | LAD lead series 2-1 | Truist Park | FS1"));
+  GameSnapshot plain = t;
+  plain.game_name = plain.mlb.series = plain.venue = plain.tv = "";
+  CHECK_EQ(status_text(plain, quiet, ""), std::string("Top 7th"));
   // Football's switch doesn't touch the count.
   TickerOptions no_football = o;
   no_football.down_distance = false;
@@ -2697,7 +2745,8 @@ static void test_mlb_live() {
   CHECK(b.mlb.half == Half::BOTTOM);
   CHECK_EQ(b.possession, 1);
   CHECK_EQ((int) b.mlb.outs, 1);
-  CHECK_EQ(status_text(b, o, ""), std::string("1-1, 1 out | P E. Henriquez, AB L. Thomas | Pitch 2 : Ball 1"));
+  CHECK_EQ(status_text(b, o, ""), std::string("1-1, 1 out | P E. Henriquez, AB L. Thomas | Pitch 2 : Ball 1 | "
+                                              "NLDS - Game 4 | LAD lead series 2-1 | Truist Park | FS1"));
 
   // End of an inning: ESPN keeps a stale count, the panel must not show it.
   GameSnapshot e = mlb_event("fixtures/event_mlb_end.json", kBraves);
@@ -2988,10 +3037,14 @@ static void test_soccer_live() {
   CHECK_EQ(soccer_situation(fh), std::string(""));
   CHECK_EQ(status_text(fh, o, ""),
            std::string("Cards CRU 1Y, SAO 1Y | Possession CRU 64.1%, SAO 35.9% | Shots (on target) CRU 4 (0), SAO 4 (1) | "
-                       "24' Yellow Card: G. Rojas (CRU)"));
+                       "24' Yellow Card: G. Rojas (CRU) | Estadio Mineirao"));
   TickerOptions with_clock;
   with_clock.soccer_stats = with_clock.last_play = false;
-  CHECK_EQ(status_text(fh, with_clock, ""), std::string("25'"));
+  CHECK_EQ(status_text(fh, with_clock, ""), std::string("25' | Estadio Mineirao"));
+  GameSnapshot bare_fh = fh;
+  bare_fh.venue.clear();
+  with_clock.clock = false;
+  CHECK_EQ(status_text(bare_fh, with_clock, ""), std::string("25'"));
   // Football's and baseball's switches don't touch soccer's.
   TickerOptions others_off = o;
   others_off.down_distance = others_off.baseball_count = false;
@@ -3027,10 +3080,11 @@ static void test_soccer_live() {
   CHECK_EQ(status_text(s, o, ""),
            std::string("Goals INT 1' Vitinho, 77' Alan Patrick; COR 80' Andre | Cards INT 3Y, COR 4Y | "
                        "Possession INT 28%, COR 72% | Shots (on target) INT 17 (7), COR 21 (6) | "
-                       "85' Yellow Card: R. Garro (COR)"));
+                       "85' Yellow Card: R. Garro (COR) | Estadio Beira-Rio"));
   TickerOptions quiet = o;
   quiet.soccer_stats = quiet.last_play = false;
-  CHECK_EQ(status_text(s, quiet, ""), std::string("90'+2'"));
+  // Never the clock row again: the venue
+  CHECK_EQ(status_text(s, quiet, ""), std::string("Estadio Beira-Rio"));
 
   // Second half with a red card: Mirassol (away) down to ten.
   GameSnapshot r = soccer_event("fixtures/event_soccer_second_half.json", kMirassol);
@@ -3344,10 +3398,10 @@ static void test_nba_live() {
   CHECK_EQ(g.last_play, play);
   TickerOptions o;
   o.clock = false;
-  CHECK_EQ(status_text(g, o, ""), play);
+  CHECK_EQ(status_text(g, o, ""), play + " | Hilton Coliseum | NBA TV");
   TickerOptions clock = o;
   clock.clock = true;
-  CHECK_EQ(status_text(g, clock, ""), "8:27 - 3rd | " + play);
+  CHECK_EQ(status_text(g, clock, ""), "8:27 - 3rd | " + play + " | Hilton Coliseum | NBA TV");
   TickerOptions quiet = o;
   quiet.last_play = false;
   // The clock has its own row, so never the clock.
@@ -3361,7 +3415,7 @@ static void test_nba_live() {
   GameSnapshot c = hoops_event("fixtures/event_nba_clock.json", kThunder);
   CHECK_EQ(c.display_clock, std::string("12.3"));
   CHECK_EQ(clock_text(c), std::string("12.3 1st"));
-  CHECK_EQ(status_text(c, o, ""), std::string("Brayden Burries makes 17-foot pullup jump shot"));
+  CHECK_EQ(status_text(c, o, ""), std::string("Brayden Burries makes 17-foot pullup jump shot | Paycom Center"));
 
   // Between quarters: the clock row names the break, the ticker the records.
   GameSnapshot e = hoops_event("fixtures/event_nba_end.json", kThunder);
@@ -3400,7 +3454,15 @@ static void test_wnba_live() {
   CHECK_EQ(g.team_logo, std::string("https://a.espncdn.com/combiner/i?img=/i/teamlogos/wnba/500-dark/ny.png&w=64&h=64"));
   TickerOptions o;
   o.clock = false;
-  CHECK_EQ(status_text(g, o, ""), std::string("Rhyne Howard makes 23-foot three point jumper (Jordin Canada assists)"));
+  CHECK_EQ(status_text(g, o, ""), std::string("Rhyne Howard makes 23-foot three point jumper (Jordin Canada assists) | "
+                                              "WNBA Semifinals - Game 2 | ATL leads series 1-0 | State Farm Arena | ESPN"));
+  // A wide board's row has the series already
+  TickerOptions wide = o;
+  wide.wide = true;
+  CHECK_EQ(status_text(g, wide, ""), std::string("Rhyne Howard makes 23-foot three point jumper (Jordin Canada assists) | "
+                                                 "WNBA Semifinals - Game 2 | State Farm Arena | ESPN"));
+  // A narrow area gets the series back
+  CHECK_EQ(narrow_ticker(status_text(g, wide, ""), g, wide), status_text(g, o, ""));
   GameSnapshot a = hoops_event("fixtures/event_wnba_live.json", kDream);
   CHECK_EQ((int) a.nba.team_wins, 1);
   CHECK_EQ(basketball_series(a), std::string("ATL lead 1-0"));
@@ -3655,15 +3717,16 @@ static void test_nhl_live() {
   CHECK_EQ(g.last_play, penalty);
   TickerOptions o;
   o.clock = false;
-  CHECK_EQ(status_text(g, o, ""), penalty);
+  CHECK_EQ(status_text(g, o, ""), penalty + " | Canada Life Centre | ESPN+");
   TickerOptions with_clock;
-  CHECK_EQ(status_text(g, with_clock, ""), "3:21 - 1st | " + penalty);
+  CHECK_EQ(status_text(g, with_clock, ""), "3:21 - 1st | " + penalty + " | Canada Life Centre | ESPN+");
   TickerOptions quiet = o;
   quiet.last_play = false;
   CHECK_EQ(status_text(g, quiet, ""), std::string("Canada Life Centre | ESPN+"));
   GameSnapshot nameless = g;  // seen live: a goal before ESPN had the scorer
   nameless.last_play = ", assists: Neal Pionk (1), Dylan Samberg (1)";
-  CHECK_EQ(status_text(nameless, o, ""), std::string("assists: Neal Pionk (1), Dylan Samberg (1)"));
+  CHECK_EQ(status_text(nameless, o, ""),
+           std::string("assists: Neal Pionk (1), Dylan Samberg (1) | Canada Life Centre | ESPN+"));
 
   // The same game from the visitors' side
   GameSnapshot c = nhl_event("fixtures/event_nhl_live.json", kAvalanche);

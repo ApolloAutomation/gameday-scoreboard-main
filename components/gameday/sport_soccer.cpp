@@ -450,6 +450,7 @@ std::string soccer_status_text(const GameSnapshot &s, const TickerOptions &o, co
     add_part(out, soccer_clock_text(s));
   if (o.last_play)
     add_part(out, f.last_event);
+  detail::add_live_extras(out, s, stage(f.note));
   if (out.empty())
     out = soccer_clock_text(s);
   return ascii_fold(out);
