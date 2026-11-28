@@ -10,7 +10,6 @@
 #include "espn_parse.h"
 #include "players.h"
 #include "split.h"
-#include "ticker_hold.h"
 
 using namespace espn;
 
@@ -326,46 +325,6 @@ void test_bounded() {
   LCHECK(hh.tops.empty());
 }
 
-void test_hold() {
-  TickerHold h;
-  TickerPass p;
-  p.pass_ms = 60000;
-  p.early_ms = 4000;
-  uint32_t wait = 1;
-  std::string a = "Ball on BUF 31 | ALLEN 5/12 | BUF 69% to win";
-  LCHECK(!h.take(true, "1", a, 1000, p, wait) && wait == 0 && h.text == a);
-  // Near the start a change goes straight up
-  std::string b = "Ball on BUF 31 | ALLEN 5/12 | BUF 70% to win";
-  LCHECK(!h.take(true, "1", b, 3000, p, wait) && h.text == b && h.since == 3000);
-  // Mid-pass a new chance, stat or score waits
-  std::string c = "Ball on BUF 31 | ALLEN 6/13 | BUF 71% to win";
-  LCHECK(h.take(true, "1", c, 23000, p, wait) && c == b && wait == 40000);
-  std::string c2 = "Ball on BUF 40 | ALLEN 6/13 | BUF 72% to win";
-  LCHECK(h.take(true, "1", c2, 33000, p, wait) && c2 == b && wait == 30000);
-  // The same line never restarts it
-  std::string same = b;
-  LCHECK(!h.take(true, "1", same, 40000, p, wait) && h.since == 3000);
-  // At the pass's end the newest goes up
-  std::string d = "Ball on BUF 45 | ALLEN 7/14 | BUF 73% to win";
-  LCHECK(!h.take(true, "1", d, 63000, p, wait) && h.text == d && h.since == 63000);
-  // A splash, a break, another game: at once
-  std::string e = "Halftime | 7-3, 5-5";
-  LCHECK(!h.take(false, "1", e, 70000, p, wait) && h.text == e);
-  std::string f = "Ball on KC 20";
-  LCHECK(!h.take(true, "1", f, 80000, p, wait) && h.text == f);
-  std::string g = "Ball on LV 20";
-  LCHECK(!h.take(true, "2", g, 90000, p, wait) && h.text == g);
-  // A line that fits never waits
-  TickerPass fits;
-  std::string i = "Ball on LV 30";
-  LCHECK(!h.take(true, "2", i, 95000, fits, wait) && h.text == i);
-  // millis() wrapping keeps the hold
-  TickerHold w;
-  std::string x = "x", y = "y";
-  w.take(true, "1", x, 0xFFFFF000u, p, wait);
-  LCHECK(w.take(true, "1", y, 0x00001000u, p, wait) && wait == 60000 - 0x2000);
-}
-
 WatchGame live_game(uint8_t league, const char *id, const char *away, int as, const char *home, int hs,
                     uint32_t cycle) {
   WatchGame g;
@@ -411,7 +370,6 @@ int run_live_part_tests(int &total) {
   test_order();
   test_narrow_and_steady();
   test_bounded();
-  test_hold();
   test_other_scores();
   printf("live parts: %d checks, %d failures\n", checks, failures);
   total += checks;

@@ -113,7 +113,7 @@ void put_text(lv_obj_t *o, const char *t) {
     lv_label_set_text(o, t);
 }
 
-// Rewriting a label restarts its scroll
+// An unchanged label is left alone
 void put_changed(lv_obj_t *o, const char *t) {
   if (o == nullptr)
     return;
@@ -737,28 +737,6 @@ void put_photo(BoardView &v, const UpdateFields &f) {
 }  // namespace
 
 BoardView *board_view() { return page_view; }
-
-::espn::TickerPass board_ticker_pass() {
-  ::espn::TickerPass p;
-  lv_obj_t *l = page_view != nullptr ? page_view->ticker : nullptr;
-  if (l == nullptr || lv_label_get_long_mode(l) != LV_LABEL_LONG_SCROLL_CIRCULAR)
-    return p;
-  const char *t = lv_label_get_text(l);
-  const lv_font_t *font = lv_obj_get_style_text_font(l, LV_PART_MAIN);
-  if (t == nullptr || font == nullptr)
-    return p;
-  lv_point_t sz;
-  const lv_text_flag_t flag = lv_label_get_recolor(l) ? LV_TEXT_FLAG_RECOLOR : LV_TEXT_FLAG_NONE;
-  lv_text_get_size(&sz, t, font, 0, 0, LV_COORD_MAX, flag);
-  const int32_t w = lv_obj_get_width(l);
-  const int32_t loop = sz.x + 3 * lv_font_get_glyph_width(font, ' ', ' ');
-  if (sz.x <= w || loop <= 0)
-    return p;
-  p.pass_ms = lv_obj_get_style_anim_duration(l, LV_PART_MAIN);
-  // Until half the label has scrolled by
-  p.early_ms = (uint32_t) ((uint64_t) p.pass_ms * (uint32_t) (w / 2) / (uint32_t) loop);
-  return p;
-}
 
 BoardView *board_view_set(const BoardView &bound) {
   if (page_view == nullptr) {

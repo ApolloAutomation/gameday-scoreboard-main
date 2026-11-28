@@ -5483,11 +5483,11 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
     if (!this->a2_take_splash_)
       f.splash_text.clear();
     // No down row: the board's line, narrowed
-    const ::espn::TickerHold &h = this->tick_hold_;
+    const std::string &wide = this->board_line_;
     const std::string &line = f.status_text;
-    if (this->split_area().w < 128 && !f.field && !h.narrow.empty() && line.size() >= h.text.size() &&
-        line.compare(line.size() - h.text.size(), std::string::npos, h.text) == 0)
-      f.status_text.replace(line.size() - h.text.size(), std::string::npos, h.narrow);
+    if (this->split_area().w < 128 && !f.field && !this->board_narrow_.empty() && line.size() >= wide.size() &&
+        line.compare(line.size() - wide.size(), std::string::npos, wide) == 0)
+      f.status_text.replace(line.size() - wide.size(), std::string::npos, this->board_narrow_);
     if (f.sport == (uint8_t) ::espn::Sport::BASEBALL && f.game_state == "IN" && f.outs >= 0)
       f.down_distance = (f.situation.empty() ? std::string() : f.situation + " ") + std::to_string(f.outs) + " OUT";
     return;
@@ -6545,23 +6545,10 @@ std::string GamedayComponent::kickoff_of_(const GameSnapshot &s) const {
   return ::espn::kickoff_label(kick, now, s.time_tbd);
 }
 
-void GamedayComponent::hold_ticker_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f) {
-  const bool live = g.valid && g.state == GameState::IN && splash.text.empty() && !this->demo_playing_() &&
-                    this->main_view_ == ::espn::MainView::GAMEDAY && this->idle_view_ == ::espn::IdleView::BOARD;
-  ::espn::TickerPass pass;
-#ifdef USE_LVGL
-  if (live)
-    pass = board_ticker_pass();
-#endif
-  uint32_t wait = 0;
-  if (this->tick_hold_.take(live, g.event_id, f.status_text, millis(), pass, wait)) {
-    // Same deadline each time, so one redraw
-    this->set_timeout("ticker_hold", wait + 20, [this]() { this->emit_({}); });
-    return;
-  }
-  this->cancel_timeout("ticker_hold");
+void GamedayComponent::narrow_line_(const GameSnapshot &g, const UpdateFields &f) {
+  this->board_line_ = f.status_text;
   const bool narrow = this->a2_show_() != ::espn::SplitShow::OFF && this->split_area().w < 128 && !this->field_on_(g);
-  this->tick_hold_.narrow = narrow ? ::espn::narrow_ticker(f.status_text, g, this->live_opts_(g, 64)) : std::string();
+  this->board_narrow_ = narrow ? ::espn::narrow_ticker(f.status_text, g, this->live_opts_(g, 64)) : std::string();
 }
 
 void GamedayComponent::emit_(const ::espn::Splash &splash) {
@@ -6571,7 +6558,7 @@ void GamedayComponent::emit_(const ::espn::Splash &splash) {
   const GameSnapshot &g = this->game_;
   UpdateFields f;
   this->game_fields_(g, splash, f);
-  this->hold_ticker_(g, splash, f);
+  this->narrow_line_(g, f);
   const bool board = g.valid && ::espn::is_board_sport(g.sport);
   const GameSnapshot &ha = this->ha_game_();
   f.ha_status_text = ::espn::ha_status_text(ha, board && &ha == &g ? f.kickoff : this->kickoff_of_(ha));

@@ -50,7 +50,6 @@
 #include "source_mlbstats.h"
 #include "split.h"
 #include "startup.h"
-#include "ticker_hold.h"
 #include "update_mirror.h"
 #include "watch.h"
 #include "wifi_history.h"
@@ -900,9 +899,9 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void take_game_on_now_(const ::espn::Team *team, Schedule &s, const std::string &done_event,
                          const char *comp_slug = nullptr);
   void emit_(const ::espn::Splash &splash);
-  // A live change waits for the scroll pass to end
-  void hold_ticker_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f);
-  ::espn::TickerHold tick_hold_;
+  // Keeps the board's line and its narrow form
+  void narrow_line_(const GameSnapshot &g, const UpdateFields &f);
+  std::string board_line_, board_narrow_;
   // countdown: a kickoff countdown replaces the clock.
   // The ticker switches; view_w 0 for the main board
   TickerOptions ticker_opts_(int view_w) const;
