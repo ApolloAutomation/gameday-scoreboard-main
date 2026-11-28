@@ -43,6 +43,10 @@ What ESPN lists as leaders depends on the sport:
 
 A long line is cut after its last part that fits. There's no stat line before the start or after the final.
 
+:::note[Coming in the next release]
+With **Game leaders** on in the Ticker card, the ticker also lists the game's top stat lines for both teams. A favorite player among them keeps their own line, after the game's parts, and isn't listed twice. See [The switches](/using/ticker/#the-switches).
+:::
+
 ## The celebration
 
 When a favorite player scores in the game on the board, the celebration says their name and the play, in place of the team's splash for that play, never as well. It gets the same colors and fireworks the team's splash would, whatever the player's name, and the same logo of the player's team with the points of the player's play, like **+6**, **+3** or **+2 RUNS**. They always match the play's words: a field goal shows **+3** even when a touchdown came in the same update, and **JUDGE 2 RBI** shows **+2** even when another run scored just before. A late lead change has no points. See [Splashes](/using/panel-sizes/#splashes).

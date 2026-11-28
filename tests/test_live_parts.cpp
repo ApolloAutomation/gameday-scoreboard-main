@@ -1,0 +1,290 @@
+// The live ticker's game leaders, live odds and other scores.
+#include <cstdio>
+#include <fstream>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "espn_parse.h"
+#include "players.h"
+#include "split.h"
+
+using namespace espn;
+
+namespace {
+
+int checks = 0;
+int failures = 0;
+
+#define LCHECK(cond)                                         \
+  do {                                                       \
+    checks++;                                                \
+    if (!(cond)) {                                           \
+      failures++;                                            \
+      printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+    }                                                        \
+  } while (0)
+
+#define LCHECK_EQ(a, b)                                                                              \
+  do {                                                                                               \
+    checks++;                                                                                        \
+    const std::string va = (a), vb = (b);                                                            \
+    if (va != vb) {                                                                                  \
+      failures++;                                                                                    \
+      printf("FAIL %s:%d: %s\n  got  \"%s\"\n  want \"%s\"\n", __FILE__, __LINE__, #a, va.c_str(), \
+             vb.c_str());                                                                            \
+    }                                                                                                \
+  } while (0)
+
+std::string slurp(const char *name) {
+  std::ifstream f(std::string("fixtures/") + name, std::ios::binary);
+  std::stringstream ss;
+  ss << f.rdbuf();
+  return ss.str();
+}
+
+// The board's own read: field, leaders, odds
+GameSnapshot board(const char *name, Sport sport, uint32_t team, bool tops = true) {
+  GameSnapshot g;
+  LCHECK(parse_event_str(slurp(name), sport, team, g, "", nullptr, tops));
+  return g;
+}
+
+// The panel's ticker: no clock, as gameday.cpp sets it
+TickerOptions opts() {
+  TickerOptions o;
+  o.clock = false;
+  return o;
+}
+
+std::string line_of(const GameSnapshot &g) {
+  std::string out;
+  for (const TopLine &t : g.tops)
+    out += (out.empty() ? "" : " | ") + std::string(t.name) + " " + t.stat;
+  return out;
+}
+
+void test_names() {
+  LCHECK_EQ(leader_name("J. Allen"), "ALLEN");
+  LCHECK_EQ(leader_name("T.J. Hockenson"), "HOCKENSON");
+  LCHECK_EQ(leader_name("J. Cook III"), "COOK III");
+  LCHECK_EQ(leader_name("A. St. Brown"), "ST. BROWN");
+  LCHECK_EQ(leader_name("S. Gilgeous-Alexander"), "GILGEOUS-ALEXANDER");
+  LCHECK_EQ(leader_name("J. Jaquez Jr."), "JAQUEZ JR.");
+  LCHECK_EQ(leader_name("L. Dončić"), "DONCIC");
+  LCHECK_EQ(leader_name("Neymar"), "NEYMAR");
+  // Longer than 18: at a space or hyphen
+  LCHECK_EQ(leader_name("A. Abcdefghij Klmnopqrstu"), "ABCDEFGHIJ");
+  LCHECK_EQ(leader_name("A. Abcdefghijklmnopqrstuvw"), "ABCDEFGHIJKLMNOPQR");
+  LCHECK_EQ(leader_name(""), "");
+}
+
+void test_tops_parse() {
+  // Football: the passer, rusher and receiver, ESPN's order
+  const GameSnapshot buf = board("event_nfl_live.json", Sport::FOOTBALL, 2);
+  LCHECK_EQ(line_of(buf), "ALLEN 5/12, 43 YDS, 1 INT | COOK III 13 CAR, 23 YDS | HOCKENSON 2 REC, 17 YDS");
+  LCHECK(buf.tops.size() == 3 && buf.tops[0].athlete == 3918298);
+  // Basketball: each side's summary, then a different top scorer
+  const GameSnapshot min = board("event_nba_live.json", Sport::BASKETBALL, 16);
+  LCHECK_EQ(line_of(min), "BALL 14 PTS, 7 AST | EDWARDS 19 PTS | NESMITH 19 PTS");
+  const GameSnapshot ind = board("event_nba_live.json", Sport::BASKETBALL, 11);
+  LCHECK_EQ(line_of(ind), "NESMITH 19 PTS | BALL 14 PTS, 7 AST | EDWARDS 19 PTS");
+  const GameSnapshot ny = board("event_wnba_live.json", Sport::BASKETBALL, 9);
+  LCHECK_EQ(line_of(ny), "STEWART 25 PTS | CANADA 14 PTS");
+  // Baseball: the two MLB ratings, a player once
+  const GameSnapshot atl = board("event_mlb_top.json", Sport::BASEBALL, 15);
+  LCHECK_EQ(line_of(atl), "MAHLE 6.1 IP, 0 ER, 3 H, 4 K, BB | HARRIS II 1-2, R, BB, SB, K | TUCKER 1-2");
+  // Hockey: points as goals when they match
+  const GameSnapshot wsh = board("event_nhl_end.json", Sport::HOCKEY, 23);
+  LCHECK_EQ(line_of(wsh), "WILSON 1 PT | BEAUVILLIER 1 G | RUST 1 G");
+  // None before anyone scores, nor in soccer
+  LCHECK(board("event_nhl_live.json", Sport::HOCKEY, 17).tops.empty());
+  LCHECK(board("event_soccer_first_half.json", Sport::SOCCER, 2022).tops.empty());
+  // At most four
+  for (const GameSnapshot *g : {&buf, &min, &ind, &ny, &atl, &wsh})
+    LCHECK(g->tops.size() <= kTopMax);
+  // Live only: a final, pre-game, the watcher's read
+  LCHECK(board("event_nba_final.json", Sport::BASKETBALL, 16).tops.empty());
+  LCHECK(board("event_nfl_pre.json", Sport::FOOTBALL, 1).tops.empty());
+  LCHECK(board("event_mlb_final.json", Sport::BASEBALL, 4).tops.empty());
+  LCHECK(board("event_nba_live.json", Sport::BASKETBALL, 16, false).tops.empty());
+  GameSnapshot w;
+  const std::string nfl = slurp("event_nfl_live.json");
+  LCHECK(parse_event(nfl, Sport::FOOTBALL, 2, w, "", nullptr, false));
+  LCHECK(w.tops.empty() && w.home_win < 0);
+}
+
+void test_live_odds() {
+  // ESPN drops US lines once play starts
+  LCHECK(board("event_nfl_live.json", Sport::FOOTBALL, 2).odds.empty());
+  LCHECK(board("event_nba_live.json", Sport::BASKETBALL, 16).odds.empty());
+  LCHECK(board("event_mlb_top.json", Sport::BASEBALL, 15).over_under.empty());
+  LCHECK(board("event_nhl_end.json", Sport::HOCKEY, 23).odds.empty());
+  // The chance to win stands in
+  LCHECK_EQ(live_odds_text(board("event_nfl_live.json", Sport::FOOTBALL, 2)), "BUF 69% to win");
+  LCHECK_EQ(live_odds_text(board("event_nba_live.json", Sport::BASKETBALL, 16)), "MIN 56% to win");
+  LCHECK_EQ(live_odds_text(board("event_wnba_live.json", Sport::BASKETBALL, 9)), "ATL 65% to win");
+  LCHECK_EQ(live_odds_text(board("event_mlb_top.json", Sport::BASEBALL, 15)), "");
+  LCHECK_EQ(live_odds_text(board("event_nhl_end.json", Sport::HOCKEY, 23)), "");
+  // Soccer's in-play line, not the frozen pre-match one
+  const GameSnapshot cru = board("event_soccer_first_half.json", Sport::SOCCER, 2022);
+  LCHECK_EQ(cru.odds, "CRU -115");
+  LCHECK_EQ(live_odds_text(cru), "Live odds CRU +100, draw +200, SAO +330 | O/U 1.5");
+  const GameSnapshot sao = board("event_soccer_first_half.json", Sport::SOCCER, 2026);
+  LCHECK_EQ(live_odds_text(sao), "Live odds SAO +330, draw +200, CRU +100 | O/U 1.5");
+  LCHECK_EQ(live_odds_text(board("event_soccer_first_half.json", Sport::SOCCER, 2022, false)), "");
+  LCHECK_EQ(live_odds_text(board("event_soccer_stoppage.json", Sport::SOCCER, 1936)),
+            "Live odds INT -1200, draw +650, COR +9000 | O/U 3.5");
+  // Pre-game soccer keeps its line, no live one
+  const GameSnapshot pre = board("event_epl_pre.json", Sport::SOCCER, 359);
+  LCHECK(pre.soc.live_team[0] == 0 && pre.soc.live_total[0] == 0);
+  LCHECK(!pre.soc.team_line.empty());
+}
+
+void test_order() {
+  GameSnapshot g = board("event_nba_live.json", Sport::BASKETBALL, 16);
+  g.game_name = "Cup Final";
+  g.venue = "Target Center";
+  g.tv = "ESPN";
+  g.last_play = "Edwards makes layup";
+  g.nba.series = "MIN leads series 1-0";
+  TickerOptions o = opts();
+  o.others = "KC 14 LV 10";
+  LCHECK_EQ(status_text(g, o, ""),
+            "Edwards makes layup | BALL 14 PTS, 7 AST | EDWARDS 19 PTS | NESMITH 19 PTS | MIN 56% to win | "
+            "KC 14 LV 10 | Cup Final | MIN leads series 1-0 | Target Center | ESPN");
+  // Each switch drops its part alone
+  TickerOptions off = o;
+  off.leaders = false;
+  LCHECK_EQ(status_text(g, off, ""),
+            "Edwards makes layup | MIN 56% to win | KC 14 LV 10 | Cup Final | MIN leads series 1-0 | Target Center | "
+            "ESPN");
+  off = o;
+  off.live_odds = false;
+  LCHECK(status_text(g, off, "").find("to win") == std::string::npos);
+  LCHECK(status_text(g, off, "").find("NESMITH 19 PTS | KC 14 LV 10") != std::string::npos);
+  off = o;
+  off.others.clear();
+  LCHECK(status_text(g, off, "").find("to win | Cup Final") != std::string::npos);
+  // A favorite's line stays; their leader line goes
+  off = o;
+  off.fav[3] = 4594268;
+  LCHECK(status_text(g, off, "").find("EDWARDS") == std::string::npos);
+  LCHECK(status_text(g, off, "").find("BALL 14 PTS, 7 AST | NESMITH") != std::string::npos);
+  FavPlayer list[kPlayerSlots]{};
+  list[0].athlete = 4594268;
+  list[0].league = (uint8_t) League::NBA;
+  snprintf(list[0].name, sizeof list[0].name, "EDWARDS");
+  PlayerWatch pw;
+  pw.ids[pw.n++] = 4594268;
+  GameSnapshot fg;
+  LCHECK(parse_event_str(slurp("event_nba_live.json"), Sport::BASKETBALL, 16, fg, "", &pw, true));
+  const std::vector<std::string> fav = player_lines(fg, (uint8_t) League::NBA, list);
+  LCHECK(fav.size() == 1 && fav[0] == "EDWARDS 19 PTS");
+  LCHECK_EQ(tops_text(fg, off), "BALL 14 PTS, 7 AST | NESMITH 19 PTS");
+  // Football: down, last play, leaders, chance, extras
+  GameSnapshot f = board("event_nfl_live.json", Sport::FOOTBALL, 2);
+  f.venue = "Stadium";
+  f.tv = "CBS";
+  const std::string fl = status_text(f, opts(), "");
+  const size_t a = fl.find("ALLEN"), w = fl.find("BUF 69% to win"), v = fl.find("Stadium | CBS");
+  LCHECK(a != std::string::npos && w != std::string::npos && v != std::string::npos && a < w && w < v);
+  // Baseball and hockey call the same seam
+  GameSnapshot b = board("event_mlb_top.json", Sport::BASEBALL, 15);
+  LCHECK(status_text(b, opts(), "").find("MAHLE 6.1 IP") != std::string::npos);
+  off = opts();
+  off.leaders = false;
+  LCHECK(status_text(b, off, "").find("MAHLE") == std::string::npos);
+  GameSnapshot h = board("event_nhl_end.json", Sport::HOCKEY, 23);
+  h.short_detail = "10:00 - 2nd";
+  h.display_clock = "10:00";
+  LCHECK(status_text(h, opts(), "").find("WILSON 1 PT") != std::string::npos);
+  // Soccer's line with the rest
+  const GameSnapshot s = board("event_soccer_first_half.json", Sport::SOCCER, 2022);
+  LCHECK(status_text(s, opts(), "").find("Live odds CRU +100") != std::string::npos);
+  off = opts();
+  off.live_odds = false;
+  LCHECK(status_text(s, off, "").find("Live odds") == std::string::npos);
+  // Not at halftime or between periods
+  GameSnapshot half = board("event_wnba_half.json", Sport::BASKETBALL, 9);
+  LCHECK(status_text(half, opts(), "").find("to win") == std::string::npos);
+}
+
+void test_narrow_and_steady() {
+  // A narrow area still swaps the down with every part on
+  GameSnapshot f = board("event_ncaa_live.json", Sport::FOOTBALL, 2229);
+  TickerOptions o = opts();
+  o.wide = true;
+  o.others = "KC 14 LV 10";
+  o.team_standing = "Seed 4";
+  const std::string wide = status_text(f, o, "");
+  LCHECK(wide.rfind("Ball on FIU 31", 0) == 0);
+  const std::string narrow = narrow_ticker(wide + " | Bet", f, o);
+  LCHECK(narrow.rfind("3rd & 4 at FIU 31 | ", 0) == 0);
+  LCHECK(narrow.find("KOHL 21/34, 241 YDS, 2 TD") != std::string::npos);
+  LCHECK(narrow.size() > 6 && narrow.compare(narrow.size() - 6, 6, " | Bet") == 0);
+  // Only the clock differs: the same words
+  GameSnapshot later = f;
+  later.display_clock = "0:21";
+  later.short_detail = "0:21 - 4th";
+  LCHECK_EQ(status_text(later, o, ""), wide);
+  // Bounded: every part capped
+  GameSnapshot big = f;
+  big.tops.clear();
+  for (size_t i = 0; i < 10; i++) {
+    TopLine t;
+    snprintf(t.name, sizeof t.name, "%s", "ABCDEFGHIJKLMNOPQR");
+    snprintf(t.stat, sizeof t.stat, "%s", "1234567890123456789012345678");
+    if (big.tops.size() < kTopMax)
+      big.tops.push_back(t);
+  }
+  LCHECK(tops_text(big, o).size() <= kTopMax * (18 + 1 + 28 + 3));
+}
+
+WatchGame live_game(uint8_t league, const char *id, const char *away, int as, const char *home, int hs,
+                    uint32_t cycle) {
+  WatchGame g;
+  g.league = league;
+  snprintf(g.event_id, sizeof g.event_id, "%s", id);
+  snprintf(g.away_abbr, sizeof g.away_abbr, "%s", away);
+  snprintf(g.home_abbr, sizeof g.home_abbr, "%s", home);
+  g.team_score = (int16_t) as;
+  g.opp_score = (int16_t) hs;
+  g.state = GameState::IN;
+  g.read_cycle = cycle;
+  return g;
+}
+
+void test_other_scores() {
+  const uint8_t nfl = (uint8_t) League::NFL, nba = (uint8_t) League::NBA;
+  std::vector<WatchGame> games = {
+      live_game(nfl, "1", "KC", 14, "LV", 10, 9),  live_game(nfl, "2", "BUF", 7, "MIA", 3, 10),
+      live_game(nba, "3", "BOS", 50, "NY", 48, 10), live_game(nfl, "4", "DAL", 0, "PHI", 0, 10),
+      live_game(nfl, "5", "SF", 3, "SEA", 0, 6),   live_game(nfl, "6", "GB", 0, "CHI", 7, 10),
+      live_game(nfl, "7", "NO", 0, "TB", 0, 10),   live_game(nfl, "8", "LAR", 0, "ARI", 0, 10),
+  };
+  games[3].state = GameState::POST;
+  // The league's live games, the board's left out, stale ones too
+  LCHECK_EQ(other_scores(games, nfl, "2", 10), "KC 14 LV 10 | GB 0 CHI 7 | NO 0 TB 0 | LAR 0 ARI 0");
+  LCHECK_EQ(other_scores(games, nfl, "2", 10, 2), "KC 14 LV 10 | GB 0 CHI 7");
+  LCHECK_EQ(other_scores(games, nba, "", 10), "BOS 50 NY 48");
+  LCHECK_EQ(other_scores(games, nba, "3", 10), "");
+  LCHECK_EQ(other_scores({}, nfl, "2", 10), "");
+  // The rotation's words unchanged
+  LCHECK_EQ(rot_ticker(games, nfl, "1", nfl, "2"), "BOS 50 NY 48 | SF 3 SEA 0 | GB 0 CHI 7 | NO 0 TB 0 | LAR 0 ARI 0");
+  LCHECK_EQ(rot_score(games[0]), "KC 14 LV 10");
+}
+
+}  // namespace
+
+int run_live_part_tests(int &total) {
+  test_names();
+  test_tops_parse();
+  test_live_odds();
+  test_order();
+  test_narrow_and_steady();
+  test_other_scores();
+  printf("live parts: %d checks, %d failures\n", checks, failures);
+  total += checks;
+  return failures;
+}

@@ -30,7 +30,8 @@ constexpr const char *kSetKeys[] = {"follow",    "team",       "mode",      "rot
                                     "fav2",      "fav3",       "fav4",      "tz",       "tzauto",     "down",
                                     "play",      "odds",       "opp",       "panels",   "wiring",     "bootaddr",
                                     "lockon",    "release",    "collide",   "favs",     "today",      "live",
-                                    "autoupd",   "count",      "match",     "beta",     "alerts",     "alertfav",
+                                    "autoupd",   "count",      "match",     "lead",     "liveodds",   "others",
+                                    "beta",      "alerts",     "alertfav",
                                     "anim",      "watch",     "watchstay",  "watchmine", "standing", "clocksize",  "textsize",
                                     "sportview", "idle",      "idledim",    "night",     "nightstart", "nightend", "nightbri",
                                     "betdel",    "bet",        "propdel",   "prop",     "playerdel",  "player",
@@ -288,6 +289,9 @@ enum class SetKind : uint8_t {
   FULL,         // on: a display on the main board fills the panel
   SPORT_VIEW,   // value, 0 Scoreboard or 1 Field view: the game board
   AREA_DETAIL,  // on, the game's details in the second area
+  LEAD,         // on, game leaders during play
+  LIVE_ODDS,    // on, chance to win or live line
+  OTHERS,       // on, other live scores in the league
 };
 
 struct TeamRef {
@@ -606,6 +610,12 @@ inline bool parse_set(const std::string &k, const std::string &v, SetOp &op, siz
     return on(SetKind::COUNT);
   if (k == "match")
     return on(SetKind::MATCH);
+  if (k == "lead")
+    return on(SetKind::LEAD);
+  if (k == "liveodds")
+    return on(SetKind::LIVE_ODDS);
+  if (k == "others")
+    return on(SetKind::OTHERS);
   if (k == "play")
     return on(SetKind::PLAY);
   if (k == "odds")

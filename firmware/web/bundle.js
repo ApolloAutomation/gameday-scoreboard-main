@@ -293,13 +293,16 @@ document.body.innerHTML = `
       </div>
       <div class="col">
       <details class="card" id="tickerCard">
-        <summary><h2>Ticker</h2><span class="peek">Game situation, last play, odds</span></summary>
+        <summary><h2>Ticker</h2><span class="peek">Game situation, last play, leaders, odds</span></summary>
         <p class="hint">What scrolls along the bottom of the panel during a game.</p>
         <div id="tickerCtls">
           <div class="ctl" data-sport="football"><label>Down and distance<small>Football: the down, yards to go and where the ball is.</small></label><button class="sw" data-set="down" aria-label="Down and distance"></button></div>
           <div class="ctl" data-sport="baseball"><label>Count and at-bat<small>Baseball: the count, outs, pitcher and batter.</small></label><button class="sw" data-set="count" aria-label="Count and at-bat"></button></div>
           <div class="ctl" data-sport="soccer"><label>Match stats<small>Soccer: goals, cards, possession and shots.</small></label><button class="sw" data-set="match" aria-label="Match stats"></button></div>
           <div class="ctl"><label>Last play<small>ESPN's latest play in every sport. In soccer, the latest goal or card.</small></label><button class="sw" data-set="play" aria-label="Last play"></button></div>
+          <div class="ctl" id="leadRow"><label>Game leaders<small>During play, each team's top stat lines from ESPN. A favorite player's line isn't repeated.</small></label><button class="sw" data-set="lead" aria-label="Game leaders"></button></div>
+          <div class="ctl" id="liveOddsRow"><label>Live odds<small>During play, ESPN's chance to win. Soccer: the live line and over/under.</small></label><button class="sw" data-set="liveodds" aria-label="Live odds"></button></div>
+          <div class="ctl" id="othersRow"><label>Other scores<small>During play, other live games in the same league that the panel follows for big plays. Left out while the second area shows Live games.</small></label><button class="sw" data-set="others" aria-label="Other scores"></button></div>
           <div class="ctl"><label>Pre-game odds and TV<small>The line, over/under and TV channel before the start, in every league, when ESPN has them. Golf: the purse before a tournament, and the TV channel during it. Racing: the TV channel.</small></label><button class="sw" data-set="odds" aria-label="Pre-game odds and TV"></button></div>
         </div>
       </details>
@@ -510,6 +513,7 @@ const stateForm = {
 mode: Number, rotate: Number, rotatesec: Number, lockon: Number, release: Number, collide: Number, standing: Number,
 clocksize: Number, textsize: Number, sportview: Number, areadetail: (v) => v === "1",
 down: (v) => v === "1", count: (v) => v === "1", match: (v) => v === "1", play: (v) => v === "1", odds: (v) => v === "1", opp: (v) => v === "1",
+lead: (v) => v === "1", liveodds: (v) => v === "1", others: (v) => v === "1",
 bootaddr: (v) => v === "1", today: (v) => v === "1", autoupd: (v) => v === "1", beta: (v) => v === "1",
 follow: (v) => v === "1",
 alerts: Number, alertfav: (v) => v === "1", anim: (v) => v === "1",
@@ -1213,6 +1217,9 @@ const sports = new Set([S.team].concat(S.favs || []).filter((t) => t && t.id).ma
 document.querySelectorAll("#tickerCtls .ctl[data-sport], #alertCtls .alertSport").forEach((row) => {
 row.hidden = row.dataset.sport === "players" ? S.players === undefined : sports.size > 0 && !sports.has(row.dataset.sport);
 });
+$("#leadRow").hidden = S.lead == null;
+$("#liveOddsRow").hidden = S.liveodds == null;
+$("#othersRow").hidden = S.others == null;
 $("#alertCtls").hidden = $("#alertFavRow").hidden = S.alerts === undefined;
 $("#animRow").hidden = $("#animTryRow").hidden = S.anim === undefined;
 alertSws.forEach((sw, bit) => setOn(sw, ((S.alerts >>> bit) & 1) === 1, "aria-checked"));

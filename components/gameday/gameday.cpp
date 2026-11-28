@@ -2187,7 +2187,7 @@ void GamedayComponent::field_try_fields_(UpdateFields &f) {
   const GameSnapshot s = ::espn::field_try_sample();
   UpdateFields t;
   this->game_fields_(s, {}, t);
-  t.status_text = ::espn::field_ticker(s, true);
+  t.status_text = ::espn::field_ticker(s, TickerOptions{});
   t.ticker_spans.clear();
   this->field_fields_(t, s, this->board_px_(), false, ::espn::kFieldSampleClock);
   // A splash still shows over it
@@ -3714,8 +3714,9 @@ bool GamedayComponent::fetch_game_(const ::espn::Team *team, const Schedule &sch
   GameSnapshot g;
   // Keeps favorite players' leader lines and last-play athletes.
   const ::espn::PlayerWatch watch = ::espn::roster_watch(this->job_.roster, (uint8_t) league);
-  bool ok = per_event ? ::espn::parse_event(reader, info->sport, this->our_id_(), g, schedule.event_id, &watch)
-                      : ::espn::parse_scoreboard(reader, schedule.event_id, this->our_id_(), g);
+  bool ok = per_event
+                ? ::espn::parse_event(reader, info->sport, this->our_id_(), g, schedule.event_id, &watch, true, true)
+                : ::espn::parse_scoreboard(reader, schedule.event_id, this->our_id_(), g);
   container->end();
   if (!ok) {
     ESP_LOGW(TAG, "Game %s not parsed (%u bytes)", schedule.event_id.c_str(),
@@ -5467,7 +5468,9 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
     f.team_color = ::espn::parse_color(g.team_color);
     f.opponent_color = ::espn::parse_color(g.opp_color);
     f.team_timeouts = f.opponent_timeouts = -1;
-    f.status_text = ::espn::field_ticker(g, false);
+    TickerOptions o = this->ticker_opts_(this->split_area().w);
+    o.last_play = false;
+    f.status_text = ::espn::field_ticker(g, o);
     this->field_fields_(f, g, this->split_area().w, true);
     return;
   }
@@ -5480,7 +5483,7 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
       f.splash_text.clear();
     // A narrow area has no down row
     if (this->split_area().w < 128 && !f.field)
-      f.status_text = ::espn::narrow_ticker(f.status_text, this->game_, this->ticker_opts_(64));
+      f.status_text = ::espn::narrow_ticker(f.status_text, this->game_, this->live_opts_(this->game_, 64));
     if (f.sport == (uint8_t) ::espn::Sport::BASEBALL && f.game_state == "IN" && f.outs >= 0)
       f.down_distance = (f.situation.empty() ? std::string() : f.situation + " ") + std::to_string(f.outs) + " OUT";
     return;
@@ -6780,6 +6783,23 @@ TickerOptions GamedayComponent::ticker_opts_(int view_w) const {
   opts.last_play = this->ticker_last_play();
   opts.odds = this->ticker_odds();
   opts.wide = (view_w > 0 ? view_w : this->board_px_()) >= 128;
+  opts.leaders = this->ticker_leaders();
+  opts.live_odds = this->ticker_live_odds();
+  int n = 0;
+  for (const ::espn::FavPlayer &p : this->players_.players)
+    if (!::espn::player_empty(p) && n < TickerOptions::kFavMax)
+      opts.fav[n++] = p.athlete;
+  return opts;
+}
+
+__attribute__((noinline)) TickerOptions GamedayComponent::live_opts_(const GameSnapshot &g, int view_w) const {
+  TickerOptions opts = this->ticker_opts_(view_w);
+  if (&g != &this->game_)
+    return opts;
+  opts.team_standing = this->standing_text_();
+  // The second area's Live games already scrolls them
+  if (this->ticker_other_scores() && !this->rotation_on_() && g.valid && g.state == GameState::IN)
+    opts.others = ::espn::other_scores(this->watch_, this->board_league_(), g.event_id, this->watch_cycle_);
   return opts;
 }
 
@@ -6872,8 +6892,7 @@ void GamedayComponent::game_fields_(const GameSnapshot &g, const ::espn::Splash 
     f.splash_score = splash.anim_score;
   }
 
-  TickerOptions opts = this->ticker_opts_(view_w);
-  opts.team_standing = standing;
+  const TickerOptions opts = this->live_opts_(g, view_w);
 
   std::string kickoff = this->kickoff_of_(g);
   const bool board = g.valid && ::espn::is_board_sport(g.sport);
@@ -6923,7 +6942,7 @@ void GamedayComponent::game_fields_(const GameSnapshot &g, const ::espn::Splash 
   }
   f.kickoff = kickoff;
   // The Field view's: leaders, the drive, the chance to win
-  std::string ticker = &g == &this->game_ && this->field_on_(g) ? ::espn::field_ticker(g, opts.last_play) : "";
+  std::string ticker = &g == &this->game_ && this->field_on_(g) ? ::espn::field_ticker(g, opts) : "";
   f.status_text = ticker.empty() ? ::espn::status_text(g, opts, kickoff) : std::move(ticker);
   f.ticker_spans.clear();
   // Players and bets only on the mode's own game.
@@ -7536,6 +7555,9 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
   doc["down"] = this->ticker_down_distance();
   doc["count"] = this->ticker_baseball_count();
   doc["match"] = this->ticker_soccer_stats();
+  doc["lead"] = this->ticker_leaders();
+  doc["liveodds"] = this->ticker_live_odds();
+  doc["others"] = this->ticker_other_scores();
   doc["play"] = this->ticker_last_play();
   doc["odds"] = this->ticker_odds();
   doc["opp"] = this->opponent_splashes();
@@ -8295,6 +8317,15 @@ void GamedayComponent::apply_set_(const std::vector<std::pair<std::string, std::
         break;
       case ::espn::SetKind::MATCH:
         this->set_ticker_soccer_stats(op.on);
+        break;
+      case ::espn::SetKind::LEAD:
+        this->set_ticker_leaders(op.on);
+        break;
+      case ::espn::SetKind::LIVE_ODDS:
+        this->set_ticker_live_odds(op.on);
+        break;
+      case ::espn::SetKind::OTHERS:
+        this->set_ticker_other_scores(op.on);
         break;
       case ::espn::SetKind::PLAY:
         this->set_ticker_last_play(op.on);

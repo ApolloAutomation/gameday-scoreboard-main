@@ -842,6 +842,40 @@ switch:
       - lambda: 'id(gameday_ctl).set_sport_view(1);'
     turn_off_action:
       - lambda: 'id(gameday_ctl).set_sport_view(0);'
+  # The ticker's live parts; the component keeps them
+  - platform: template
+    name: "Ticker Game Leaders"
+    id: gd_ticker_leaders
+    icon: "mdi:account-star"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).ticker_leaders();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_ticker_leaders(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_ticker_leaders(false);'
+  - platform: template
+    name: "Ticker Live Odds"
+    id: gd_ticker_live_odds
+    icon: "mdi:percent"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).ticker_live_odds();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_ticker_live_odds(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_ticker_live_odds(false);'
+  - platform: template
+    name: "Ticker Other Scores"
+    id: gd_ticker_other_scores
+    icon: "mdi:scoreboard"
+    entity_category: config
+    restore_mode: DISABLED
+    lambda: 'return id(gameday_ctl).ticker_other_scores();'
+    turn_on_action:
+      - lambda: 'id(gameday_ctl).set_ticker_other_scores(true);'
+    turn_off_action:
+      - lambda: 'id(gameday_ctl).set_ticker_other_scores(false);'
 number:
   - platform: template
     name: "Brightness"

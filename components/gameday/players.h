@@ -146,18 +146,7 @@ inline PlayerWatch roster_watch(const WatchRoster &r, uint8_t league) {
 // Fits ESPN's longest football stat line.
 constexpr size_t kPlayerStatMax = 28;
 
-// Cuts at the last whole ", " piece that fits.
-inline std::string stat_trim(const std::string &s, size_t max) {
-  if (s.size() <= max)
-    return s;
-  size_t cut = std::string::npos;
-  for (size_t at = s.find(", "); at != std::string::npos && at <= max; at = s.find(", ", at + 1))
-    cut = at;
-  std::string out = s.substr(0, cut == std::string::npos ? max : cut);
-  while (!out.empty() && (out.back() == ' ' || out.back() == ','))
-    out.pop_back();
-  return out;
-}
+static_assert(kPlayerSlots <= TickerOptions::kFavMax, "every favorite fits the ticker's list");
 
 // Basketball prefers ESPN's summary line, else led categories.
 inline std::string player_stat(const GameSnapshot &g, uint32_t athlete) {

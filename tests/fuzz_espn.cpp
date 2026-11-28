@@ -165,12 +165,20 @@ size_t render(const GameSnapshot &prev, const GameSnapshot &g, int64_t now) {
     n += team_day_url((League) league, 1, g.kickoff_epoch).size();
     n += event_url((League) league, g.event_id).size();
   }
-  for (int bits = 0; bits < 4; bits++) {
+  for (int bits = 0; bits < 8; bits++) {
     TickerOptions o;
     o.clock = o.down_distance = o.baseball_count = o.soccer_stats = (bits & 1) != 0;
     o.last_play = o.odds = (bits & 2) != 0;
-    n += esphome::gameday::panel_text(status_text(g, o, kick_local)).size();
+    o.leaders = o.live_odds = (bits & 4) != 0;
+    o.wide = (bits & 1) != 0;
+    if (bits & 4) {
+      o.others = "KC 14 LV 10";
+      o.fav[0] = g.tops.empty() ? 0 : g.tops[0].athlete;
+    }
+    const std::string line = status_text(g, o, kick_local);
+    n += esphome::gameday::panel_text(line).size() + narrow_ticker(line, g, o).size();
   }
+  n += tops_text(g, TickerOptions{}).size() + live_odds_text(g).size();
   n += esphome::gameday::panel_text(clock_text(g)).size();
   n += ha_status_text(g, kick_local).size();
   for (int flags = 0; flags < 4; flags++)
@@ -189,7 +197,7 @@ size_t render(const GameSnapshot &prev, const GameSnapshot &g, int64_t now) {
     n += basketball_series(g).size();
   // The Field view, every width, painted
   if (field_ready(g)) {
-    n += field_ticker(g, true).size();
+    n += field_ticker(g, TickerOptions{}).size();
     for (int w : {64, 128, 192, 256}) {
       SportFrame fr;
       sport_frame(g, clock_text(g), w, w == 128, fr);
@@ -1071,7 +1079,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         const PlayerWatch w = roster_watch(watch_roster(list, props), (uint8_t) l.league);
         GameSnapshot f;
         ChunkReader r5(data, size, chunk);
-        if (parse_event(r5, sport, p.team_id, f, p.event_id, &w)) {
+        if (parse_event(r5, sport, p.team_id, f, p.event_id, &w, true, true)) {
+          if (f.tops.size() > kTopMax)
+            abort();
           sink = sink + players(prev, f, (uint8_t) l.league) + players(e, f, (uint8_t) l.league);
           sink = sink + render(e, f, now);
         }

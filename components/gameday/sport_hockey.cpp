@@ -104,7 +104,7 @@ std::string hockey_status_text(const GameSnapshot &s, const TickerOptions &o, co
       play.erase(0, 2);
     add_last_play(out, play);
   }
-  detail::add_live_extras(out, s, h.series);
+  detail::add_live_extras(out, s, o, h.series);
   if (out.empty())
     out = s.short_detail.empty() ? "In Progress" : s.short_detail;
   return out;

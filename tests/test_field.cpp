@@ -44,7 +44,7 @@ std::string slurp(const std::string &path) {
 
 GameSnapshot event(const char *file, uint32_t team) {
   GameSnapshot g;
-  FCHECK(parse_event_str(slurp(std::string("fixtures/") + file), Sport::FOOTBALL, team, g));
+  FCHECK(parse_event_str(slurp(std::string("fixtures/") + file), Sport::FOOTBALL, team, g, "", nullptr, true));
   return g;
 }
 
@@ -58,7 +58,7 @@ std::string day_event(int i) {
 
 GameSnapshot day(int i, uint32_t team) {
   GameSnapshot g;
-  FCHECK(parse_event_str(day_event(i), Sport::FOOTBALL, team, g));
+  FCHECK(parse_event_str(day_event(i), Sport::FOOTBALL, team, g, "", nullptr, true));
   return g;
 }
 
@@ -70,10 +70,9 @@ void test_parse() {
   FCHECK(f.play_start == 99 && f.play_end == 94 && f.drive_start == 99);
   FCHECK(f.drive_side == 1 && !f.drive_over);
   FCHECK(f.drive_plays == 1 && f.drive_yards == 5 && f.drive_secs == 0);
-  FCHECK(f.home_win == 31);
+  FCHECK(buf.home_win == 31);
   FCHECK(f.periods == 2 && f.line[0][0] == 3 && f.line[0][1] == 0 && f.line[1][0] == 0);
-  FCHECK(f.leaders.find("J. Allen 5/12, 43 YDS, 1 INT") == 0);
-  FCHECK(f.leaders.find(" | J. Cook III 13 CAR, 23 YDS") != std::string::npos);
+  FCHECK(tops_text(buf, TickerOptions{}).find("ALLEN 5/12, 43 YDS, 1 INT | COOK III 13 CAR, 23 YDS") == 0);
   // The other side reads the same document
   const GameSnapshot min = event("event_nfl_live.json", 16);
   FCHECK(min.fb.drive_side == 2 && min.fb.line[1][0] == 3);
@@ -99,7 +98,7 @@ void test_parse() {
   GameSnapshot watched;
   const std::string nfl = slurp("fixtures/event_nfl_live.json");
   FCHECK(parse_event(nfl, Sport::FOOTBALL, 2, watched, "", nullptr, false));
-  FCHECK(watched.valid && watched.fb.yard_line < 0 && watched.fb.leaders.empty() && !field_ready(watched));
+  FCHECK(watched.valid && watched.fb.yard_line < 0 && watched.tops.empty() && !field_ready(watched));
   // Other sports never read it
   GameSnapshot nba;
   FCHECK(parse_event_str(slurp("fixtures/event_nba_live.json"), Sport::BASKETBALL, 0, nba) || true);
@@ -206,13 +205,21 @@ void test_words() {
   mid.fb.yard_line = 50;
   FCHECK(field_spot(mid, false) == "50");
   // The ticker: last play, leaders, the drive, the chance
-  const std::string t = field_ticker(duke, true);
+  TickerOptions o;
+  const std::string t = field_ticker(duke, o);
   FCHECK(t.find("W.Eget") != std::string::npos);
   FCHECK(t.find(" | Drive: 7 plays, 38 yards, 1:36 | DUKE 84% to win") != std::string::npos);
-  FCHECK(field_ticker(duke, false).find("W.Eget pass") == std::string::npos);
+  FCHECK(!duke.tops.empty() && t.find(tops_text(duke, o)) != std::string::npos);
+  // The Game leaders switch drops them here too
+  o.leaders = false;
+  FCHECK(!duke.tops.empty() && field_ticker(duke, o).find(duke.tops[0].stat) == std::string::npos);
+  o.leaders = true;
+  o.last_play = false;
+  FCHECK(field_ticker(duke, o).find("W.Eget pass") == std::string::npos);
+  o.last_play = true;
   // No drive after a turnover, nor at a break
-  FCHECK(field_ticker(day(5, 2132), true).find("Drive") == std::string::npos);
-  FCHECK(field_ticker(day(7, 2429), true).find("Drive") == std::string::npos);
+  FCHECK(field_ticker(day(5, 2132), o).find("Drive") == std::string::npos);
+  FCHECK(field_ticker(day(7, 2429), o).find("Drive") == std::string::npos);
 }
 
 // Labels and picture stay on the board, above the ticker
@@ -361,7 +368,7 @@ void test_fit() {
             g.fb.drive_plays = 12;
             g.fb.drive_yards = -12;
             g.fb.drive_secs = 636;
-            g.fb.home_win = 100;
+            g.home_win = 100;
             g.fb.periods = 5;
           }
           for (const char *clock : clocks)

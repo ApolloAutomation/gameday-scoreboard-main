@@ -145,6 +145,7 @@ static void scan(const char *name, const std::string &file) {
 }
 
 // A single-event game poll. The tracked team is the event's first competitor.
+// The board's read: field, leaders and live odds.
 static void event(const char *name, const std::string &file, Sport sport) {
   std::string json = slurp("fixtures/" + file);
   JsonDocument doc;
@@ -155,7 +156,7 @@ static void event(const char *name, const std::string &file, Sport sport) {
   doc.shrinkToFit();
   measure(name, [&] {
     GameSnapshot g;
-    return parse_event(json, sport, team, g, event_id);
+    return parse_event(json, sport, team, g, event_id, nullptr, true, true);
   });
 }
 
@@ -211,7 +212,7 @@ static void event_players(const char *name, const std::string &file, Sport sport
     w.ids[w.n++] = id;
   measure(name, [&] {
     GameSnapshot g;
-    return parse_event(json, sport, team, g, event_id, &w);
+    return parse_event(json, sport, team, g, event_id, &w, true, true);
   });
 }
 
