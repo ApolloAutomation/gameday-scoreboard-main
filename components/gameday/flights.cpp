@@ -1576,8 +1576,6 @@ Card card_of(const Plane &p, RouteCache *routes, const Units &u, uint32_t now_s)
   c.cat = cat;
   if (c.who.empty() && c.brand != nullptr)
     c.who = c.brand->name;
-  if (c.who.empty())
-    c.who = p.type[0] != '\0' ? type_text(p.type, 16) : cat != nullptr ? cat : "";
   const bool leg = route_codes(p, routes, now_s, c.from, c.to);
   const std::string fn = p.flight[0] != '\0' ? std::string(p.flight) : flight_number(p.callsign);
   if (c.brand != nullptr) {
@@ -1597,6 +1595,10 @@ Card card_of(const Plane &p, RouteCache *routes, const Units &u, uint32_t now_s)
   c.sub = c.route ? c.from + "-" + c.to : c.tail;
   c.type_code = p.type;
   c.reg = p.reg;
+  // No airline: the registration, unless shown or the type's line has it
+  const bool typed = p.type[0] != '\0' || cat != nullptr;
+  if (c.who.empty() && typed && c.reg != c.label && c.reg != c.tail)
+    c.who = c.reg;
   c.alt_full = alt_text(p, u.alt, Fmt::FULL);
   c.speed_full = speed_text(p, u.speed, Fmt::FULL);
   c.speed_short = speed_text(p, u.speed, Fmt::SHORT);
@@ -1806,10 +1808,11 @@ void card_tall(Frame &f, const Card &c) {
   const int x0 = c.brand != nullptr ? kLogoBigPx + 3 : 1, tw = 127 - x0;
   put_logo(f, c, 0, 0, kLogoBigPx);
   put(f, x0, 0, tw, BoardFont::S16, Align::LEFT, c.label_color, c.label);
-  const std::string who = fit_words(c.who, (size_t) tw / 5);
-  put(f, x0, 17, tw, BoardFont::S8, Align::LEFT, kColAirline, who);
   const std::string type = type_line(c, (size_t) tw / 5);
-  if (type != c.who)
+  // No name: the type moves up
+  const std::string who = c.who.empty() ? type : fit_words(c.who, (size_t) tw / 5);
+  put(f, x0, 17, tw, BoardFont::S8, Align::LEFT, c.who.empty() ? kColType : kColAirline, who);
+  if (!c.who.empty() && type != c.who)
     put(f, x0, 25, tw, BoardFont::S8, Align::LEFT, kColType, type);
   std::string a, b;
   if (c.route && route_lines(c.from, c.to, 25, a, b)) {

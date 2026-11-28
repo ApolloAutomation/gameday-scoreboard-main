@@ -73,6 +73,10 @@ On three panels in a row, when the plane on the card is the only one nearby, the
 
 On a card 128 wide or more, an airline's name too long for the room beside a long callsign is left off rather than cut (the logo still shows), and a plane whose type isn't known shows its registration on the type's line, like **N123AB**, or **Type unknown** when there's none.
 
+:::note[Coming in the next release]
+A plane with no airline, like a private plane, no longer shows its type twice on a card 128 wide or more. The spot for the airline's name stays empty, and the type, like **Cirrus SR22**, is on the type's line only. When the registration isn't already on the card, it takes the airline's spot. On the full-screen card the type moves up into the airline's line.
+:::
+
 | Area | What it shows |
 | --- | --- |
 | 64x64 (one panel, or the right panel of three wide) | The card and the list take turns, about 8 seconds each. A speed too wide for the card, like 1185 km/h, shows as the number alone. |

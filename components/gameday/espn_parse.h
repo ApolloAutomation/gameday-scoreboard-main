@@ -423,6 +423,8 @@ struct TickerOptions {
   bool soccer_stats{true};    // goals, cards, possession and shots
   bool last_play{true};
   bool odds{true};
+  // 128 wide or more: the board has a situation row
+  bool wide{false};
   // Seed or place instead of the record; "" for record.
   std::string team_standing;
 };
@@ -580,6 +582,13 @@ void carry_football(const GameSnapshot &prev, GameSnapshot &next);
 
 // ESPN also sets isRedZone on tries and after scores.
 bool in_red_zone(const GameSnapshot &s);
+
+// "Ball on UK 40" from the down text; "" without a spot.
+std::string ball_on(const GameSnapshot &s);
+// The ticker's down part; wide boards show the down already.
+std::string football_situation(const GameSnapshot &s, bool wide);
+// A wide board's ticker line for a narrow one
+std::string narrow_ticker(std::string line, const GameSnapshot &s);
 
 // The team endpoint does not say which league answered, so a freshly parsed
 // Schedule carries league 0 (NFL). Favorites and the live modes choose the
@@ -849,7 +858,7 @@ std::string fit_words(const std::string &s, size_t line);
 std::string records_line(const GameSnapshot &s, const std::string &standing);
 // "#5 OSU vs #12 MICH" pregame if either is ranked.
 std::string ranked_matchup(const GameSnapshot &s);
-// During play with nothing else: game name, series, venue, TV.
+// During play, after the rest: game name, series, venue, TV.
 void add_live_extras(std::string &out, const GameSnapshot &s, const std::string &series);
 // The pre-game betting parts when the ticker shows odds: the line, the
 // over/under and the TV listing. Soccer builds its own line.

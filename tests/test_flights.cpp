@@ -839,6 +839,30 @@ void test_frames() {
     f = flight_frame(nt, nullptr, ot, 100);
     FCHECK(find_text(f, "Type unknown") != nullptr, "%s: no type, no registration: says so", tall ? "tall" : "128");
   }
+  // No airline: the type once, the registration in the name's place
+  for (int tall = 0; tall < 2; tall++) {
+    for (int named = 0; named < 2; named++) {
+      Nearby nt = read(file, jfk());
+      nt.n = 1;
+      Plane &q = nt.planes[0];
+      strcpy(q.callsign, named ? "N9195R" : "LN123");
+      strcpy(q.reg, "N9195R");
+      strcpy(q.type, "SR22");
+      q.brand[0] = q.flight[0] = '\0';
+      FrameOpts ot;
+      ot.w = 128;
+      ot.h = tall ? 128 : 64;
+      f = flight_frame(nt, nullptr, ot, 100);
+      int types = 0, regs = 0;
+      for (const Text &t : f.items) {
+        types += t.text == "Cirrus SR22";
+        regs += t.text == "N9195R";
+      }
+      FCHECK(types == 1, "%s %s: the type shown once (%d)", tall ? "tall" : "128", named ? "reg" : "callsign", types);
+      FCHECK(regs == 1, "%s %s: the registration shown once (%d)", tall ? "tall" : "128", named ? "reg" : "callsign",
+             regs);
+    }
+  }
 }
 
 // Full screen on a 2x2: the tall card and list.
