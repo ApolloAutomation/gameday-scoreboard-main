@@ -776,6 +776,8 @@ test("game details: a switch under a second area's clock, scores, team or live g
   for (const v of ["1", "2", "3", "4"]) {
     await split.selectOption(v);
     await expect(page.locator("#areaDetailRow")).toBeVisible();
+    // Each post lands before the next reset
+    await expect.poll(async () => (await deviceState(request)).split).toBe(Number(v));
   }
   await reset(request, { panels: 4, display: 1, split: 5, areadetail: true,
                          displays: [{ id: 0, key: "gameday", name: "Game Day", split: 5 }, { id: 1, key: "f1", name: "F1", split: 6 }] });
