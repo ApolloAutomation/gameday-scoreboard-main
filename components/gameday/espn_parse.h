@@ -54,10 +54,8 @@ struct Football {
   uint8_t drive_plays{0};
   int16_t drive_yards{0};
   int16_t drive_secs{-1};
-  int8_t home_win{-1};  // the home team's chance, percent
   uint8_t periods{0};   // line score columns read
   uint8_t line[2][5]{};  // ours, theirs: Q1-Q4, then overtime
-  std::string leaders;   // "J. Allen 5/12, 43 YDS | ..."
 };
 
 // Baseball's live state. Zero or -1 when the document has none (pre-game,
@@ -95,6 +93,8 @@ struct Soccer {
   std::string team_form, opp_form;             // last five results, oldest first: "WWWWL"
   int team_shootout{-1}, opp_shootout{-1};     // penalty shootout goals
   std::string team_line, draw_line, opp_line;  // moneyline before kickoff: "-275", "+425", "+700"
+  // In play, board reads only: "+100", "+200", "+330"; total "1.5"
+  char live_team[8]{}, live_draw[8]{}, live_opp[8]{}, live_total[6]{};
   std::string team_possession, opp_possession;  // percent: "58.1"
   int team_shots{-1}, opp_shots{-1}, team_on_target{-1}, opp_on_target{-1};
   std::string note;  // "UEFA Champions League, League Phase"
@@ -260,6 +260,28 @@ struct Leader {
   std::string cat, value;
 };
 
+// A game leader during play: "ALLEN", "21/34, 241 YDS"
+struct TopLine {
+  uint32_t athlete{0};
+  char name[19]{};  // leader_name(): "COOK III", "GILGEOUS-ALEXANDER"
+  char stat[29]{};  // stat_trim() to 28
+};
+static_assert(std::is_trivially_copyable<TopLine>::value, "leader lines copy as a block");
+static const size_t kTopMax = 4;
+
+// Cuts at the last whole ", " piece that fits.
+inline std::string stat_trim(const std::string &s, size_t max) {
+  if (s.size() <= max)
+    return s;
+  size_t cut = std::string::npos;
+  for (size_t at = s.find(", "); at != std::string::npos && at <= max; at = s.find(", ", at + 1))
+    cut = at;
+  std::string out = s.substr(0, cut == std::string::npos ? max : cut);
+  while (!out.empty() && (out.back() == ' ' || out.back() == ','))
+    out.pop_back();
+  return out;
+}
+
 // One scoreboard event, resolved to "us" and "them".
 struct GameSnapshot {
   // Copied and moved all over the component: one out-of-line copy of each
@@ -314,6 +336,9 @@ struct GameSnapshot {
   // Favorite players only (PlayerWatch); athletes capped at four.
   std::vector<PlayAthlete> play_athletes;
   std::vector<Leader> leaders;
+  // Board reads during play, at most kTopMax, our side first
+  std::vector<TopLine> tops;
+  int8_t home_win{-1};  // the home team's chance, percent
   std::string odds, over_under, tv, venue;
   // Other sports. Football leaves these at their defaults.
   Sport sport{Sport::FOOTBALL};
@@ -425,9 +450,17 @@ struct TickerOptions {
   bool odds{true};
   // 128 wide or more: the board has a situation row
   bool wide{false};
+  // During play: game leaders; chance to win or soccer's line
+  bool leaders{true};
+  bool live_odds{true};
+  // Other live scores in the league, after the odds
+  std::string others;
   // Seed or place instead of the record; "" for record.
   std::string team_standing;
 };
+
+// Leaders, odds and other scores together, at most
+static const size_t kLiveMax = 120;
 
 struct Splash {
   std::string text;
@@ -493,7 +526,7 @@ bool parse_team_game_str(const std::string &json, uint32_t our_team_id, Schedule
 // The single-event document from event_url(). With event_id, a document for
 // some other game reads as a failure.
 bool parse_event_str(const std::string &json, Sport sport, uint32_t our_team_id, GameSnapshot &out,
-                     const std::string &event_id = "", const PlayerWatch *players = nullptr);
+                     const std::string &event_id = "", const PlayerWatch *players = nullptr, bool tops = false);
 
 // neutral: no "our" team; wide: 16-char lines, else 10.
 Splash decide_splash(const GameSnapshot &prev, const GameSnapshot &cur, bool opponent_splashes, bool neutral = false,
@@ -589,6 +622,16 @@ std::string ball_on(const GameSnapshot &s);
 std::string football_situation(const GameSnapshot &s, bool wide);
 // A wide board's ticker line for a narrow one
 std::string narrow_ticker(std::string line, const GameSnapshot &s, TickerOptions o);
+// "A. St. Brown" is "ST. BROWN"; at most 18
+std::string leader_name(const std::string &short_name);
+// The first max leaders as "ALLEN 5/12, 43 YDS"
+std::string tops_text(const GameSnapshot &s, size_t max = kTopMax);
+// The leader's words for athlete appear in line
+bool top_shown(const std::string &line, const GameSnapshot &s, uint32_t athlete);
+// "BUF 69%": the side ESPN favors; "" without one
+std::string win_chance(const GameSnapshot &s);
+// "MIN 56% to win", or soccer's live line
+std::string live_odds_text(const GameSnapshot &s);
 
 // The team endpoint does not say which league answered, so a freshly parsed
 // Schedule carries league 0 (NFL). Favorites and the live modes choose the
@@ -858,8 +901,8 @@ std::string fit_words(const std::string &s, size_t line);
 std::string records_line(const GameSnapshot &s, const std::string &standing);
 // "#5 OSU vs #12 MICH" pregame if either is ranked.
 std::string ranked_matchup(const GameSnapshot &s);
-// During play, after the rest: game name, series, venue, TV.
-void add_live_extras(std::string &out, const GameSnapshot &s, const std::string &series);
+// Leaders, odds, other scores, then name, series, venue, TV.
+void add_live_extras(std::string &out, const GameSnapshot &s, const TickerOptions &o, const std::string &series);
 // The pre-game betting parts when the ticker shows odds: the line, the
 // over/under and the TV listing. Soccer builds its own line.
 void add_odds(std::string &out, const GameSnapshot &s, const TickerOptions &o);

@@ -115,7 +115,7 @@ std::string basketball_status_text(const GameSnapshot &s, const TickerOptions &o
     add_last_play(out, s.last_play);
   // A wide board's situation row has the series
   const bool row = o.wide && !basketball_series(s).empty();
-  detail::add_live_extras(out, s, row ? std::string() : b.series);
+  detail::add_live_extras(out, s, o, row ? std::string() : b.series);
   if (out.empty())
     out = s.short_detail.empty() ? "In Progress" : s.short_detail;
   return out;

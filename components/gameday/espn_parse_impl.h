@@ -415,6 +415,9 @@ void hockey_from_event(JsonObjectConst ev, GameSnapshot &s);
 // Football's field: the board's own game reads only.
 void fill_field_filter(JsonObject ev);
 void field_from_event(JsonObjectConst ev, GameSnapshot &s);
+// Game leaders, chance to win, soccer's line: board reads only
+void fill_top_filter(JsonObject ev, Sport sport);
+void tops_from_event(JsonObjectConst ev, Sport sport, GameSnapshot &s);
 // The leaderboard sports' JSON helpers (sport_golf.cpp), one call per field
 // read rather than the lookup inlined at every one. keep sets each key to
 // true in a filter object; field, text, when and flag read one key (a string,
@@ -758,9 +761,11 @@ int parse_team_game(TInput &input, uint32_t our_team_id, const std::string &skip
 // some other game.
 // players: with any, also keep leader lines and athletes.
 // field: football's field view (the watcher skips it).
+// tops: game leaders and live odds, the board's reads.
 template<typename TInput>
 bool parse_event(TInput &input, Sport sport, uint32_t our_team_id, GameSnapshot &out,
-                 const std::string &event_id = "", const PlayerWatch *players = nullptr, bool field = true) {
+                 const std::string &event_id = "", const PlayerWatch *players = nullptr, bool field = true,
+                 bool tops = false) {
   field = field && sport == Sport::FOOTBALL;
   JsonDocument filter(detail::json_allocator());
   detail::fill_game_filter(filter.to<JsonObject>(), sport);
@@ -769,6 +774,8 @@ bool parse_event(TInput &input, Sport sport, uint32_t our_team_id, GameSnapshot 
   const bool watch = players != nullptr && players->n > 0;
   if (watch)
     detail::fill_player_filter(filter.as<JsonObject>(), sport);
+  if (tops)
+    detail::fill_top_filter(filter.as<JsonObject>(), sport);
   JsonDocument doc(detail::json_allocator());
   DeserializationError err = deserializeJson(doc, input, DeserializationOption::Filter(filter),
                                               DeserializationOption::NestingLimit(40));
@@ -782,6 +789,8 @@ bool parse_event(TInput &input, Sport sport, uint32_t our_team_id, GameSnapshot 
     detail::field_from_event(doc.as<JsonObjectConst>(), out);
   if (watch)
     detail::players_from_event(doc.as<JsonObjectConst>(), *players, sport, out);
+  if (tops)
+    detail::tops_from_event(doc.as<JsonObjectConst>(), sport, out);
   return true;
 }
 

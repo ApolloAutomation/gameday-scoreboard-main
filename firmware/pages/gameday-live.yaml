@@ -52,7 +52,7 @@ script:
             lv_text_get_size(&sz, t ? t : "", font, 0, 0, LV_COORD_MAX, flag);
             const int32_t gap = 3 * lv_font_get_glyph_width(font, ' ', ' ');
             const uint32_t ms = gameday::ticker_scroll_ms(sz.x, gap, sp);
-            // Only when it changes: setting the style restarts the scroll.
+            // Only when it changes
             if (lv_obj_get_style_anim_duration(l, LV_PART_MAIN) != ms)
               lv_obj_set_style_anim_duration(l, ms, LV_PART_MAIN);
           }

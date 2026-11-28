@@ -372,6 +372,8 @@ INITIAL = {
     "favmax": FAV_MAX, "today": False, "live": ["nfl", "ncaa"], "live_auto": True,
     "tz": 1, "tz_name": "US Central", "tz_auto": True,
     "down": True, "count": True, "match": True, "play": True, "odds": True, "opp": True, "bootaddr": True,
+    # Game leaders, live odds and other scores during play
+    "lead": True, "liveodds": True, "others": True,
     "autoupd": False, "beta": False, "standing": 0,
     # Clock size and Text size: 0 Normal, 1 Large.
     "clocksize": 0, "textsize": 0,
@@ -1019,8 +1021,8 @@ def apply_set(kv):
                 STATE["tz"], STATE["tz_name"] = i, TZS[i]
         elif k == "tzauto":
             STATE["tz_auto"] = v == "1"
-        elif k in ("down", "count", "match", "play", "odds", "opp", "bootaddr", "autoupd", "beta", "alertfav", "anim", "watch",
-                   "watchmine", "full", "areadetail"):
+        elif k in ("down", "count", "match", "lead", "liveodds", "others", "play", "odds", "opp", "bootaddr", "autoupd",
+                   "beta", "alertfav", "anim", "watch", "watchmine", "full", "areadetail"):
             STATE[k] = v == "1"
             if k == "watch" and v != "1":
                 end_visit()

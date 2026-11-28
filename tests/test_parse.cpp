@@ -230,6 +230,8 @@ static void test_event_live() {
   // Never repeats a wide board's down row
   TickerOptions board;
   board.clock = board.last_play = false;
+  CHECK_EQ(status_text(s, board, ""), std::string("3rd & 4 at FIU 31 | JXST 96% to win | AmFirst Stadium | ESPNU"));
+  board.live_odds = false;
   CHECK_EQ(status_text(s, board, ""), std::string("3rd & 4 at FIU 31 | AmFirst Stadium | ESPNU"));
   board.wide = true;
   CHECK_EQ(status_text(s, board, ""), std::string("Ball on FIU 31 | AmFirst Stadium | ESPNU"));
@@ -3992,6 +3994,7 @@ int run_mlbstats_tests(int &checks);
 int run_hockeytech_tests(int &checks);
 int run_split_tests(int &checks);
 int run_ticker_tests(int &checks);
+int run_live_part_tests(int &checks);
 int run_layout_tests(int &checks);
 int run_app_tests(int &checks);
 int run_f1_tests(int &checks);
@@ -9823,6 +9826,7 @@ int main() {
   failures += run_hockeytech_tests(checks);
   failures += run_split_tests(checks);
   failures += run_ticker_tests(checks);
+  failures += run_live_part_tests(checks);
   failures += run_layout_tests(checks);
   failures += run_app_tests(checks);
   failures += run_f1_tests(checks);

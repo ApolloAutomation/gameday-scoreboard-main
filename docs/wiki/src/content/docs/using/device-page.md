@@ -122,6 +122,7 @@ The settings, in the order the page shows them:
 | Ticker: **Count and at-bat** | Baseball: the count, outs, pitcher and batter. |
 | Ticker: **Match stats** | Soccer: goals, cards, possession and shots. |
 | Ticker: **Last play** | ESPN's latest play in every sport. In soccer, the latest goal or card. |
+| Ticker: **Game leaders**, **Live odds**, **Other scores** | Coming in the next release. During play: the game's top stat lines, ESPN's chance to win or soccer's live line, and other live scores in the same league. See [The switches](/using/ticker/#the-switches). |
 | Ticker: **Pre-game odds and TV** | The line, over/under and TV channel before the start, when ESPN has them. Golf: the purse before a tournament, and the TV channel during it. Racing: the TV channel. |
 | **Opponent scores too** and the celebration switches | Which splashes show. See [Celebrations](#celebrations). |
 | **Discovery**, **Unpair remote** | Pairs and unpairs a WizMote remote. See [WizMote remote](/using/remote/). |

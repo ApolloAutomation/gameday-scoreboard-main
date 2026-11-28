@@ -2251,6 +2251,46 @@ test("situation switches: one per sport the panel follows, each posting its own 
   await expect(sw("Down and distance")).toBeHidden();
 });
 
+test("live parts: game leaders, live odds and other scores start on, each posts its own key, hidden on older firmware", async ({ page, request }) => {
+  const sw = (name) => page.getByRole("switch", { name, exact: true });
+  await reset(request);
+  await page.goto("/");
+  for (const name of ["Game leaders", "Live odds", "Other scores"]) {
+    await expect(sw(name)).toBeVisible();
+    await expect(sw(name)).toBeChecked();
+  }
+  await sw("Game leaders").click();
+  await expectSet(request, { lead: "0" });
+  await sw("Other scores").click();
+  await expectSet(request, { others: "0" });
+  await expect(sw("Live odds")).toBeChecked();
+  await sw("Live odds").click();
+  await expectSet(request, { liveodds: "0" });
+  let st = await deviceState(request);
+  expect([st.lead, st.liveodds, st.others, st.odds, st.play]).toEqual([false, false, false, true, true]);
+  await sw("Live odds").click();
+  await expectSet(request, { liveodds: "1" });
+  st = await deviceState(request);
+  expect([st.lead, st.liveodds, st.others]).toEqual([false, true, false]);
+  // Older firmware: no rows
+  await reset(request, { lead: null, liveodds: null, others: null });
+  await page.reload();
+  await expect(sw("Last play")).toBeVisible();
+  for (const name of ["Game leaders", "Live odds", "Other scores"])
+    await expect(sw(name)).toBeHidden();
+  // Golf alone has none; soccer alone has no leaders
+  await reset(request, { team: { l: "pga", id: 1106, abbr: "PGA", name: "PGA Tour" }, favs: [{}, {}, {}, {}] });
+  await page.reload();
+  await expect(sw("Last play")).toBeVisible();
+  for (const name of ["Game leaders", "Live odds", "Other scores"])
+    await expect(sw(name)).toBeHidden();
+  await reset(request, { team: { l: "mls", id: 18418, abbr: "ATX", name: "Austin FC" }, favs: [{}, {}, {}, {}] });
+  await page.reload();
+  await expect(sw("Game leaders")).toBeHidden();
+  await expect(sw("Live odds")).toBeVisible();
+  await expect(sw("Other scores")).toBeVisible();
+});
+
 test("the picker has a tab per league and follows a team from another sport", async ({ page, request }) => {
   await reset(request);
   await page.goto("/");
