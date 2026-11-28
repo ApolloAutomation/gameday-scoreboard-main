@@ -114,6 +114,14 @@ void test_tops_parse() {
   const std::string nfl = slurp("event_nfl_live.json");
   LCHECK(parse_event(nfl, Sport::FOOTBALL, 2, w, "", nullptr, false));
   LCHECK(w.tops.empty() && w.home_win < 0);
+  // A sure thing still reads 99%
+  w.team_abbr = "BUF";
+  w.opp_abbr = "MIN";
+  w.team_home = true;
+  w.home_win = 100;
+  LCHECK(win_chance(w) == "BUF 99%");
+  w.home_win = 0;
+  LCHECK(win_chance(w) == "MIN 99%");
 }
 
 void test_live_odds() {

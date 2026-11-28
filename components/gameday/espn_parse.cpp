@@ -936,7 +936,9 @@ std::string win_chance(const GameSnapshot &s) {
     return "";
   const std::string &home = s.team_home ? s.team_abbr : s.opp_abbr;
   const std::string &away = s.team_home ? s.opp_abbr : s.team_abbr;
-  return hw >= 50 ? home + " " + std::to_string(hw) + "%" : away + " " + std::to_string(100 - hw) + "%";
+  // Never a certain 100% during play
+  const int pct = std::min(99, hw >= 50 ? hw : 100 - hw);
+  return (hw >= 50 ? home : away) + " " + std::to_string(pct) + "%";
 }
 
 std::string live_odds_text(const GameSnapshot &s) {
