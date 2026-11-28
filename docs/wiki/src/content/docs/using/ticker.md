@@ -64,7 +64,6 @@ These three, Down and distance, Count and at-bat and Match stats, are the game s
 
 With every switch off during play, or in hockey and basketball with **Last play** off, the ticker shows the game's name, a playoff series, the venue and the TV channel, like **Hilton Coliseum | NBA TV**, so it never repeats the clock row. Only when ESPN sends none of those does it show ESPN's short status for the game, the same as the clock row, holding still when it fits.
 
-:::note[Coming in the next release]
 During play the ticker never repeats what the board already shows, and it usually has more to scroll.
 
 - On a board 128 wide or more, the down and distance has its own row under the clock, so football's **Down and distance** part says only where the ball is, like **Ball on UK 40**, or **Ball on the 50** at midfield, with **RED ZONE** before it inside the 20. On a single 64x64 panel, and in a second area one panel wide, it keeps the whole line, like "3rd & 4 at FIU 31".
@@ -84,7 +83,6 @@ Three more parts scroll during play, each with its own switch in the Ticker card
 The leaders, the live odds and the other scores together are kept to about 120 letters: when they'd run longer, the other scores go first, a game at a time, then the third and fourth leader.
 
 **Other scores** uses only the games the panel already follows for big plays, so it adds no reads. It needs **Switch to big plays in other games** on in the Celebrations card, with at least one big-play celebration on for the sport. In **Live games** that's every live game in your Live games leagues, or only your team's and your favorites' with **Favorite teams only** on; in **My team** and **Favorite teams**, your favorites' games. While your own team plays in My team, the panel follows other games only with **Switch from my team** on too, and never while you follow a game. A score can be a minute or two behind. When the second area shows **Live games**, its ticker already scrolls those scores, so the board's ticker leaves them out, and a second team's game in the second area is left out too. Under today's scores the second area shows finals and later games, never live ones, so the board keeps its other scores. While the second area shows **Game details**, the board's ticker leaves out the game leaders and the chance to win, which the area's ticker has.
-:::
 
 The game clock always has its own row on the board, so it never goes in the ticker.
 

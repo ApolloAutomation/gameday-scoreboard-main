@@ -61,7 +61,7 @@ Device Builder builds from the firmware repo's `main` branch, which the releases
 | **Install Updates Automatically** | The same switch as on the device page. See [Firmware updates](/using/updates/). |
 | **Play Animations** | The Celebrations card's switch for the pixel-art play before a touchdown's, a field goal's, an extra point's, a two-point conversion's, a home run's or a goal's splash. See [Play animations](/using/football/#play-animations). |
 | **Field View** | The Panel card's **Game board**: on for the [Field view](/using/football/#field-view), a football game in progress drawn as a field, and off for the scoreboard, where a panel starts. |
-| **Ticker Game Leaders**, **Ticker Live Odds**, **Ticker Other Scores** | Coming in the next release. The Ticker card's switches for the game leaders, the live odds and the other live scores during play. See [The switches](/using/ticker/#the-switches). |
+| **Ticker Game Leaders**, **Ticker Live Odds**, **Ticker Other Scores** | The Ticker card's switches for the game leaders, the live odds and the other live scores during play. See [The switches](/using/ticker/#the-switches). |
 | **Check for Updates**, **Refresh Now**, **Reboot** | The device page's buttons. |
 | **Reset Wi-Fi**, **Factory Reset** | The resets. See [The boot button and resets](/using/buttons-and-resets/). |
 | **WizMote Auto-Discovery**, **WizMote MAC Address**, **WizMote Status**, **Clear WizMote Pairing** | Pairing a WizMote. See [WizMote remote](/using/remote/). |
