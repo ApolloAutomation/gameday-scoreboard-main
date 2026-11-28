@@ -14,6 +14,18 @@ with a one-line summary for each release: the first sentence of the first
 bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there.
 
+## v2026.11.15
+
+During a game the ticker stops repeating what the board already shows, and adds the game leaders, the chance to win and other live scores.
+
+- On a board 128 wide or more, football's ticker says only where the ball is, like **Ball on UK 40**, instead of the down and distance that already has its own row. Baseball's leaves off the count and outs drawn beside the bases, and basketball's leaves off the playoff series. A single 64x64 panel, and a second area one panel wide, keep the whole line.
+- Every live game's ticker goes on with the game's name, a playoff series, the venue and the TV channel, so it has more to scroll, like **Ball on UK 40 | Kroger Field | ESPN2**.
+- **Game leaders**, new in the Ticker card: the game's top stat lines during play, like **ALLEN 5/12, 43 YDS, 1 INT** in football or **EDWARDS 19 PTS** in basketball, with baseball and hockey too. A favorite player who leads is shown once, in the leaders' place.
+- **Live odds**, new in the Ticker card: ESPN's chance to win during play in football, basketball and baseball, like **BUF 69% to win**, and soccer's live line and over/under.
+- **Other scores**, new in the Ticker card: up to four other live games in the same league, like **Scores: KC 14 LV 10 | BUF 7 MIA 3**, from the games the panel already follows for big plays. They're left out while the second area's Live games already scrolls them.
+- All three switches start on, and Home Assistant has them as **Ticker Game Leaders**, **Ticker Live Odds** and **Ticker Other Scores**.
+- A Flight Tracker card for a plane with no airline, like a private plane, no longer shows its type twice.
+
 ## v2026.11.14
 
 During a game, the ticker shows the venue and TV channel instead of repeating the clock, so on two rows of two the top half's ticker scrolls like the bottom half's.
