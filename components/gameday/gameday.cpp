@@ -5485,9 +5485,9 @@ void GamedayComponent::a2_fields_(::espn::AreaView v, const ::espn::Splash &spla
     // No down row: the board's line, narrowed
     const std::string &wide = this->board_line_;
     const std::string &line = f.status_text;
-    if (this->split_area().w < 128 && !f.field && !this->board_narrow_.empty() && line.size() >= wide.size() &&
-        line.compare(line.size() - wide.size(), std::string::npos, wide) == 0)
-      f.status_text.replace(line.size() - wide.size(), std::string::npos, this->board_narrow_);
+    const size_t at = wide.empty() ? std::string::npos : line.find(wide);
+    if (this->split_area().w < 128 && !f.field && !this->board_narrow_.empty() && at != std::string::npos)
+      f.status_text.replace(at, wide.size(), this->board_narrow_);
     if (f.sport == (uint8_t) ::espn::Sport::BASEBALL && f.game_state == "IN" && f.outs >= 0)
       f.down_distance = (f.situation.empty() ? std::string() : f.situation + " ") + std::to_string(f.outs) + " OUT";
     return;
@@ -5566,6 +5566,9 @@ void GamedayComponent::emit_a2_(const ::espn::Splash &splash) {
   if (this->idle_snaps_.size() < 4)
     return;  // called before setup()
   const ::espn::AreaView v = this->a2_compute_();
+  // The board's ticker follows Game details
+  if ((v == ::espn::AreaView::DETAIL) != (this->a2_view_ == ::espn::AreaView::DETAIL))
+    this->set_timeout("a2_detail", 0, [this]() { this->emit_({}); });
   this->a2_view_ = v;
   // A live game now, never "No other live games"
   if (v == ::espn::AreaView::LIVE && !this->jump_.active && !this->rot_here_())
@@ -6806,7 +6809,7 @@ __attribute__((noinline)) TickerOptions GamedayComponent::live_opts_(const GameS
   opts.team_standing = this->standing_text_();
   const bool split = this->a2_show_() != ::espn::SplitShow::OFF;
   // Game details in the area has them already
-  if (split && this->a2_view_ == ::espn::AreaView::DETAIL)
+  if (split && this->idle_snaps_.size() >= 4 && this->a2_compute_() == ::espn::AreaView::DETAIL)
     opts.leaders = opts.live_odds = false;
   // The second area's Live games already scrolls them
   if (!this->ticker_other_scores() || this->rotation_on_() || this->demo_playing_() || !g.valid ||

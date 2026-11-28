@@ -998,7 +998,7 @@ DrawResult board_draw(BoardView &v, const UpdateFields &f, image::Image *team_lo
       lv_obj_set_x(v.rec[i], x);
   }
 
-  // Rewriting restarts the scroll; leaderboards fit only spleen_8
+  // Leaderboards fit only spleen_8
   if (v.ticker != nullptr) {
     // The Field view keeps the Text size
     const bool rows = f.board && !f.field;
@@ -1493,7 +1493,7 @@ void area_layout(AreaView &a, bool on, int x, int y, int w, int h, Sizes sizes) 
 
 namespace {
 
-// Set only on change: each set restarts the scroll
+// Set only on change
 void put_y(lv_obj_t *o, int y) {
   if (o != nullptr && lv_obj_get_style_y(o, LV_PART_MAIN) != y)
     lv_obj_set_y(o, y);

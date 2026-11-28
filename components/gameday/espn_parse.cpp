@@ -585,7 +585,12 @@ void add_live_extras(std::string &out, const GameSnapshot &s, const TickerOption
   const std::string odds = o.live_odds ? live_odds_text(s) : std::string();
   std::string others = o.others;
   // Over kLiveMax: other games go first, then leaders
-  auto over = [&]() { return tops.size() + odds.size() + others.size() > kLiveMax; };
+  auto over = [&]() {
+    size_t n = others.empty() ? 0 : others.size() + 11;
+    n += tops.empty() ? 0 : tops.size() + 3;
+    n += odds.empty() ? 0 : odds.size() + 3;
+    return n > kLiveMax + 3;
+  };
   while (over() && !others.empty()) {
     const size_t cut = others.rfind(" | ");
     others.resize(cut == std::string::npos ? 0 : cut);

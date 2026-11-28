@@ -308,7 +308,7 @@ script:
             lv_text_get_size(&sz, t.c_str(), font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
             const int32_t px = sz.x + 3 * lv_font_get_glyph_width(font, ' ', ' ');
             const uint32_t ms = px > 0 ? (uint32_t) px * 1000 / 12 : 1000;
-            // Only when it changes: setting a style restarts the scroll.
+            // Only when it changes
             if (lv_obj_get_style_anim_duration(l, LV_PART_MAIN) != ms)
               lv_obj_set_style_anim_duration(l, ms, 0);
             const char *cur = lv_label_get_text(l);
