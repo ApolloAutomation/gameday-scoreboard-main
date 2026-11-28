@@ -54,8 +54,9 @@ std::string baseball_status_text(const GameSnapshot &s, const TickerOptions &o, 
     return out;
   }
   if (o.baseball_count) {
-    std::string count = baseball_count(s);
-    if (b.outs >= 0)
+    // A wide board draws the count and outs
+    std::string count = o.wide ? std::string() : baseball_count(s);
+    if (b.outs >= 0 && !o.wide)
       count += (count.empty() ? "" : ", ") + std::to_string(b.outs) + (b.outs == 1 ? " out" : " outs");
     add_part(out, count);
     if (!b.pitcher.empty() && !b.batter.empty())
@@ -65,6 +66,7 @@ std::string baseball_status_text(const GameSnapshot &s, const TickerOptions &o, 
     add_part(out, s.short_detail);
   if (o.last_play)
     add_last_play(out, s.last_play);
+  detail::add_live_extras(out, s, o, b.series);
   if (out.empty())
     out = s.short_detail.empty() ? "In Progress" : s.short_detail;
   return out;

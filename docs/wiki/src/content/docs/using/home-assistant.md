@@ -61,6 +61,7 @@ Device Builder builds from the firmware repo's `main` branch, which the releases
 | **Install Updates Automatically** | The same switch as on the device page. See [Firmware updates](/using/updates/). |
 | **Play Animations** | The Celebrations card's switch for the pixel-art play before a touchdown's, a field goal's, an extra point's, a two-point conversion's, a home run's or a goal's splash. See [Play animations](/using/football/#play-animations). |
 | **Field View** | The Panel card's **Game board**: on for the [Field view](/using/football/#field-view), a football game in progress drawn as a field, and off for the scoreboard, where a panel starts. |
+| **Ticker Game Leaders**, **Ticker Live Odds**, **Ticker Other Scores** | The Ticker card's switches for the game leaders, the live odds and the other live scores during play. See [The switches](/using/ticker/#the-switches). |
 | **Check for Updates**, **Refresh Now**, **Reboot** | The device page's buttons. |
 | **Reset Wi-Fi**, **Factory Reset** | The resets. See [The boot button and resets](/using/buttons-and-resets/). |
 | **WizMote Auto-Discovery**, **WizMote MAC Address**, **WizMote Status**, **Clear WizMote Pairing** | Pairing a WizMote. See [WizMote remote](/using/remote/). |
@@ -77,7 +78,7 @@ A few diagnostic sensors, the Wi-Fi signal and the free memory readings, are the
 
 The firmware for the MoonHub75 pinout, on an Apollo M-1 or a board you built, also shows a **Microphone Enabled** switch, because the M-1 and the MoonHub75 carry a microphone. The panel doesn't use it.
 
-Favorites, the timezone, the ticker switches, the celebrations, the Live games leagues, the panel layout and the newer settings, like the idle display, the night hours, the second area and its **Full screen** switch, favorite players, bets and [Weather](/using/weather/) with its **Weather warnings in the ticker** switch, have no entities. Set them on the device page. Game Status leaves out bets, favorite players' stat lines and the address line the ticker shows after joining Wi-Fi.
+Favorites, the timezone, the other ticker switches, the celebrations, the Live games leagues, the panel layout and the newer settings, like the idle display, the night hours, the second area and its **Full screen** switch, favorite players, bets and [Weather](/using/weather/) with its **Weather warnings in the ticker** switch, have no entities. Set them on the device page. Game Status leaves out bets, favorite players' stat lines and the address line the ticker shows after joining Wi-Fi.
 
 ## What you can automate
 

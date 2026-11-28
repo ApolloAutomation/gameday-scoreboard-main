@@ -330,15 +330,39 @@ inline GameSnapshot rot_card(const WatchGame &w) {
   return g;
 }
 
+// "KC 14 LV 10", away side first
+inline std::string rot_score(const WatchGame &g) {
+  char buf[48];
+  snprintf(buf, sizeof(buf), "%s %d %s %d", g.away_abbr, g.team_score, g.home_abbr, g.opp_score);
+  return buf;
+}
+
 inline std::string rot_ticker(const std::vector<WatchGame> &games, uint8_t cur_league, const std::string &cur_event,
                               uint8_t board_league, const std::string &board_event) {
   std::string out;
   for (const auto &g : games) {
     if (!rot_ok(g, board_league, board_event) || watch_same(g, cur_league, cur_event))
       continue;
-    char buf[48];
-    snprintf(buf, sizeof(buf), "%s %d %s %d", g.away_abbr, g.team_score, g.home_abbr, g.opp_score);
-    out += (out.empty() ? "" : " | ") + std::string(buf);
+    out += (out.empty() ? "" : " | ") + rot_score(g);
+  }
+  return out;
+}
+
+// Other live league games, best watch_rank first
+// skip: the second area's game
+static const size_t kOtherScores = 4;
+inline std::string other_scores(const std::vector<WatchGame> &games, uint8_t league, const std::string &board_event,
+                                uint32_t cycle, const std::string &skip = "", size_t max = kOtherScores) {
+  std::string out;
+  size_t n = 0;
+  for (const auto &g : games) {
+    if (n >= max)
+      break;
+    if (g.league != league || !rot_ok(g, league, board_event) || cycle - g.read_cycle > kWatchStaleCycles ||
+        (!skip.empty() && skip == g.event_id))
+      continue;
+    out += (out.empty() ? "" : " | ") + rot_score(g);
+    n++;
   }
   return out;
 }

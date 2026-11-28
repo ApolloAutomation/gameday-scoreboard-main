@@ -8,17 +8,17 @@
   },
   "firmware": {
     "moonhub75": {
-      "flash": 2949400,
+      "flash": 2963800,
       "static_ram": 149000,
       "loop_stack": 8192
     },
     "moonhub75-2panel": {
-      "flash": 2949416,
+      "flash": 2963900,
       "static_ram": 149000,
       "loop_stack": 8192
     },
     "scoreboard75": {
-      "flash": 2925800,
+      "flash": 2940300,
       "static_ram": 148200,
       "loop_stack": 8192
     }
@@ -130,7 +130,7 @@
     },
     "poll_mlb_event": {
       "heap": 1581,
-      "json": 8815
+      "json": 14200
     },
     "poll_mlb_event_players": {
       "heap": 2300,

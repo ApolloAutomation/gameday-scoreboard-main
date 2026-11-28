@@ -64,6 +64,26 @@ These three, Down and distance, Count and at-bat and Match stats, are the game s
 
 With every switch off during play, or in hockey and basketball with **Last play** off, the ticker shows the game's name, a playoff series, the venue and the TV channel, like **Hilton Coliseum | NBA TV**, so it never repeats the clock row. Only when ESPN sends none of those does it show ESPN's short status for the game, the same as the clock row, holding still when it fits.
 
+During play the ticker never repeats what the board already shows, and it usually has more to scroll.
+
+- On a board 128 wide or more, the down and distance has its own row under the clock, so football's **Down and distance** part says only where the ball is, like **Ball on UK 40**, or **Ball on the 50** at midfield, with **RED ZONE** before it inside the 20. On a single 64x64 panel, and in a second area one panel wide, it keeps the whole line, like "3rd & 4 at FIU 31".
+- On a board 128 wide or more, baseball's count and outs are drawn beside the bases, so **Count and at-bat** gives only the pitcher and batter there. On a single 64x64 panel, and in a second area one panel wide, it starts with the count, like "2-1, 2 outs".
+- In basketball, a board 128 wide or more already shows the playoff series under the clock, so the ticker leaves it out there. A second area one panel wide keeps it.
+- After the situation and the last play, every live game in football, baseball, basketball, hockey and soccer goes on with the game leaders, the live odds and the other scores below, then the game's name, a playoff series or cup stage, the venue and the TV channel, then your favorite players, bets and props. A college football game with **Last play** off reads like **Ball on FIU 31 \| KOHL 21/34, 241 YDS, 2 TD \| CREEL 19 CAR, 95 YDS \| ANDERSON 7 REC, 109 YDS, 2 TD \| JXST 96% to win \| Scores: LIB 14 WKU 10 \| SHSU 7 MTSU 3 \| AmFirst Stadium \| ESPNU**.
+- When the line changes during play, the ticker keeps its place on the panel instead of starting over, so the later parts, your favorite players and your bets still come round. Only a new line shorter than what has already scrolled past starts again from its beginning.
+
+Three more parts scroll during play, each with its own switch in the Ticker card and in Home Assistant (**Ticker Game Leaders**, **Ticker Live Odds** and **Ticker Other Scores**). All three start on, and a panel that updates turns them on without changing its other ticker switches.
+
+| Switch | What it adds during play |
+| --- | --- |
+| **Game leaders** | The game's top stat lines from ESPN, at most four. Football: the leading passer, rusher and receiver, like **ALLEN 5/12, 43 YDS, 1 INT \| COOK III 13 CAR, 23 YDS \| HOCKENSON 2 REC, 17 YDS**. Basketball: each team's best line and its top scorer, like **BALL 14 PTS, 7 AST \| EDWARDS 19 PTS**. Baseball: each team's two best-rated players, a pitcher or a batter, like **MAHLE 6.1 IP, 0 ER, 3 H, 4 K, BB** or **HARRIS II 1-2, R, BB, SB, K**. Hockey, once someone has scored: each team's points leader and top goal scorer, like **RUST 1 G**. Soccer has none. A favorite player who leads is shown once, in the leaders' place, instead of after the game's parts. On a football board in the Field view, this switch also covers the leaders in its ticker. |
+| **Live odds** | ESPN's chance to win, like **BUF 69% to win**, in football, basketball and baseball when ESPN sends one. In soccer, the live three-way line and over/under, like **Live odds CRU +100, draw +200, SAO +330 \| O/U 1.5**. ESPN takes the betting line down once play starts in the US leagues, so the pre-game line isn't repeated, and it sends neither for hockey today. In the Field view, this switch also covers the chance to win in its ticker. |
+| **Other scores** | Up to four other games in progress in the same league as the board's game, your favorites first and then the closest games, like **Scores: KC 14 LV 10 \| BUF 7 MIA 3**. |
+
+The leaders, the live odds and the other scores together are kept to about 120 letters: when they'd run longer, the other scores go first, a game at a time, then the third and fourth leader.
+
+**Other scores** uses only the games the panel already follows for big plays, so it adds no reads. It needs **Switch to big plays in other games** on in the Celebrations card, with at least one big-play celebration on for the sport. In **Live games** that's every live game in your Live games leagues, or only your team's and your favorites' with **Favorite teams only** on; in **My team** and **Favorite teams**, your favorites' games. While your own team plays in My team, the panel follows other games only with **Switch from my team** on too, and never while you follow a game. A score can be a minute or two behind. When the second area shows **Live games**, its ticker already scrolls those scores, so the board's ticker leaves them out, and a second team's game in the second area is left out too. Under today's scores the second area shows finals and later games, never live ones, so the board keeps its other scores. While the second area shows **Game details**, the board's ticker leaves out the game leaders and the chance to win, which the area's ticker has.
+
 The game clock always has its own row on the board, so it never goes in the ticker.
 
 ## Messages in the ticker

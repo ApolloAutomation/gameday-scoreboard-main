@@ -87,7 +87,7 @@ inline int render_field_views(const std::string &dir, const std::string &fixture
   games.emplace_back("try_sample", field_try_sample());
   for (const auto &[name, g] : games) {
     const std::string clock = name == "try_sample" ? kFieldSampleClock : board_clock_text(g, false, 0);
-    const std::string ticker = field_ticker(g, true);
+    const std::string ticker = field_ticker(g, TickerOptions{});
     for (int large = 0; large < 2; large++) {
       for (int w : {64, 128, 192, 256}) {
         SportFrame fr;

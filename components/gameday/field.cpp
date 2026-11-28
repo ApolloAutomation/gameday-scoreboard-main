@@ -28,9 +28,6 @@ void fill_field_filter(JsonObject ev) {
   lp["drive"]["start"]["yardLine"] = true;
   lp["drive"]["result"] = true;
   lp["probability"]["homeWinPercentage"] = true;
-  JsonObject l = filter_first(filter_first(comp, "leaders"), "leaders");
-  l["displayValue"] = true;
-  l["athlete"]["shortName"] = true;
   filter_first(filter_first(comp, "competitors"), "linescores")["value"] = true;
 }
 
@@ -95,7 +92,7 @@ void field_from_event(JsonObjectConst ev, GameSnapshot &s) {
   JsonVariantConst hw = lp["probability"]["homeWinPercentage"];
   if (hw.is<float>()) {
     const long p = lround(hw.as<float>() * 100.0f);
-    f.home_win = (int8_t) (p < 0 ? 0 : p > 100 ? 100 : p);
+    s.home_win = (int8_t) (p < 0 ? 0 : p > 100 ? 100 : p);
   }
   for (JsonObjectConst c : comp["competitors"].as<JsonArrayConst>()) {
     const uint32_t id = id_of(c["id"]);
@@ -110,17 +107,6 @@ void field_from_event(JsonObjectConst ev, GameSnapshot &s) {
         i++;
     }
     f.periods = (uint8_t) std::max<int>(f.periods, i);
-  }
-  if (s.state != GameState::IN)
-    return;
-  for (JsonObjectConst cat : comp["leaders"].as<JsonArrayConst>()) {
-    JsonObjectConst l = cat["leaders"][0];
-    const std::string who = str_or_empty(l["athlete"]["shortName"]), what = str_or_empty(l["displayValue"]);
-    if (who.empty() || what.empty() || f.leaders.size() > 160)
-      continue;
-    if (!f.leaders.empty())
-      f.leaders += " | ";
-    f.leaders += who + " " + what;
   }
 }
 
@@ -164,8 +150,8 @@ FieldModel field_model(const GameSnapshot &g) {
   snprintf(m.abbr[1], sizeof m.abbr[1], "%s", g.opp_abbr.c_str());
   m.periods = std::min<uint8_t>(f.periods, 9);
   memcpy(m.line, f.line, sizeof m.line);
-  if (f.home_win >= 0)
-    m.win = (int8_t) (g.team_home ? f.home_win : 100 - f.home_win);
+  if (g.home_win >= 0)
+    m.win = (int8_t) (g.team_home ? g.home_win : 100 - g.home_win);
   m.brk = football_break(g) ? 1 : 0;
   const int held = ball_side(g);
   const int side = held == 1 ? 0 : held == 2 ? 1 : -1;
@@ -364,20 +350,14 @@ std::string field_drive(const Football &f, bool short_form) {
   return buf;
 }
 
-std::string field_win(const GameSnapshot &g) {
-  const int hw = g.fb.home_win;
-  if (hw < 0)
-    return "";
-  const std::string &home = g.team_home ? g.team_abbr : g.opp_abbr;
-  const std::string &away = g.team_home ? g.opp_abbr : g.team_abbr;
-  return hw >= 50 ? home + " " + std::to_string(hw) + "%" : away + " " + std::to_string(100 - hw) + "%";
-}
+std::string field_win(const GameSnapshot &g) { return win_chance(g); }
 
-std::string field_ticker(const GameSnapshot &g, bool last_play) {
+std::string field_ticker(const GameSnapshot &g, const TickerOptions &o) {
   std::string out;
-  if (last_play)
+  if (o.last_play)
     detail::add_last_play(out, g.last_play);
-  detail::add_part(out, g.fb.leaders);
+  if (o.leaders)
+    detail::add_part(out, tops_text(g));
   const Football &f = g.fb;
   const int side = ball_side(g);
   if (side != 0 && f.drive_side == side && !f.drive_over && !football_break(g)) {
@@ -385,7 +365,7 @@ std::string field_ticker(const GameSnapshot &g, bool last_play) {
     if (!d.empty())
       detail::add_part(out, "Drive: " + d);
   }
-  const std::string w = field_win(g);
+  const std::string w = o.live_odds ? field_win(g) : std::string();
   if (!w.empty())
     detail::add_part(out, w + " to win");
   return out;
@@ -747,11 +727,18 @@ GameSnapshot field_sample(const std::string &team, uint32_t team_rgb, const std:
   f.drive_plays = 6;
   f.drive_yards = 41;
   f.drive_secs = 192;
-  f.home_win = 64;
+  g.home_win = 64;
   f.periods = 3;
   const uint8_t line[2][5] = {{7, 3, 7, 0, 0}, {0, 14, 0, 0, 0}};
   memcpy(f.line, line, sizeof line);
-  f.leaders = "QB 14/21, 182 YDS, 1 TD | RB 11 CAR, 54 YDS | WR 5 REC, 77 YDS";
+  static const char *const kTops[][2] = {
+      {"QB", "14/21, 182 YDS, 1 TD"}, {"RB", "11 CAR, 54 YDS"}, {"WR", "5 REC, 77 YDS"}};
+  for (const auto &t : kTops) {
+    TopLine l;
+    GolfRow::put(l.name, sizeof l.name, t[0]);
+    GolfRow::put(l.stat, sizeof l.stat, t[1]);
+    g.tops.push_back(l);
+  }
   return g;
 }
 

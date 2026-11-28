@@ -307,6 +307,10 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool ticker_down_distance() const { return this->flag_(FLAG_DOWN); }
   bool ticker_baseball_count() const { return (this->prefs8_.ticker & TICK8_COUNT) != 0; }
   bool ticker_soccer_stats() const { return (this->prefs8_.ticker & TICK8_MATCH) != 0; }
+  // Stored inverted: older panels read these on
+  bool ticker_leaders() const { return (this->prefs8_.ticker & TICK8_NOLEAD) == 0; }
+  bool ticker_live_odds() const { return (this->prefs8_.ticker & TICK8_NOLIVEODDS) == 0; }
+  bool ticker_other_scores() const { return (this->prefs8_.ticker & TICK8_NOSCORES) == 0; }
   bool ticker_last_play() const { return this->flag_(FLAG_PLAY); }
   bool ticker_odds() const { return this->flag_(FLAG_ODDS); }
   bool opponent_splashes() const { return this->flag_(FLAG_OPP); }
@@ -351,6 +355,9 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void set_ticker_down_distance(bool on) { this->set_flag_(FLAG_DOWN, on); }
   void set_ticker_baseball_count(bool on) { this->set_ticker8_(TICK8_COUNT, on); }
   void set_ticker_soccer_stats(bool on) { this->set_ticker8_(TICK8_MATCH, on); }
+  void set_ticker_leaders(bool on) { this->set_ticker8_(TICK8_NOLEAD, !on); }
+  void set_ticker_live_odds(bool on) { this->set_ticker8_(TICK8_NOLIVEODDS, !on); }
+  void set_ticker_other_scores(bool on) { this->set_ticker8_(TICK8_NOSCORES, !on); }
   void set_standing(uint8_t kind);
   bool clock_large() const { return (this->prefs8_.sizes & SIZE8_CLOCK) != 0; }
   bool text_large() const { return (this->prefs8_.sizes & SIZE8_TEXT) != 0; }
@@ -587,6 +594,12 @@ class GamedayComponent : public Component, public AsyncWebHandler {
                 "Prefs8 keeps its size, or the ticker, standing, Switch every and the sizes reset");
   static constexpr uint8_t TICK8_COUNT = 1;  // baseball count, outs, pitcher and batter
   static constexpr uint8_t TICK8_MATCH = 2;  // soccer goals, cards, possession and shots
+  static constexpr uint8_t TICK8_NOLEAD = 4;       // game leaders off
+  static constexpr uint8_t TICK8_NOLIVEODDS = 8;   // chance to win, live line off
+  static constexpr uint8_t TICK8_NOSCORES = 16;    // other live scores off
+  static_assert(((TICK8_COUNT | TICK8_MATCH) & (TICK8_NOLEAD | TICK8_NOLIVEODDS | TICK8_NOSCORES)) == 0 &&
+                    (TICK8_NOLEAD & (TICK8_NOLIVEODDS | TICK8_NOSCORES)) == 0 && (TICK8_NOLIVEODDS & TICK8_NOSCORES) == 0,
+                "each ticker switch has its own bit");
   static constexpr uint8_t SIZE8_CLOCK = 1;
   static constexpr uint8_t SIZE8_TEXT = 2;
   void set_ticker8_(uint8_t f, bool on);
@@ -886,8 +899,17 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void take_game_on_now_(const ::espn::Team *team, Schedule &s, const std::string &done_event,
                          const char *comp_slug = nullptr);
   void emit_(const ::espn::Splash &splash);
+  // Keeps the board's line and its narrow form
+  void narrow_line_(const GameSnapshot &g, const UpdateFields &f);
+  std::string board_line_, board_narrow_;
   // countdown: a kickoff countdown replaces the clock.
-  void game_fields_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f, bool countdown = false);
+  // The ticker switches; view_w 0 for the main board
+  TickerOptions ticker_opts_(int view_w) const;
+  // The board's game adds standing and other scores
+  TickerOptions live_opts_(const GameSnapshot &g, int view_w) const;
+  // view_w: the drawing's width; 0 for the main board.
+  void game_fields_(const GameSnapshot &g, const ::espn::Splash &splash, UpdateFields &f, bool countdown = false,
+                    int view_w = 0);
   // The Field view: g's game in progress, picked or tried
   bool field_on_(const GameSnapshot &g) const {
     return (this->field_view() || this->field_try_ms_ != 0) && ::espn::field_ready(g) && !this->demo_playing_();
@@ -1277,7 +1299,9 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   std::vector<std::string> player_lines_(const GameSnapshot &g) const {
     return this->player_lines_(g, this->board_league_());
   }
-  std::vector<std::string> player_lines_(const GameSnapshot &g, uint8_t league) const;
+  // shown: a ticker whose leader lines aren't repeated
+  std::vector<std::string> player_lines_(const GameSnapshot &g, uint8_t league,
+                                         const std::string *shown = nullptr) const;
   int64_t next_midnight_(int64_t now) const;
   void start_fav_job_(uint32_t now);
   void apply_fav_job_(uint32_t now);
