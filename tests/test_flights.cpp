@@ -839,6 +839,54 @@ void test_frames() {
     f = flight_frame(nt, nullptr, ot, 100);
     FCHECK(find_text(f, "Type unknown") != nullptr, "%s: no type, no registration: says so", tall ? "tall" : "128");
   }
+  // No airline: type and registration once each
+  for (int tall = 0; tall < 2; tall++) {
+    for (int named = 0; named < 2; named++) {
+      Nearby nt = read(file, jfk());
+      nt.n = 1;
+      Plane &q = nt.planes[0];
+      strcpy(q.callsign, named ? "N9195R" : "LN123");
+      strcpy(q.reg, "N9195R");
+      strcpy(q.type, "SR22");
+      q.brand[0] = q.flight[0] = '\0';
+      FrameOpts ot;
+      ot.w = 128;
+      ot.h = tall ? 128 : 64;
+      f = flight_frame(nt, nullptr, ot, 100);
+      int types = 0, regs = 0;
+      for (const Text &t : f.items) {
+        types += t.text == "Cirrus SR22";
+        regs += t.text == "N9195R";
+      }
+      FCHECK(types == 1, "%s %s: the type shown once (%d)", tall ? "tall" : "128", named ? "reg" : "callsign", types);
+      FCHECK(regs == 1, "%s %s: the registration shown once (%d)", tall ? "tall" : "128", named ? "reg" : "callsign",
+             regs);
+    }
+  }
+  // Flight number shown: the registration takes the airline's spot
+  for (int tall = 0; tall < 2; tall++) {
+    Nearby nt = read(file, jfk());
+    nt.n = 1;
+    Plane &q = nt.planes[0];
+    strcpy(q.callsign, "QQQ12");
+    strcpy(q.flight, "QQ12");
+    strcpy(q.reg, "N9195R");
+    strcpy(q.type, "SR22");
+    q.brand[0] = '\0';
+    FrameOpts ot;
+    ot.w = 128;
+    ot.h = tall ? 128 : 64;
+    f = flight_frame(nt, nullptr, ot, 100);
+    const Text *reg = find_text(f, "N9195R");
+    int types = 0, regs = 0;
+    for (const Text &t : f.items) {
+      types += t.text == "Cirrus SR22";
+      regs += t.text == "N9195R";
+    }
+    FCHECK(types == 1 && regs == 1, "%s flight: type %d, registration %d", tall ? "tall" : "128", types, regs);
+    FCHECK(reg != nullptr && reg->y == (tall ? 17 : 0), "%s flight: the registration in the airline's spot",
+           tall ? "tall" : "128");
+  }
 }
 
 // Full screen on a 2x2: the tall card and list.

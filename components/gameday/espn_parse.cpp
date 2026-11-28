@@ -5,6 +5,7 @@
 #include "source_mlbstats.h"
 
 #include <atomic>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cctype>
@@ -322,8 +323,8 @@ bool parse_team_game_str(const std::string &json, uint32_t our_team_id, Schedule
 }
 
 bool parse_event_str(const std::string &json, Sport sport, uint32_t our_team_id, GameSnapshot &out,
-                     const std::string &event_id, const PlayerWatch *players) {
-  return parse_event(json, sport, our_team_id, out, event_id, players);
+                     const std::string &event_id, const PlayerWatch *players, bool tops) {
+  return parse_event(json, sport, our_team_id, out, event_id, players, true, tops);
 }
 
 uint32_t parse_color(const std::string &hex) {
@@ -439,7 +440,167 @@ std::string records_line(const GameSnapshot &s, const std::string &standing) {
   return out;
 }
 
-void add_live_extras(std::string &out, const GameSnapshot &s, const std::string &series) {
+void fill_top_filter(JsonObject ev, Sport sport) {
+  JsonObject comp = ev["competitions"][0];
+  comp["situation"]["lastPlay"]["probability"]["homeWinPercentage"] = true;
+  if (sport == Sport::SOCCER) {
+    JsonObject odds = filter_first(comp, "odds");
+    for (const char *side : {"home", "away", "draw"})
+      odds["moneyline"][side]["current"]["odds"] = true;
+    odds["total"]["over"]["current"]["line"] = true;
+    return;
+  }
+  JsonObject cat = filter_first(sport == Sport::FOOTBALL ? comp : filter_first(comp, "competitors"), "leaders");
+  cat["name"] = true;
+  JsonObject l = filter_first(cat, "leaders");
+  l["displayValue"] = true;
+  l["athlete"]["id"] = true;
+  l["athlete"]["shortName"] = true;
+}
+
+namespace {
+
+void put_chars(char *dst, size_t cap, const std::string &s) { GolfRow::put(dst, cap, s); }
+
+void put_top(GameSnapshot &s, JsonObjectConst l, const std::string &stat) {
+  const uint32_t id = id_of(l["athlete"]["id"]);
+  const std::string name = leader_name(str_or_empty(l["athlete"]["shortName"]));
+  // A player once; by name when ESPN gives no id
+  for (const TopLine &t : s.tops)
+    if (id != 0 ? t.athlete == id : name == t.name)
+      return;
+  const std::string v = stat_trim(stat, sizeof(TopLine::stat) - 1);
+  if (s.tops.size() >= kTopMax || name.empty() || v.empty())
+    return;
+  TopLine t;
+  t.athlete = id;
+  put_chars(t.name, sizeof t.name, name);
+  put_chars(t.stat, sizeof t.stat, v);
+  s.tops.push_back(t);
+}
+
+// The nth category named cat: its first leader
+JsonObjectConst cat_leader(JsonObjectConst c, const char *cat, int nth = 0) {
+  for (JsonObjectConst k : c["leaders"].as<JsonArrayConst>())
+    if (str_or_empty(k["name"]) == cat && nth-- == 0)
+      return k["leaders"][0];
+  return JsonObjectConst();
+}
+
+// -1 unless 0 to 999
+int count_of(JsonObjectConst l) {
+  const std::string v = str_or_empty(l["displayValue"]);
+  if (v.empty() || !isdigit((unsigned char) v[0]))
+    return -1;
+  const long n = strtol(v.c_str(), nullptr, 10);
+  return n > 999 ? -1 : (int) n;
+}
+
+// Points leader as goals and assists when they add up
+void hockey_tops(JsonObjectConst c, GameSnapshot &s) {
+  JsonObjectConst p = cat_leader(c, "points"), g = cat_leader(c, "goals"), a = cat_leader(c, "assists");
+  const uint32_t pid = id_of(p["athlete"]["id"]);
+  const int pv = count_of(p);
+  if (pv > 0) {
+    const int gv = id_of(g["athlete"]["id"]) == pid ? count_of(g) : -1;
+    const int av = id_of(a["athlete"]["id"]) == pid ? count_of(a) : -1;
+    char buf[32];
+    if (gv > 0 && av > 0 && gv + av == pv)
+      snprintf(buf, sizeof buf, "%d G, %d A", gv, av);
+    else if (gv == pv || av == pv)
+      snprintf(buf, sizeof buf, "%d %s", pv, gv == pv ? "G" : "A");
+    else
+      snprintf(buf, sizeof buf, "%d %s", pv, pv == 1 ? "PT" : "PTS");
+    put_top(s, p, buf);
+  }
+  if (count_of(g) > 0)
+    put_top(s, g, std::to_string(count_of(g)) + " G");
+}
+
+void side_tops(JsonObjectConst c, Sport sport, GameSnapshot &s) {
+  if (sport == Sport::HOCKEY)
+    return hockey_tops(c, s);
+  if (sport == Sport::BASEBALL) {
+    for (int i = 0; i < 2; i++) {
+      JsonObjectConst l = cat_leader(c, "MLBRating", i);
+      put_top(s, l, str_or_empty(l["displayValue"]));
+    }
+    return;
+  }
+  // Basketball: ESPN's summary line, then the top scorer
+  JsonObjectConst r = cat_leader(c, "rating"), p = cat_leader(c, "points");
+  if (!r.isNull())
+    put_top(s, r, str_or_empty(r["displayValue"]));
+  if (count_of(p) > 0)
+    put_top(s, p, str_or_empty(p["displayValue"]) + " PTS");
+}
+
+std::string strip_side(std::string v) {
+  if (!v.empty() && (v[0] == 'o' || v[0] == 'u'))
+    v.erase(0, 1);
+  return v == "OFF" ? std::string() : v;
+}
+
+}  // namespace
+
+void tops_from_event(JsonObjectConst ev, Sport sport, GameSnapshot &s) {
+  JsonObjectConst comp = ev["competitions"][0];
+  JsonVariantConst hw = comp["situation"]["lastPlay"]["probability"]["homeWinPercentage"];
+  if (hw.is<float>()) {
+    const long p = lround(hw.as<float>() * 100.0f);
+    s.home_win = (int8_t) (p < 0 ? 0 : p > 100 ? 100 : p);
+  }
+  if (s.state != GameState::IN)
+    return;
+  if (sport == Sport::SOCCER) {
+    JsonObjectConst ml = comp["odds"][0]["moneyline"];
+    Soccer &f = s.soc;
+    const std::string home = strip_side(str_or_empty(ml["home"]["current"]["odds"]));
+    const std::string away = strip_side(str_or_empty(ml["away"]["current"]["odds"]));
+    put_chars(f.live_team, sizeof f.live_team, s.team_home ? home : away);
+    put_chars(f.live_opp, sizeof f.live_opp, s.team_home ? away : home);
+    put_chars(f.live_draw, sizeof f.live_draw, strip_side(str_or_empty(ml["draw"]["current"]["odds"])));
+    put_chars(f.live_total, sizeof f.live_total,
+              strip_side(str_or_empty(comp["odds"][0]["total"]["over"]["current"]["line"])));
+    return;
+  }
+  s.tops.reserve(kTopMax);
+  if (sport == Sport::FOOTBALL) {
+    for (JsonObjectConst cat : comp["leaders"].as<JsonArrayConst>()) {
+      JsonObjectConst l = cat["leaders"][0];
+      put_top(s, l, str_or_empty(l["displayValue"]));
+    }
+  } else {
+    for (uint32_t side : {s.team_id, s.opp_id})
+      for (JsonObjectConst c : comp["competitors"].as<JsonArrayConst>())
+        if (id_of(c["id"]) == side)
+          side_tops(c, sport, s);
+  }
+  if (s.tops.empty())
+    s.tops.shrink_to_fit();
+}
+
+void add_live_extras(std::string &out, const GameSnapshot &s, const TickerOptions &o, const std::string &series) {
+  std::string tops = o.leaders ? tops_text(s) : std::string();
+  const std::string odds = o.live_odds ? live_odds_text(s) : std::string();
+  std::string others = o.others;
+  // Over kLiveMax: other games go first, then leaders
+  auto over = [&]() {
+    size_t n = others.empty() ? 0 : others.size() + 11;
+    n += tops.empty() ? 0 : tops.size() + 3;
+    n += odds.empty() ? 0 : odds.size() + 3;
+    return n > kLiveMax + 3;
+  };
+  while (over() && !others.empty()) {
+    const size_t cut = others.rfind(" | ");
+    others.resize(cut == std::string::npos ? 0 : cut);
+  }
+  for (size_t n = kTopMax - 1; over() && n >= 2; n--)
+    tops = tops_text(s, n);
+  add_part(out, tops);
+  add_part(out, odds);
+  if (!others.empty())
+    add_part(out, "Scores: " + others);
   add_part(out, s.game_name);
   add_part(out, series);
   if (s.venue != s.game_name)
@@ -686,8 +847,8 @@ std::string status_text(const GameSnapshot &s, const TickerOptions &o, const std
   }
   if (o.down_distance && in_red_zone(s))
     add_part(out, "RED ZONE");
-  if (o.down_distance && !football_break(s))
-    add_part(out, s.down_distance);
+  if (o.down_distance)
+    add_part(out, football_situation(s, o.wide));
   // ESPN leaves stale break words in shortDetail; show the clock.
   const bool words = s.short_detail.find(':') == std::string::npos;
   const std::string clock =
@@ -698,11 +859,100 @@ std::string status_text(const GameSnapshot &s, const TickerOptions &o, const std
     add_part(out, clock);
   if (o.last_play)
     add_last_play(out, s.last_play);
-  // Never repeat the board's clock row
-  if (out.empty() && !o.clock)
-    detail::add_live_extras(out, s, "");
+  detail::add_live_extras(out, s, o, "");
   if (out.empty())
     out = clock.empty() ? "In Progress" : clock;
+  return out;
+}
+
+std::string ball_on(const GameSnapshot &s) {
+  const std::string &dd = s.down_distance;
+  const size_t at = dd.rfind(" at ");
+  if (at == std::string::npos || at + 4 >= dd.size())
+    return "";
+  const std::string spot = dd.substr(at + 4);
+  // Midfield has no side: "at 50"
+  return (spot.find(' ') == std::string::npos ? "Ball on the " : "Ball on ") + spot;
+}
+
+std::string football_situation(const GameSnapshot &s, bool wide) {
+  if (football_break(s))
+    return "";
+  return wide && !s.short_down_distance.empty() ? ball_on(s) : s.down_distance;
+}
+
+std::string narrow_ticker(std::string line, const GameSnapshot &s, TickerOptions o) {
+  if (s.state != GameState::IN)
+    return line;
+  o.wide = true;
+  const std::string wide = status_text(s, o, "");
+  o.wide = false;
+  // Cards and rotations replace the line: left alone
+  if (line.rfind(wide, 0) == 0)
+    line.replace(0, wide.size(), status_text(s, o, ""));
+  return line;
+}
+
+std::string leader_name(const std::string &short_name) {
+  std::string n = ascii_fold(short_name);
+  // Leading initials go: "J.", "T.J."
+  size_t at = 0;
+  for (size_t sp; (sp = n.find(' ', at)) != std::string::npos; at = sp + 1) {
+    bool initial = sp > at && n[sp - 1] == '.';
+    for (size_t i = at; i < sp && initial; i++)
+      initial = isupper((unsigned char) n[i]) || n[i] == '.';
+    if (!initial)
+      break;
+  }
+  n.erase(0, at);
+  for (char &c : n)
+    c = (char) toupper((unsigned char) c);
+  const size_t max = sizeof(TopLine::name) - 1;
+  if (n.size() > max) {
+    const size_t cut = n.find_last_of(" -", max);
+    n.resize(cut == std::string::npos || cut == 0 ? max : cut);
+  }
+  detail::trim_right(n);
+  return n;
+}
+
+std::string tops_text(const GameSnapshot &s, size_t max) {
+  std::string out;
+  for (size_t i = 0; i < s.tops.size() && i < max; i++)
+    add_part(out, std::string(s.tops[i].name) + " " + s.tops[i].stat);
+  return out;
+}
+
+bool top_shown(const std::string &line, const GameSnapshot &s, uint32_t athlete) {
+  for (const TopLine &t : s.tops)
+    if (athlete != 0 && t.athlete == athlete && line.find(std::string(t.name) + " " + t.stat) != std::string::npos)
+      return true;
+  return false;
+}
+
+std::string win_chance(const GameSnapshot &s) {
+  const int hw = s.home_win;
+  if (hw < 0)
+    return "";
+  const std::string &home = s.team_home ? s.team_abbr : s.opp_abbr;
+  const std::string &away = s.team_home ? s.opp_abbr : s.team_abbr;
+  // Never a certain 100% during play
+  const int pct = std::min(99, hw >= 50 ? hw : 100 - hw);
+  return (hw >= 50 ? home : away) + " " + std::to_string(pct) + "%";
+}
+
+std::string live_odds_text(const GameSnapshot &s) {
+  if (s.sport != Sport::SOCCER) {
+    const std::string w = win_chance(s);
+    return w.empty() ? w : w + " to win";
+  }
+  const Soccer &f = s.soc;
+  std::string out;
+  if (f.live_team[0] && f.live_draw[0] && f.live_opp[0])
+    out = "Live odds " + s.team_abbr + " " + f.live_team + ", draw " + f.live_draw + ", " + s.opp_abbr + " " +
+          f.live_opp;
+  if (f.live_total[0])
+    add_part(out, std::string(out.empty() ? "Live O/U " : "O/U ") + f.live_total);
   return out;
 }
 

@@ -85,7 +85,7 @@ void sport_frame(const GameSnapshot &g, const std::string &clock, int w, bool la
 // The second area's Game details, w by kBoardRows
 void detail_frame(const GameSnapshot &g, const std::string &clock, int w, bool large, SportFrame &out);
 // Last play, leaders, the drive, the chance to win
-std::string field_ticker(const GameSnapshot &g, bool last_play);
+std::string field_ticker(const GameSnapshot &g, const TickerOptions &o);
 
 // The Try it shows the field this long
 constexpr uint32_t kFieldTryMs = 15000;
