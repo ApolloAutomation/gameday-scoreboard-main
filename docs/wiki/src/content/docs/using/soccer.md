@@ -33,7 +33,21 @@ Before the match the board leaves the scores out, so it never reads 0-0. Where t
 - **Red cards** as small red marks under the carded club's logo, one per red card, up to three.
 - **The ticker** with the match stats and the latest goal or card. See below.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Live soccer board on a 128x64 panel](../../../assets/panel/soccer-live-128x64.png)
+
+<figcaption>Live match, 128x64. Badges stand in for the team logos.</figcaption>
+</figure>
+
 On a single 64x64 panel there is no room for the latest goal row, the red card marks or the records. The match stats in the ticker carry the goals and cards.
+
+<figure class="panel-shot" data-panel="64x64">
+
+![Live soccer board on one 64x64 panel](../../../assets/panel/soccer-live-64x64.png)
+
+<figcaption>Live match on one panel, 64x64. Badges stand in for the team logos.</figcaption>
+</figure>
 
 ### Match stats in the ticker
 
@@ -60,7 +74,30 @@ Goals, penalty goals and red cards each have a switch in the Celebrations card. 
 
 Before a goal's or a penalty goal's splash, the panel plays the goal across the whole screen for about 3 seconds, in pixel art, with players in the scoring club's colors under the stadium lights: the striker runs onto the ball and shoots, the ball spins across the panel past the diving keeper into the top corner, and the net bulges where it hits while the striker slides on his knees. A caption across the top says what happened, with the scorer's name when ESPN gives it and the setup has room, like **SAKA GOAL**, **PENALTY GOAL** or **OWN GOAL**, and under it the club's abbreviation in its color, its new score and **+1** in gold. A name of more than one word shows whole, like **VAN DIJK GOAL**, or by its last word when the whole name doesn't fit, as on the latest goal row. Then a long **GOOOOAAALLL** grows in letter by letter across the top in the club's colors, with a flash at the end, and the score line moves down into the stands under it. The word stretches to fit: GOOOAL on a single panel, and in letters twice as big on two rows of two; more O's, A's and L's on 128x64 and on three or four panels in a row, up to 25 letters on four.
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Soccer goal animation on a 128x64 panel](../../../assets/panel/play-soccer-goal-128x64.gif)
+
+<figcaption>Two panels, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Soccer goal animation across four panels](../../../assets/panel/play-soccer-goal-256x64.gif)
+
+<figcaption>Four panels, 256x64</figcaption>
+</figure>
+<figcaption>Try it samples, with SAMPLE where the score goes</figcaption>
+</figure>
+
 The scoring club always shoots from its own side of the board toward the other side, so a goal by the club on the right goes right to left. Then the splash shows for its usual 7 seconds. An own goal plays for the club it counts for. Kicks in a shootout get no animation, and neither does a goal the panel can't pin on one club, like two goals, one for each side, between two reads. **Play animations** in the Celebrations card turns it off, and **Try it** there plays one now, while the panel shows the Scoreboard page. See [Celebrations](/using/device-page/#celebrations).
+
+<figure class="page-shot">
+
+![Play animations and Try it](../../../assets/page/page-play-animations.png)
+
+<figcaption>Play animations and Try it on the device page</figcaption>
+</figure>
 
 At full time a win gets a victory splash with fireworks, your logo and "WINS". A draw gets no splash. When a shootout decides a level game, winning the shootout counts as the win.
 

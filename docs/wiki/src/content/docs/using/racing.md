@@ -29,6 +29,22 @@ Under it are the first six places:
 - **Last name**: up to 10 letters on a single panel and 11 on a 128x64 display. A long name loses its suffix or its first small word before it's cut, so "Stenhouse Jr." shows as "Stenhouse" and "van Gisbergen" as "Gisbergen". Nothing on the board scrolls but the ticker. The ticker, the device page and Home Assistant have the whole name.
 - **Car number** and **gap**, on a 128x64 display only. In practice and qualifying the leader shows their lap time, like "1:10.7", and everyone else how far behind it they are, like "+0.253". In a race the gap is to the leader, like "+13.07", or the laps down, like "+1L". A driver out of the race shows "DNF", and a disqualified one "DSQ".
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Race running order on one 64x64 panel](../../../assets/panel/racing-order-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Race running order during a session](../../../assets/panel/racing-order-128x64.png)
+
+<figcaption>Two panels, 128x64</figcaption>
+</figure>
+<figcaption>The running order during a race</figcaption>
+</figure>
+
 The ticker has the session and the top 10 with their full gaps, like "1 Antonelli 1:10.763, 2 Norris +0.253" or "8 Wallace +1 lap", then the TV channel when **Pre-game odds and TV** is on.
 
 With **Install updates automatically** on, an overnight update waits while a session is on track, through a red flag or a short stop too, but not for a race still stopped 6 hours after its start. See [Install updates automatically](/using/updates/#install-updates-automatically).

@@ -28,9 +28,23 @@ Home Assistant's **Team** list leaves men's college basketball teams out, since 
 - **The playoff series** on the row under the clock, like "NY lead 2-1" or "Series 2-2", when the game is a playoff game.
 - **The ticker** with the last play. During a break it shows the series, or the records outside the playoffs.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Live basketball board on a 128x64 panel](../../../assets/panel/basketball-live-128x64.png)
+
+<figcaption>Live game, 128x64. Badges stand in for the team logos.</figcaption>
+</figure>
+
 Basketball has no game situation line, so there is no ticker switch for one. **Last play** in the Ticker card turns the last play on or off. See [The ticker](/using/ticker/).
 
 On a single 64x64 panel the clock takes the abbreviations' place during play. There is no room for the series row or the records.
+
+<figure class="panel-shot" data-panel="64x64">
+
+![Live basketball board on one 64x64 panel](../../../assets/panel/basketball-live-64x64.png)
+
+<figcaption>Live game on one panel, 64x64. Badges stand in for the team logos.</figcaption>
+</figure>
 
 ## Splashes
 
@@ -52,5 +66,12 @@ A late lead change or overtime in another basketball game can take the board for
 ## The final
 
 The ticker says "Final", or "Final/OT" after overtime, with the series or the records. The final stays up for half an hour in My team, then the panel looks up your team's next game.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Final basketball score](../../../assets/panel/basketball-final-128x64.png)
+
+<figcaption>Final, 128x64. Badges stand in for the team logos.</figcaption>
+</figure>
 
 A postponed, canceled or suspended game shows ESPN's word for it and gets no victory splash.
