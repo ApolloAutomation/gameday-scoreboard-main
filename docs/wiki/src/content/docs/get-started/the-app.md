@@ -22,11 +22,34 @@ The Game Day app is a separate project. Apollo Automation does not maintain it, 
 
 Add it by address. Tap the add button and enter the panel's name, like `gameday-2f6a70.local`, or its IP address, like `192.168.1.50`. The panel shows its name after it joins Wi-Fi, and its ticker shows the IP address until you pick a team. To see both any time, hold the button on the controller for about 1.5 seconds.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
+
+<figcaption>The address after holding the button, 128x64</figcaption>
+</figure>
+
 The phone has to be on the same Wi-Fi network as the panel. A guest network can keep the two apart. More in [Troubleshooting](/help/troubleshooting/).
 
 ## The QR code on the panel
 
 The panel's QR codes don't open the app or its project's page, so you never need the app to use them. During setup, and once the panel's own hotspot comes up a few minutes into a Wi-Fi outage, the QR code joins that hotspot. Once the panel is on your Wi-Fi, it opens the panel's device page. The camera of any iPhone or Android phone reads both. Where the app does find a panel, it sets it up over Bluetooth, with no QR code.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+
+<figcaption>During setup, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
+
+<figcaption>On your Wi-Fi, 128x64</figcaption>
+</figure>
+<figcaption>The code that joins the panel's hotspot, and the code that opens its device page</figcaption>
+</figure>
 
 ## Without the app
 

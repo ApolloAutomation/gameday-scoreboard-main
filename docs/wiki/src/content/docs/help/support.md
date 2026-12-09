@@ -18,6 +18,13 @@ Include what you can of this:
 - **The controller.** An Apollo M-1, the scoreboard75 controller board, or the board you built it on.
 - **The panel layout.** Which picture is picked under **Matrix** in the Setup card: **One 64x64 panel**, **One 128x64 panel**, **Three wide**, **Four wide** or **Two rows of two**, and for two rows of two, **How the rows are mounted**.
 
+<figure class="page-shot">
+
+![The Matrix pictures in the Setup card](../../../assets/page/page-setup-matrix.png)
+
+<figcaption>The Matrix pictures in the Setup card, with One 128x64 panel picked</figcaption>
+</figure>
+
 A photo of the panel showing the problem helps too.
 
 ### The crash report
