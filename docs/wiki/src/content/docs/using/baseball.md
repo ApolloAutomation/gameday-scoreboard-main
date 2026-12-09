@@ -36,7 +36,7 @@ An MLB team can show its playoff seed or its place in its division or league whe
 
 ![Live baseball board on a 128x64 panel](../../../assets/panel/baseball-live-128x64.png)
 
-<figcaption>Live game, 128x64. Badges stand in for the team logos.</figcaption>
+<figcaption>Live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 Between half innings the ticker shows each team's hits and errors instead, with the series when there is one.

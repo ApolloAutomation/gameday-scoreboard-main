@@ -20,7 +20,7 @@ The ticker is the line that scrolls along the bottom of the panel. It carries wh
 
 ![The ticker scrolling under a live board](../../../assets/panel/ticker-128x64.gif)
 
-<figcaption>The ticker under a live game, 128x64. Badges stand in for the team logos.</figcaption>
+<figcaption>The ticker under a live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 A golf tour's ticker has the tournament's days and course before it, the round and the top 10 during it, and the winner and the next event after it. A racing series' ticker has the next session and when it starts, then the track, before a race weekend; the session and the top 10 with their gaps during it, and what's next between sessions; and the winner and the next race after it.
@@ -117,13 +117,6 @@ For the messages that take over the whole board, see [Panel messages](/help/pane
 
 With **Weather warnings in the ticker** on in the device page's Weather card, the National Weather Service's warnings and watches for your home lead the main board's ticker, in red for a warning and orange for a watch, like **Winter Storm Warning until 10a Sat**, whatever the board shows. It's off to start, and needs a home in the US. See [Weather](/using/weather/#warnings-in-the-ticker).
 
-<figure class="panel-shot" data-panel="128x64">
-
-![A weather warning page](../../../assets/panel/weather-warning-128x64.png)
-
-<figcaption>The Weather display's warning page with the warning in red in the ticker, 128x64. The forecast is a sample.</figcaption>
-</figure>
-
 ## The second area's ticker
 
 On two rows of two, the board's ticker runs along the bottom of the top half, and the bottom half, the [second area](/using/panel-sizes/#the-second-area), has a ticker of its own, in bigger letters under its clock. The **Too warm, dimming** or **Check power supply** line goes along the bottom edge.
@@ -138,6 +131,22 @@ On two rows of two, the board's ticker runs along the bottom of the top half, an
 The second area's ticker, on two rows of two or three or four panels in a row, never repeats the board's: under its clock, your next games, leaving out the game on the board; under today's scores, its own card's line; under a second team's game, that game's line with its bets and your favorite players' stat lines; under the rotation, the other live games' scores. It says **not updating** when its own reads keep failing, and asks for a team on the device page while **A second team's game** has none.
 
 On three or four panels in a row, the two tickers share the bottom line, so they are kept apart. The board's ticker stops a few dots short of the second area, and a dim divider two dots wide stands in the gap between them. Only the board's ticker scrolls. The second area's ticker holds still and shows one thing at a time in small letters, at either text size, changing every few seconds. A long one is split over a few turns, keeping a team and its score, or a number and its unit, together; each later turn starts with three small dots instead of the mark, so you can tell it carries on, and a very long one is cut short. Its words are in a softer, tinted color than the board's white, and each one starts with a small mark for what the area shows: a plane for the Flight Tracker, a cloud for Weather, a rising chart for Stocks & Crypto, a checkered flag for F1, the team's abbreviation for a second team's game, Game Day or **Game details**, and a ball for today's scores and the live games. Bets and player props there keep their green, red and gold. Under the area's clock, and on two rows of two, the second area's ticker scrolls, with no mark, and the board's ticker runs its full width.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="256x64">
+
+![The second area's ticker with a plane mark](../../../assets/panel/ticker-second-area-flights.png)
+
+<figcaption>Flight Tracker in the second area</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![The second area's ticker with the checkered flag](../../../assets/panel/ticker-second-area-f1.png)
+
+<figcaption>F1 in the second area</figcaption>
+</figure>
+<figcaption>The bottom row on four panels, 256x64: the board's ticker, the divider, then the second area's</figcaption>
+</figure>
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="256x64">

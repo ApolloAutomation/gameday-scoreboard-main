@@ -19,7 +19,7 @@ To try the app anyway, check that your phone is on the same Wi-Fi network as the
 
 ![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
 
-<figcaption>The address after holding the button, 128x64</figcaption>
+<figcaption>The address after holding the button, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 A panel that isn't set up yet shows **SETUP**. The app finds that one over Bluetooth, so keep Bluetooth on and the phone near the panel.

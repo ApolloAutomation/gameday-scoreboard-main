@@ -41,7 +41,7 @@ If you close the dialog, the panel starts a hotspot named **Apollo Pulse** plus 
 
 ![The panel's hotspot name beside its join code](../../../assets/panel/join-wifi-128x64.png)
 
-<figcaption>The hotspot's name beside its join code, 128x64</figcaption>
+<figcaption>The hotspot's name beside its join code, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 ## Set it up

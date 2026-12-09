@@ -17,7 +17,7 @@ Pick your team on the panel's device page. Home Assistant can change the same se
 
 ![The device page on a computer](../../../assets/page/page-home-desktop.png)
 
-<figcaption>The device page on a computer, with Change team beside your team</figcaption>
+<figcaption>The device page on a computer, with Change team beside your team. It has the next release's heading, and team logos are left out here.</figcaption>
 </figure>
 
 <figure class="page-row">
@@ -41,7 +41,7 @@ The page says **Now following the** and the team's name, and the panel switches.
 
 ![Looking up scores](../../../assets/panel/looking-up-scores-128x64.png)
 
-<figcaption>Looking up scores, 128x64</figcaption>
+<figcaption>Looking up scores, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 Lost the address? Hold the button on the controller for about 1.5 seconds and the panel shows it again, with the IP address, for 20 seconds.
@@ -118,11 +118,11 @@ A panel nobody has picked a team for doesn't follow one. It shows live NFL and c
 - **Favorite teams** cycles through up to 16 teams from any league, in your order.
 - **Live games** follows a game in progress in the leagues you choose and moves on when it ends.
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![The mode buttons](../../../assets/page/page-modes.png)
 
-<figcaption>The mode buttons on the device page</figcaption>
+<figcaption>The mode buttons on the device page. Team logos are left out here.</figcaption>
 </figure>
 
 See [Modes](/using/modes/) and [Favorite teams](/using/favorites/).

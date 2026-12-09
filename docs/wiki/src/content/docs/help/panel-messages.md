@@ -15,7 +15,7 @@ These show on the start-up screen, under **APOLLO PULSE** in light blue on black
 
 ![Start-up screen with Apollo and the progress bar](../../../assets/panel/startup-128x64.png)
 
-<figcaption>The start-up screen, 128x64</figcaption>
+<figcaption>The start-up screen, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 On a single 64x64 panel the words and the QR code take turns, and the screens that come before any QR code take turns with Apollo, about 4 seconds each: **Starting**, **Connecting**, **Looking up scores**, **JOINING**, **SETUP / Starting / hotspot**, **Wi-Fi / lost / reconnecting** and **Can't join / retrying**. Once a QR code is part of the screen, its word turns never show Apollo: **SETUP / Scan to / join Wi-Fi**, **Join Wi-Fi / Apollo Pulse / 2f6a70**, **Unplug it to / rejoin / saved Wi-Fi**, **Wi-Fi / lost / scan to fix** and **Can't join / scan to fix**. With three lines of words or fewer, the name is in two lines above them.
@@ -329,5 +329,5 @@ On three or four panels in a row, Apollo, the Apollo Automation dog, sits at the
 
 ![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
 
-<figcaption>The Firmware box with an update ready. The version numbers are made up.</figcaption>
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
 </figure>

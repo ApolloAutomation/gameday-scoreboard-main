@@ -25,7 +25,7 @@ The **Firmware** box in the Device card says what it found:
 
 ![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
 
-<figcaption>The Firmware box with an update ready. The version numbers are made up.</figcaption>
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
 </figure>
 
 For a release, the **Release notes** link in the box opens that release's section of the changelog on the project's site.
@@ -43,7 +43,7 @@ When an update is out, a bar at the top of the device page says **Update availab
 
 ![An update ready at the top of the page](../../../assets/page/page-update-bar.png)
 
-<figcaption>The update bar at the top of the device page. The version number is made up.</figcaption>
+<figcaption>The update bar at the top of the device page</figcaption>
 </figure>
 
 <figure class="panel-row">
@@ -59,7 +59,7 @@ When an update is out, a bar at the top of the device page says **Update availab
 
 <figcaption>Wide, 128x64</figcaption>
 </figure>
-<figcaption>The panel while it updates</figcaption>
+<figcaption>The panel while it updates. Drawn by the panel's software.</figcaption>
 </figure>
 
 On three or four panels in a row, Apollo the dog sits beside these words, and on two rows of two he sits above them. See [What the panel is telling you](/help/panel-messages/).

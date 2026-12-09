@@ -29,13 +29,13 @@ Each symbol gets a row: its logo, where there's room, then the symbol, its price
 
 ![Stocks & Crypto on one 64x64 panel](../../../assets/panel/markets-64x64.png)
 
-<figcaption>One panel, prices</figcaption>
+<figcaption>One panel, 64x64, prices</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="64x64">
 
 ![The same 64x64 rows showing percent changes](../../../assets/panel/markets-percent-64x64.png)
 
-<figcaption>One panel, percent changes</figcaption>
+<figcaption>One panel, 64x64, percent changes</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
@@ -43,7 +43,7 @@ Each symbol gets a row: its logo, where there's room, then the symbol, its price
 
 <figcaption>Wide, 128x64</figcaption>
 </figure>
-<figcaption>Made-up prices. The logo spots are blank, as before the logos load.</figcaption>
+<figcaption>Made-up prices. The logo spots are blank, as before the logos load. Drawn by the panel's software.</figcaption>
 </figure>
 
 **Logos.** Each row starts with a small logo of the company, fund or coin, 7 LEDs square, before its symbol. On one panel, or a three-wide second area, the logos show when every symbol you listed is four letters or fewer, like **AAPL** or **BTC**; with a longer one, like **GOOGL**, the rows stay as above. Indexes like **^GSPC** have no logo. A logo that's dark, like a black mark that would vanish on the black panel, is shown light instead. The panel downloads each logo once, about a kilobyte, and keeps it until it restarts; until a logo comes in, or when none of its sources has one, its spot stays dark. Stock and fund logos come from Parqet, then companiesmarketcap.com, then Financial Modeling Prep; coin logos from the open cryptocurrency-icons set, whose colored coins show best on the panel, then Parqet, then CoinCap. None of them needs an account or key.

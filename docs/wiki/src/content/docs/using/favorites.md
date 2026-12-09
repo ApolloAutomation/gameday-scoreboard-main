@@ -46,7 +46,7 @@ A favorite's game takes the panel, or locks on, from a set time before the start
 | **After the final** | How long the final stays up before the playlist comes back, 30 seconds to 60 minutes. | 30 seconds |
 | **Two games at once** | **Stick with the higher team** shows the favorite higher in your list. **Alternate** switches between the games every 30 seconds, or every 1 to 30 minutes, as set in the list next to it. | Alternate on a new panel |
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Favorite teams mode with its Up next list](../../../assets/page/page-modes-favorites.png)
 

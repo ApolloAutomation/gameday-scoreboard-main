@@ -37,7 +37,7 @@ Before the match the board leaves the scores out, so it never reads 0-0. Where t
 
 ![Live soccer board on a 128x64 panel](../../../assets/panel/soccer-live-128x64.png)
 
-<figcaption>Live match, 128x64. Badges stand in for the team logos.</figcaption>
+<figcaption>Live match, 128x64, from a sample match. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 On a single 64x64 panel there is no room for the latest goal row, the red card marks or the records. The match stats in the ticker carry the goals and cards.
@@ -46,7 +46,7 @@ On a single 64x64 panel there is no room for the latest goal row, the red card m
 
 ![Live soccer board on one 64x64 panel](../../../assets/panel/soccer-live-64x64.png)
 
-<figcaption>Live match on one panel, 64x64. Badges stand in for the team logos.</figcaption>
+<figcaption>Live match on one panel, 64x64, from a sample match. Badges stand in for the team logos.</figcaption>
 </figure>
 
 ### Match stats in the ticker

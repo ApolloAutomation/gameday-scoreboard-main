@@ -30,7 +30,7 @@ The logos sit at the far edges with the abbreviations and big scores between the
 
 ![Live football board on a 128x64 panel](../../../assets/panel/football-live-128x64.png)
 
-<figcaption>Live game, 128x64. Badges stand in for the team logos.</figcaption>
+<figcaption>Live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 A ranked college team's rank goes in front of its record under the logo, like "#5 9-1", when the two fit, and keeps clear of the game clock between them. A pro team can show its seed or place there instead of its record. See [Ranks and standings](/using/ticker/#ranks-and-standings).
@@ -189,7 +189,7 @@ While the second area shows **Live games**, the board's ticker leaves out its **
 
 One or two panels have no second area, and the device page doesn't offer one. With any choice but **Nothing**, the board takes the left two panels and is laid out as on one 128x64 panel. Pick the choice under **Shows** in the Quick settings card on the device page; it takes effect at once, with no restart. See [The device page](/using/device-page/#settings).
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Second-area settings](../../../assets/page/page-second-area.png)
 
@@ -240,7 +240,7 @@ While the main board shows one of these (**Showing** in the Panel card), **Shows
 
 ![Game details as the second area shows them](../../../assets/panel/game-details-128x64.png)
 
-<figcaption>Game details in a 128x64 second area, with the Try it sample game</figcaption>
+<figcaption>Game details in a 128x64 second area, drawn with the made-up HOME and AWAY sample game</figcaption>
 </figure>
 
 **Full screen.** Under **Shows**, a **Full screen** switch lets F1, Stocks & Crypto, the Flight Tracker or Weather take the whole panel when it's the one picked under **Showing**, instead of sharing it with the second area. It starts off, so nothing changes until you turn it on.

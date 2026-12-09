@@ -23,7 +23,7 @@ Nothing resets while you hold the button. The screen says what letting go will d
 
 ![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
 
-<figcaption>The address after a short hold, 128x64</figcaption>
+<figcaption>The address after a short hold, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 Holding the button on a panel that is off turns it on, so you can see the countdown.

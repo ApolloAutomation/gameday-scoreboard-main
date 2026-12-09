@@ -11,7 +11,7 @@ Apollo Automation Pulse is an LED panel that shows your team's live score, game 
 
 ![Live football board on a 128x64 panel](../../../assets/panel/football-live-128x64.png)
 
-<figcaption>Live game, 128x64. Badges stand in for the team logos.</figcaption>
+<figcaption>Live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 It follows golf and racing too. Pick the PGA Tour or the LPGA Tour and the panel shows that tour's tournament and leaderboard. See [Golf](/using/golf/). Pick Formula 1 or the NASCAR Cup Series and it shows the race weekend, the order of each session and the race's winner. See [Racing](/using/racing/).

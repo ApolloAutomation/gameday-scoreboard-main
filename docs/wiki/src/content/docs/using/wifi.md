@@ -19,7 +19,7 @@ Some bar, hotel and dorm Wi-Fi lets the panel join and then wants you to sign in
 
 ![Wi-Fi needs a sign-in](../../../assets/panel/wifi-sign-in-128x64.png)
 
-<figcaption>The sign-in message with its QR code, 128x64</figcaption>
+<figcaption>The sign-in message with its QR code, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 ## Saved networks

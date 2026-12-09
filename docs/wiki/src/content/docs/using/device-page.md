@@ -13,6 +13,20 @@ The page's heading says **Apollo Pulse**, with an **AP** mark, and the browser t
 The page's heading says **Apollo Automation Pulse**, beside the **AP** mark, and the name under it says `Apollo Automation Pulse 2f6a70`. The browser tab still says **Apollo Pulse** and the panel's six characters.
 :::
 
+<figure class="page-shot wide">
+
+![The device page on a computer](../../../assets/page/page-home-desktop.png)
+
+<figcaption>The device page on a computer, with the next release's heading. Team logos are left out here.</figcaption>
+</figure>
+
+<figure class="page-shot phone">
+
+![The device page on a phone](../../../assets/page/page-home-phone.png)
+
+<figcaption>The same page on a phone</figcaption>
+</figure>
+
 The page is plain HTML built into the firmware, so there is nothing to install and no account. It works with no internet connection except for what your browser reads itself: the team logos, from ESPN and, for minor league, AHL and ECHL teams, from MLB and HockeyTech; the **On now** list, from ESPN and MLB; a team's roster when you add a favorite player or a player prop, from ESPN; a town or a ZIP code you look up for the home the [Flight Tracker](/using/flights/) and [Weather](/using/weather/) share, from Open-Meteo's place search; and the photo of the plane on the panel's card that the Flight Tracker card shows, with the photographer's name and a link to the photo's page, from Planespotters.net (api.planespotters.net and t.plnspttrs.net). The panel itself draws each plane and shows no photos; only this page's card does. In firmware v2026.11.7 and earlier, your browser also loads ESPHome's standard device page script from ESPHome's own site (oi.esphome.io) each time the page opens. That script asks Iconify (api.iconify.design) for its icons and keeps a second connection to the panel open, and a phone that can't reach ESPHome's server shows the page small, like a desktop page. From v2026.11.8 on, the page leaves that script out and loads everything else from the panel. The Game Day app, where it works with this firmware, shows many of the same settings, and a change in one shows up in the other.
 
 The line at the foot of the page has a **Help** link that opens these docs, at https://apolloautomation.github.io/gameday-scoreboard-main/docs/.
@@ -23,7 +37,7 @@ Your browser also reads the map landmarks under the radar from this project's si
 
 The top of the page mirrors the panel: both logos, the score, the game clock, down and distance or the count and outs, timeout pips, the ticker line and the last play. A label above it says **UPCOMING**, **LIVE**, **FINAL** or **NO GAME**, and bowl and playoff games show their name, like "Rose Bowl", under the score. When the panel splashes a score, the page shows the same words for a few seconds.
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![The live board on the device page](../../../assets/page/page-live-board.png)
 
@@ -71,7 +85,7 @@ In My team, the **Up next** list shows the next three games after the one on the
 
 In Favorite teams, the list has one row per favorite: the live score, the final, or the next game's start time and channel. The row the panel is showing now is highlighted. **No game scheduled** means ESPN lists no game for that team. **Not checked yet** means the panel hasn't read that team from ESPN yet, for example just after it starts or right after you add a favorite.
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Favorite teams mode with its Up next list](../../../assets/page/page-modes-favorites.png)
 
@@ -113,7 +127,7 @@ The page puts what you change most at the top, and folds the rest away. From the
 2. The mode buttons, **My team**, **Live games** and **Favorite teams**, with the mode's own bar under them, then the **Up next** list.
 3. The cards: **Panel**, **Flight Tracker**, **Weather**, **Favorites**, **Favorite players**, **Bets** and **Stocks & Crypto**, then **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device**. On a wide screen they sit in two columns, with Ticker to Device on the right.
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Quick settings](../../../assets/page/page-quick-settings.png)
 
@@ -208,7 +222,7 @@ On two rows of two, and three or four panels in a row, the Quick settings card h
 
 A line under them says what the second area shows now, like **Rotating 3 live games**, **Showing PHI's game**, **No other live games: showing the clock**, **Showing F1.** or **Showing Game Day.** When the main board shows the display you picked here already, it says why the area shows the clock instead, like **The main board shows F1, so this shows the clock.** See [The second area](/using/panel-sizes/#the-second-area).
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Second-area settings](../../../assets/page/page-second-area.png)
 
@@ -351,7 +365,7 @@ When an update is out, or one [didn't take](/using/updates/#an-update-that-didnt
 
 ![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
 
-<figcaption>The Firmware box with an update ready. The version numbers are made up.</figcaption>
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
 </figure>
 
 When an update is out, a bar at the top of the page says so too, with **Install** and **Later**, so you don't have to scroll to this card. **Later** hides it for that version in that browser. See [Installing an update](/using/updates/#installing-an-update).
@@ -360,7 +374,7 @@ When an update is out, a bar at the top of the page says so too, with **Install*
 
 ![An update ready at the top of the page](../../../assets/page/page-update-bar.png)
 
-<figcaption>The update bar at the top of the page. The version number is made up.</figcaption>
+<figcaption>The update bar at the top of the page</figcaption>
 </figure>
 
 An install that didn't start, or failed without the panel restarting, opens the card too, and the words beside **Device** say **Update didn't install**. See [Installing an update](/using/updates/#installing-an-update).
@@ -387,7 +401,7 @@ An install that didn't start, or failed without the panel restarting, opens the 
 
 ![Diagnostics with the Signal graph](../../../assets/page/page-diagnostics.png)
 
-<figcaption>Diagnostics with the Signal graph. The version number is made up.</figcaption>
+<figcaption>Diagnostics with the Signal graph, from a sample panel</figcaption>
 </figure>
 
 ### Follow beta

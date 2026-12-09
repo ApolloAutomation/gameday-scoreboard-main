@@ -42,7 +42,7 @@ Under it are the first six places:
 
 <figcaption>Wide, 128x64</figcaption>
 </figure>
-<figcaption>The running order during a race</figcaption>
+<figcaption>The running order during a race. Drawn by the panel's software.</figcaption>
 </figure>
 
 The ticker has the session and the top 10 with their full gaps, like "1 Antonelli 1:10.763, 2 Norris +0.253" or "8 Wallace +1 lap", then the TV channel when **Pre-game odds and TV** is on.

@@ -24,7 +24,7 @@ Connect the power supply that came with the panel. The panel lights up with its 
 
 <figcaption>Start-up, 128x64</figcaption>
 </figure>
-<figcaption>The start-up screen, with Apollo and the bar</figcaption>
+<figcaption>The start-up screen, with Apollo and the bar. Drawn by the panel's software.</figcaption>
 </figure>
 
 On one or two panels, Apollo shows only while no QR code is up. On the setup screen the QR code takes his place and keeps its words as below: on the 128x64 panel the code has the left half, and the name sits beside it in two lines, **APOLLO / PULSE**, above the words. On a single 64x64 panel the code and the words take turns with no Apollo, and the name is in two lines above the words there too.
@@ -50,7 +50,7 @@ A panel that isn't on Wi-Fi yet then shows **SETUP** and starts its own Wi-Fi ho
 
 <figcaption>The hotspot's code, 128x64</figcaption>
 </figure>
-<figcaption>The setup screens. The code joins the panel's hotspot.</figcaption>
+<figcaption>The setup screens. This code is a sample: scan the one on your panel.</figcaption>
 </figure>
 
 Point the camera of any iPhone or Android phone at the QR code and tap to join, then pick your Wi-Fi network on the setup page, as below. Your phone's camera and browser are all you need, with no app to install. The installer's Wi-Fi dialog sets the panel up too.
@@ -152,7 +152,7 @@ On the 128x64 panel, the name sits beside the QR code in two lines, **APOLLO / P
 
 ![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
 
-<figcaption>The code for the device page, 128x64</figcaption>
+<figcaption>The code for the device page, 128x64. Scan the one on your panel, not this sample.</figcaption>
 </figure>
 
 After about 13 seconds the panel's address takes a 5 second turn: **Open gameday-2f6a70.local**, with your panel's own six characters. That address is the device page too, by name. The six characters are the same ones in the hotspot's name. Open the address in a browser on any phone or computer on the same Wi-Fi to pick your team and change settings. See [The device page](/using/device-page/).
@@ -168,7 +168,7 @@ After about 13 seconds the panel's address takes a 5 second turn: **Open gameday
 
 ![The device page on a phone](../../../assets/page/page-home-phone.png)
 
-<figcaption>The device page on a phone</figcaption>
+<figcaption>The device page on a phone. It has the next release's heading, and team logos are left out here.</figcaption>
 </figure>
 
 A new panel keeps the QR code and the address up for 45 seconds, or until you pick a team. A panel that already has a team shows them once, for about 18 seconds, every time it starts. Then it says **Looking up scores** while the first scoreboard loads, for up to 10 seconds. If a game is live when a panel that already has a team joins Wi-Fi, the scoreboard comes up as soon as it's ready instead of waiting out the QR code.

@@ -32,7 +32,7 @@ Home Assistant's **Team** list leaves men's college basketball teams out, since 
 
 ![Live basketball board on a 128x64 panel](../../../assets/panel/basketball-live-128x64.png)
 
-<figcaption>Live game, 128x64. Badges stand in for the team logos.</figcaption>
+<figcaption>Live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 Basketball has no game situation line, so there is no ticker switch for one. **Last play** in the Ticker card turns the last play on or off. See [The ticker](/using/ticker/).

@@ -26,7 +26,7 @@ Before the game the board leaves the scores out, so it never reads 0-0. Where th
 
 <figcaption>One panel, 64x64</figcaption>
 </figure>
-<figcaption>The next-game card. Badges stand in for the team logos.</figcaption>
+<figcaption>The next-game card. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 In My team, the **Up next** list on the device page shows your NFL or college team's next three games after the one on the board, with the opponent, the day and time and the TV channel.
@@ -91,7 +91,7 @@ On three or four panels in a row the board spreads out, with the logos at the en
 
 <figcaption>Four panels, 256x64</figcaption>
 </figure>
-<figcaption>Badges stand in for the team logos</figcaption>
+<figcaption>The live board on three and four panels. Badges stand in for the team logos.</figcaption>
 </figure>
 
 ### Field view
@@ -144,7 +144,7 @@ On two rows of two and on three or four panels in a row, **Game details** in the
 
 ![Game details as the second area shows them](../../../assets/panel/game-details-128x64.png)
 
-<figcaption>Game details in a 128x64 second area, with the Try it sample game</figcaption>
+<figcaption>Game details in a 128x64 second area, drawn with the made-up HOME and AWAY sample game</figcaption>
 </figure>
 
 On three or four panels in a row, with **Game details** in the second area beside the board, its ticker holds still instead of scrolling: it shows one item at a time in small letters, a new one every few seconds, behind the team's abbreviation, in a softer, tinted color than the board's white. The board's ticker stops a few dots short of it, behind a dim divider. On two rows of two it scrolls. See [The second area's ticker](/using/ticker/#the-second-areas-ticker).

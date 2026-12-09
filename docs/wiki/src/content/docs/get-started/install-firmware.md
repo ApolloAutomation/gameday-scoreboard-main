@@ -52,7 +52,7 @@ If you skip the Wi-Fi step, the panel shows **SETUP** and starts its **Apollo Pu
 
 ![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
 
-<figcaption>The setup screen with the hotspot's code, 128x64</figcaption>
+<figcaption>The setup screen with the hotspot's code, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 The hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`.

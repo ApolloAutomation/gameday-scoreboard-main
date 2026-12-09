@@ -11,7 +11,7 @@ The three mode buttons on the device page, **My team**, **Live games** and **Fav
 
 The panel follows one team: its next game until it starts, the game while it's on, and the final after.
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![The mode buttons](../../../assets/page/page-modes.png)
 
@@ -37,7 +37,7 @@ Before the game the board leaves the scores out and shows the day over the start
 
 <figcaption>Wide, 128x64</figcaption>
 </figure>
-<figcaption>The next-game card. Badges stand in for the team logos.</figcaption>
+<figcaption>The next-game card. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 Long before the game starts, the panel checks it every 15 minutes, and every minute in the last hour before it starts. If a read from ESPN fails, it waits longer before each new try.
@@ -103,7 +103,7 @@ The panel waits until the next game starts before it checks again, instead of ch
 
 The panel cycles through up to 16 favorite teams, and a favorite's game takes the panel shortly before it starts. See [Favorite teams](/using/favorites/) for how the playlist works and its settings.
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Favorite teams mode with its Up next list](../../../assets/page/page-modes-favorites.png)
 
@@ -118,7 +118,7 @@ Favorite teams with no favorites set works like My team, and the ticker asks you
 
 **Idle display**, in the Quick settings card on the device page, picks what the panel shows while none of the games it follows is on. It works in My team, Favorite teams and Live games, and the panel goes back to the game by itself when one you follow starts.
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Quick settings](../../../assets/page/page-quick-settings.png)
 

@@ -51,7 +51,7 @@ The arrangement the panel drives is the layout you pick, saved on the panel and 
 
 <figcaption>Four panels, 256x64</figcaption>
 </figure>
-<figcaption>A live game on three layouts. Badges stand in for the team logos.</figcaption>
+<figcaption>A live game on three layouts. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 One firmware drives every layout. The [M-1 installer](/diy/install/) offers one 64x64 panel or a 128x64 display, so the first start uses the right one. For three or four panels, install the one-panel build, then pick **Three wide**, **Four wide** or **Two rows of two** on the device page. You can change the layout there any time. See [Panel sizes](/using/panel-sizes/).

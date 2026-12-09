@@ -8,20 +8,13 @@
 
 <p align="center"><img src="docs/wiki/src/assets/panel/touchdown-128x64.gif" width="512" alt="A touchdown: the run play, then the splash"></p>
 
-<table align="center">
-<tr>
-<td><img src="docs/wiki/src/assets/panel/football-live-128x64.png" width="256" alt="Live football board on a 128x64 panel"></td>
-<td><img src="docs/wiki/src/assets/panel/flights-card-128x64.png" width="256" alt="Nearest plane: callsign, airline, route, type, height"></td>
-<td><img src="docs/wiki/src/assets/panel/weather-now-128x64.png" width="256" alt="Weather now: temperature, sky and wind"></td>
-</tr>
-<tr>
-<td align="center">Live game</td>
-<td align="center">Flight Tracker</td>
-<td align="center">Weather</td>
-</tr>
-</table>
+<p align="center">
+<img src="docs/wiki/src/assets/panel/football-live-128x64.png" width="256" alt="Live football board on a 128x64 panel">
+<img src="docs/wiki/src/assets/panel/flights-card-128x64.png" width="256" alt="Nearest plane: callsign, airline, route, type, height">
+<img src="docs/wiki/src/assets/panel/weather-now-128x64.png" width="256" alt="Weather now: temperature, sky and wind">
+</p>
 
-<p align="center"><sub>Drawn by the panel's own code, 128x64. Badges stand in for the team logos, the touchdown's fireworks are left out, and the plane and forecast are samples.</sub></p>
+<p align="center"><sub>Drawn by the panel's own code, 128x64. Left to right: live game, Flight Tracker, Weather. Badges stand in for the team logos, the touchdown's fireworks are left out, the airline's code stands in for its logo, and the plane and forecast are samples.</sub></p>
 
 Apollo Automation Pulse, formerly Game Day Scoreboard, is a standalone scoreboard for HUB75 LED matrix panels. The panel and its hotspot shorten the name to Apollo Pulse. Install it from your browser, join it to WiFi, pick your team on the panel's own web page, and it follows the game from ESPN by itself. Nothing else to run. It covers the NFL, college football, MLB, minor league baseball (Triple-A to Single-A, read from MLB's own stats API, since ESPN doesn't carry it), the NBA, the WNBA, men's college basketball, the NHL, the AHL and the ECHL (read from HockeyTech, the stats service those leagues use), MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series.
 

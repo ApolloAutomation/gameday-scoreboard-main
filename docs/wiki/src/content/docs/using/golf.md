@@ -46,7 +46,7 @@ The top row has the round, like "Round 3", in green. On a 128x64 display the tou
 
 <figcaption>Wide, 128x64</figcaption>
 </figure>
-<figcaption>The leaderboard during a round</figcaption>
+<figcaption>The leaderboard during a round. Drawn by the panel's software.</figcaption>
 </figure>
 
 The ticker has the tournament, the round and the top 10, like "T1 Iwai -12 thru 7, T1 Hataoka -12 thru 4, 3 Hara -11 thru 5", then the TV channel when **Pre-game odds and TV** is on.

@@ -42,7 +42,7 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 ![A weather warning page](../../../assets/panel/weather-warning-128x64.png)
 
-<figcaption>A warning, 128x64, with the warning in the ticker too</figcaption>
+<figcaption>A warning, 128x64, with the warning in the ticker too. The warning is a sample. Drawn by the panel's software.</figcaption>
 </figure>
 
 - **Now**: the temperature in big digits, colored from blue when it's cold to orange when it's hot, a picture of the sky (sun, moon, partly cloudy day or night, clouds, fog, drizzle, rain, heavy rain, thunder, snow, sleet, or wind when it blows hard on a dry day), the sky in words, today's high and low, the wind and where it comes from, the humidity and what it feels like.
@@ -66,7 +66,7 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 <figcaption>Two rows of two with Full screen on, 128x128</figcaption>
 </figure>
-<figcaption>The Now page on three layouts</figcaption>
+<figcaption>The Now page on three layouts, with a sample forecast</figcaption>
 </figure>
 
 - **Hours**: the next hours with a picture, the temperature and the chance of rain or snow when it's 10% or more. On two, three or four panels in a row, a line under them traces the temperature hour by hour.
@@ -84,7 +84,7 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 <figcaption>Four panels, 256x64</figcaption>
 </figure>
-<figcaption>The Hours page with its temperature line</figcaption>
+<figcaption>The Hours page with its temperature line. A sample forecast.</figcaption>
 </figure>
 
 - **Days**: today and the days after with a picture, the high, the low and, where there's room, the chance of rain or snow.
@@ -93,7 +93,7 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 ![Daily forecast](../../../assets/panel/weather-daily-128x64.png)
 
-<figcaption>The Days page, 128x64</figcaption>
+<figcaption>The Days page, 128x64. A sample forecast.</figcaption>
 </figure>
 
 - **Radar** (12 seconds): the rain and snow around home on a dark map, about 150 miles (240 km) across in the middle of the US, with home as a white dot in the middle and a gray ring at a round distance, like **25mi**, at the bottom right. It plays the last hour, a frame every half second, and holds the newest for two seconds. The time of the frame on screen is at the top left, white for the newest. Until the first frame comes in it says **Loading radar** at the bottom left, clear of the towns.
@@ -120,14 +120,14 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 <figcaption>Four panels, 256x64, with the whole scale</figcaption>
 </figure>
-<figcaption>The Air quality page</figcaption>
+<figcaption>The Air quality page. A sample forecast.</figcaption>
 </figure>
 
 <figure class="panel-shot" data-panel="128x64">
 
 ![Weather pages taking turns](../../../assets/panel/weather-pages-128x64.gif)
 
-<figcaption>The pages in turn, 128x64, sped up. The radar is still loading here.</figcaption>
+<figcaption>The pages in turn, 128x64, sped up. The radar is still loading here. A sample forecast.</figcaption>
 </figure>
 
 Under the rain, the radar can show landmarks to keep you oriented: nearby towns and cities as small dots with their names in small capitals, the biggest first and as many as fit without covering home, the time or the ring's label; state and province lines as dotted lines; coastlines; and, on maps 128 wide or more, the motorways as thin brown lines. On a 64-wide area the map is too small for highways, so only cities and the borders show. Everything is dim gray, with brown highways, so it never looks like rain, and rain draws over it. The biggest city and the nearest city get their names first. Each name sits beside its dot or off one of its corners, never right over or under it, so a dot never looks like an accent on a letter. Two names on the same row keep a wide gap so they never read as one place, and a dot stays well clear of other names and dots, so it's always plain which name it belongs to. Names stay a pixel in from the edges of the map. The town or city home is in, the nearest one within a few miles, gets its name beside, over or under the white dot, or just past a small ring, when it's big enough for the map's size and there's room; a bigger town farther off never takes its place. Names keep off the ring, and the ring stays on top of the rain, so heavy rain never hides it. Long names are shortened the usual way, like **COLORADO SPGS** or **WEST PALM BCH**, and a name that still doesn't fit is left out rather than cut. Landmarks come from Natural Earth and GeoNames, worldwide: towns and cities of about 500 people and more, country and state or province lines, coastlines and large lakes' shores, and motorways (outside the US, Canada and Mexico, major highways only). Your browser reads them from this project's site when you set the home on the device page, or when you tap **Add landmarks** there, and hands them to the panel, which keeps them through restarts and updates. Until then the radar shows the rain on a dark map without them. See [The Weather card](/using/device-page/#the-weather-card).

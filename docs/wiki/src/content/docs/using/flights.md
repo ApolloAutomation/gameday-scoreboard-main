@@ -47,11 +47,13 @@ The nearest plane's card has:
 - how far away it is and in which direction, like **2.4 mi SW**
 - except on a 64x64 area, whether it's climbing, descending or level
 
+On a card 128 wide or more, a plane with a known route still shows its flight number, like **WN1678**, in gray under the airline's name, or its registration when the flight number would only repeat the callsign.
+
 <figure class="panel-shot" data-panel="128x64">
 
 ![Nearest plane: callsign, airline, route, type, height](../../../assets/panel/flights-card-128x64.png)
 
-<figcaption>The nearest plane's card, 128x64. The airline's code stands in for its logo.</figcaption>
+<figcaption>The nearest plane's card, 128x64. The airline's code stands in for its logo. A sample plane. Drawn by the panel's software.</figcaption>
 </figure>
 
 The route names its airports' places, the way the ticker says it. On a card 128 wide or more (one 128x64 panel, either half of two rows of two, three or four panels in a row, and the full-screen card), the route takes two gold lines, and both always take the same form, the fullest one that fits on both. First the city, with the airport's own name where a city has more than one busy airport, and the code, like **Louisville (SDF)** and **to Chicago O'Hare (ORD)**, or **to London Heathrow (LHR)** on the full-screen card; then the city and the code, like **Louisville (SDF)** and **to Chicago (ORD)**; then the city alone, like **Los Angeles** and **to Tokyo**, with the codes left to the ticker. One line never shows a code while the other shows a place that would have fit alone.
@@ -73,7 +75,7 @@ The card also shows the airline's logo and a picture of the plane.
 
 ![Nearest plane on one 64x64 panel](../../../assets/panel/flights-card-64x64.png)
 
-<figcaption>The card on one panel, 64x64. The airline's code stands in for its logo.</figcaption>
+<figcaption>The card on one panel, 64x64. The airline's code stands in for its logo. A sample plane.</figcaption>
 </figure>
 
 The list of the nearest planes, nearest first, has each one's callsign, type code, altitude and distance, or just the callsign and the distance where the list is one panel wide. Its first line says how many planes are nearby.
@@ -106,7 +108,7 @@ The list of the nearest planes, nearest first, has each one's callsign, type cod
 
 ![Plane card with the drawn plane flying](../../../assets/panel/flights-sky-128x64.gif)
 
-<figcaption>The card at night, 128x64, with the plane riding its wave. The airline's code stands in for its logo.</figcaption>
+<figcaption>The card at night, 128x64, with the plane riding its wave. The airline's code stands in for its logo. A sample plane.</figcaption>
 </figure>
 
 Everything moves slowly and stays dim, so the plane is always the brightest thing in the picture and nothing flashes. A thin dark outline keeps the plane clear of the scene, and the sky high up is never as bright as the plane's body. A rotor or a propeller takes a small step four times a second, the mast light is on for a second and off for a second, and a star dims a little for a moment every few seconds. During the night hours, and while **Off or dim** has dimmed the panel, the whole scene holds still.
@@ -136,7 +138,7 @@ A plane with no airline, like a private plane, shows its type once on a card 128
 
 ![Plane card and list side by side](../../../assets/panel/flights-card-list-192x64.png)
 
-<figcaption>The card and the list together on three panels, 192x64. The airline's code stands in for its logo.</figcaption>
+<figcaption>The card and the list together on three panels, 192x64. The airline's code stands in for its logo. A sample plane.</figcaption>
 </figure>
 
 **A radar on the extra panels.** When the Flight Tracker has the whole of four wide (with **Nothing** picked, or **Full screen** on) or of two rows of two (with **Full screen** on), half the panels show a radar of the planes around your home:
@@ -158,7 +160,7 @@ A plane with no airline, like a private plane, shows its type once on a card 128
 
 <figcaption>Four panels, 256x64</figcaption>
 </figure>
-<figcaption>The card with the radar. The towns are made up, and the airline's code stands in for its logo.</figcaption>
+<figcaption>The card with the radar. The plane and the towns are made up, and the airline's code stands in for its logo.</figcaption>
 </figure>
 
 On the radar, your home is the white dot in the middle, north is up (the **N** on the ring), and the ring is your **Within** distance, labeled at the bottom right, like **10MI**. When the distance is an even number, a dotted ring marks half of it. Each plane is a small arrow pointing the way it's flying, or a dot when its heading isn't known; a short dash is a plane on the ground. The plane on the card is yellow with brackets around it, so the two halves read together, and a plane in an emergency is red. Planes farther than your distance are left out.

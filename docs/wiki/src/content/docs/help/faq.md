@@ -19,7 +19,7 @@ The panel, its hotspot and the device page's browser tab shorten the name to Apo
 
 ![Start-up screen with Apollo and the progress bar](../../../assets/panel/startup-128x64.png)
 
-<figcaption>The start-up screen, 128x64</figcaption>
+<figcaption>The start-up screen, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 :::note[Coming in the next release]
@@ -109,7 +109,7 @@ It checks for a new release every six hours, and the device page says so, with a
 
 ![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
 
-<figcaption>The Firmware box with an update ready. The version numbers are made up.</figcaption>
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
 </figure>
 
 Your team and settings stay through an update. See [Updates](/using/updates/).

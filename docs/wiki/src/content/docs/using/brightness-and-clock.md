@@ -11,7 +11,7 @@ sidebar:
 
 **Brightness** runs from 1 (dimmest) to 255 (brightest). A new panel starts at 128. The panel keeps your setting through restarts. It can run dimmer than your setting when it's too warm or its power supply is too weak; see [Heat and power protection](#heat-and-power-protection).
 
-<figure class="page-shot wide">
+<figure class="page-shot">
 
 ![Quick settings](../../../assets/page/page-quick-settings.png)
 
@@ -80,7 +80,7 @@ On a single 64x64 panel the date goes under the time, and the next game goes in 
 
 <figcaption>Wide, 128x64</figcaption>
 </figure>
-<figcaption>The clock with the next game. Between seasons the date shows in place of the day.</figcaption>
+<figcaption>The clock with the next game. Between seasons the date shows in place of the day. Drawn by the panel's software.</figcaption>
 </figure>
 
 The same clock can stand in whenever nothing you follow is on, in season too: set the **Idle display** to **Clock**. See [When nothing is on: the idle display](/using/modes/#when-nothing-is-on-the-idle-display).

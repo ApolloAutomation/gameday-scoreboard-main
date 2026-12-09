@@ -31,7 +31,7 @@ An NHL team can show its playoff seed or its place in its division or conference
 
 ![Live hockey board on a 128x64 panel](../../../assets/panel/hockey-live-128x64.png)
 
-<figcaption>Live game, 128x64. Badges stand in for the team logos.</figcaption>
+<figcaption>Live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
 </figure>
 
 The board doesn't show power plays. ESPN's NHL data has no power play field, and working one out from the penalties would be wrong when penalties offset.

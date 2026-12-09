@@ -27,7 +27,7 @@ On the ready-made panel the button is on the controller. On your board it's what
 
 ![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
 
-<figcaption>The address after a 1.5 second hold, 128x64</figcaption>
+<figcaption>The address after a 1.5 second hold, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 Nothing resets until you let go of the button. Hold it and the screen counts down from 5 seconds. Let go between 10 and 20 seconds to reset Wi-Fi, or between 20 and 30 seconds for a factory reset. At 30 seconds it says **Release to / cancel**, and letting go then resets nothing. See [Buttons and resets](/using/buttons-and-resets/).

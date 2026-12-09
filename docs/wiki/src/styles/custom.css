@@ -123,9 +123,9 @@
 	margin-top: -0.5rem;
 }
 
-/* Wide rows of 64x64 only: three a line */
+/* Wide rows of three or more 64x64: three a line */
 @container (min-width: 34.01rem) {
-	.panel-row:not(:has(> .panel-shot:not([data-panel^='64x']))) > .panel-shot {
+	.panel-row:not(:has(> .panel-shot:not([data-panel^='64x']))):has(> .panel-shot ~ .panel-shot ~ .panel-shot) > .panel-shot {
 		--row-px: min(var(--px), (100cqi - 2rem - 3 * (1rem + 2px) - 1px) / 192);
 	}
 }
@@ -169,4 +169,11 @@
 .page-shot img {
 	border: 1px solid var(--sl-color-gray-5);
 	border-radius: 0.5rem;
+}
+
+/* Whole site title on narrow phones */
+@media (max-width: 30rem) {
+	a.site-title.sl-flex {
+		font-size: min(var(--sl-text-h4), 4.2vw);
+	}
 }
