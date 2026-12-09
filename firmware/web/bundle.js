@@ -88,7 +88,7 @@ document.body.innerHTML = `
     <header class="top">
       <div class="brand">
         <div class="mark">AP</div>
-        <div><h1>Apollo Pulse<small id="devname">connecting</small></h1></div>
+        <div><h1>Apollo Automation Pulse<small id="devname">connecting</small></h1></div>
       </div>
       <div class="conn" id="conn" aria-live="polite"><i></i><span>offline</span></div>
     </header>

@@ -1384,7 +1384,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         try:
-            ping = {"title": "Game Day Scoreboard", "comment": STATE["version"]}
+            ping = {"title": "Apollo Automation Pulse 2f6a70", "comment": STATE["version"]}
             self.wfile.write(("retry: 30000\nevent: ping\ndata: " + json.dumps(ping) + "\n\n").encode())
             for e in ENTITIES:
                 self.wfile.write(("event: state\ndata: " + json.dumps(e) + "\n\n").encode())

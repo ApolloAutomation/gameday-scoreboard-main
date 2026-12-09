@@ -47,9 +47,9 @@ export default defineConfig({
 	integrations: [
 		docsBaseLinks,
 		starlight({
-			title: 'Apollo Pulse',
+			title: 'Apollo Automation Pulse',
 			description:
-				"How to set up, use and build Apollo Pulse, an LED panel that follows your team's games live and can show the weather, the planes overhead, your stocks and coins, or Formula 1.",
+				"How to set up, use and build Apollo Automation Pulse, an LED panel that follows your team's games live and can show the weather, the planes overhead, your stocks and coins, or Formula 1.",
 			logo: { src: './src/assets/logo.svg', replacesTitle: false },
 			favicon: '/favicon.svg',
 			social: [
@@ -66,7 +66,7 @@ export default defineConfig({
 			// Pages never serves a 404 under /docs/.
 			disable404Route: true,
 			head: [
-				{ tag: 'meta', attrs: { property: 'og:site_name', content: 'Apollo Pulse' } },
+				{ tag: 'meta', attrs: { property: 'og:site_name', content: 'Apollo Automation Pulse' } },
 				{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
 				{ tag: 'meta', attrs: { property: 'og:image', content: `${DOCS_URL}/og.jpg` } },
 				{ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },

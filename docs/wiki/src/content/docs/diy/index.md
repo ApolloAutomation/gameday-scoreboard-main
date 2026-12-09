@@ -1,11 +1,11 @@
 ---
 title: "DIY: run it on your own board"
-description: "Run the open-source Apollo Pulse firmware on an ESP32-S3 HUB75 board and panel you put together yourself."
+description: "Run the open-source Apollo Automation Pulse firmware on an ESP32-S3 HUB75 board and panel you put together yourself."
 sidebar:
   order: 1
 ---
 
-The Apollo Pulse firmware, formerly Game Day Scoreboard, is open source under the MIT license. If you have an ESP32-S3 HUB75 controller and a panel, you can run it for free, with every league, display and setting a ready-made panel has.
+The Apollo Automation Pulse firmware, formerly Game Day Scoreboard, is open source under the MIT license. A panel running it still answers at `gameday-xxxxxx.local`, with its own six characters. If you have an ESP32-S3 HUB75 controller and a panel, you can run it for free, with every league, display and setting a ready-made panel has.
 
 These pages are for makers who build their own. If you bought a panel that came with the firmware installed, start at [Set up your panel](/get-started/setup/) instead.
 

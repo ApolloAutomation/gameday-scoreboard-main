@@ -1,11 +1,11 @@
 ---
 title: "Install or reinstall the firmware"
-description: "Install or reinstall the Apollo Pulse firmware from a desktop browser over USB, and when you would need to."
+description: "Install or reinstall the Apollo Automation Pulse firmware from a desktop browser over USB, and when you would need to."
 sidebar:
   order: 5
 ---
 
-An Apollo M-1 ships with WLED, so you install Apollo Pulse on it once from your browser, as below. A ready-made Apollo Pulse panel on the scoreboard75 controller board comes with the firmware installed. After that the panel updates itself over Wi-Fi. See [Updates](/using/updates/) for the normal way new versions arrive.
+An Apollo M-1 ships with WLED, so you install Apollo Automation Pulse on it once from your browser, as below. A ready-made Apollo Automation Pulse panel on the scoreboard75 controller board comes with the firmware installed. After that the panel updates itself over Wi-Fi. See [Updates](/using/updates/) for the normal way new versions arrive.
 
 ## When you need it
 
@@ -31,6 +31,10 @@ You need a desktop or laptop computer with Chrome or Edge, and a USB cable.
 5. Wait for the install to finish.
 6. The installer then offers to put the panel on your Wi-Fi. Enter your network name and password.
 
+:::note[Coming in the next release]
+The M-1 installer lists the firmware as **Apollo Automation Pulse (Rev6 only)**.
+:::
+
 The panel starts on one 64x64 panel. For a 128x64 panel or more panels, pick your panel size on the device page once the panel is on Wi-Fi. See [Panel sizes](/using/panel-sizes/).
 
 ### scoreboard75 controller board
@@ -42,7 +46,7 @@ The panel starts on one 64x64 panel. For a 128x64 panel or more panels, pick you
 5. Wait for the install to finish.
 6. The same dialog then offers to put the panel on your Wi-Fi. Enter your network name and password.
 
-If you skip the Wi-Fi step, the panel shows **SETUP** and starts its **Apollo Pulse** hotspot. The setup screen's QR code joins the hotspot: scan it with your phone's camera and the setup page opens. Carry on from [Set up your panel](/get-started/setup/).
+If you skip the Wi-Fi step, the panel shows **SETUP** and starts its **Apollo Pulse** hotspot. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. The setup screen's QR code joins the hotspot: scan it with your phone's camera and the setup page opens. Carry on from [Set up your panel](/get-started/setup/).
 
 The hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`.
 

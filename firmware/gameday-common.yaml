@@ -1,10 +1,10 @@
-# Game Day Scoreboard, shared configuration.
+# Apollo Automation Pulse, shared configuration.
 # Do not build this file directly: build gameday.yaml, which includes it.
 
 substitutions:
   # The MAC suffix keeps two panels on one network apart: gameday-2f6a70.local
   name: "gameday"
-  friendly_name: "Game Day Scoreboard"
+  friendly_name: "Apollo Automation Pulse"
   version: "2026.11.15"
   # Set by each board's top-level file; names the manifest folder.
   variant: "moonhub75"

@@ -1,6 +1,6 @@
-# Apollo Pulse docs
+# Apollo Automation Pulse docs
 
-This is the documentation site for Apollo Pulse, formerly Game Day Scoreboard, built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build). It covers setting up a panel, using it, fixing problems, and building one on your own board. It's published with the project's site at https://apolloautomation.github.io/gameday-scoreboard-main/docs/. You can read the pages on GitHub under `src/content/docs/`, but links between pages and the note and caution boxes only work in the built site, so run it locally (below) to browse it properly.
+This is the documentation site for Apollo Automation Pulse, formerly Game Day Scoreboard, built with [Astro](https://astro.build) and [Starlight](https://starlight.astro.build). It covers setting up a panel, using it, fixing problems, and building one on your own board. It's published with the project's site at https://apolloautomation.github.io/gameday-scoreboard-main/docs/. You can read the pages on GitHub under `src/content/docs/`, but links between pages and the note and caution boxes only work in the built site, so run it locally (below) to browse it properly.
 
 ## Run it locally
 
