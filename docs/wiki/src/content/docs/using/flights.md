@@ -22,6 +22,13 @@ The home is [Weather](/using/weather/)'s too: setting or clearing it in the Flig
 
 **Planes near** shows the spot the panel has, with **Clear** to remove it. The line at the bottom of the card says what the panel is doing, like **12 planes nearby, from Flightradar24.**
 
+<figure class="page-shot">
+
+![The Flight Tracker card](../../../assets/page/page-flight-tracker.png)
+
+<figcaption>The Flight Tracker card on the device page</figcaption>
+</figure>
+
 Under that line, the card shows a photo of the plane on the panel's card, from Planespotters.net, with its callsign and the photographer's name. Tap the photo or the name to open the photo's page on Planespotters.net. Your browser looks the photo up itself, by the plane's address and then its registration, and keeps what it found while the page is open. A plane with no photo there shows none.
 
 The panel uses your time zone's units: in the US and UK time zones feet, mph and miles, and elsewhere meters, km/h and km.
@@ -40,6 +47,13 @@ The nearest plane's card has:
 - how far away it is and in which direction, like **2.4 mi SW**
 - except on a 64x64 area, whether it's climbing, descending or level
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Nearest plane: callsign, airline, route, type, height](../../../assets/panel/flights-card-128x64.png)
+
+<figcaption>The nearest plane's card, 128x64. The airline's code stands in for its logo.</figcaption>
+</figure>
+
 The route names its airports' places, the way the ticker says it. On a card 128 wide or more (one 128x64 panel, either half of two rows of two, three or four panels in a row, and the full-screen card), the route takes two gold lines, and both always take the same form, the fullest one that fits on both. First the city, with the airport's own name where a city has more than one busy airport, and the code, like **Louisville (SDF)** and **to Chicago O'Hare (ORD)**, or **to London Heathrow (LHR)** on the full-screen card; then the city and the code, like **Louisville (SDF)** and **to Chicago (ORD)**; then the city alone, like **Los Angeles** and **to Tokyo**, with the codes left to the ticker. One line never shows a code while the other shows a place that would have fit alone.
 
 When a city alone is still too long, the second line leaves off its **to** first, like **Atlanta** and **Fort Lauderdale**. A city too long for its line even then drops a last word that only says what kind of place it is (**Island**, **Islands**, **Atoll** or **City**), or everything after its last hyphen, like **Dallas** for Dallas-Fort Worth or **to Hilton Head** for Hilton Head Island. A word is never cut, and a name never shrinks to a lone word like **Fort** or **Saint**. Only when that still doesn't fit does that line show its code, like **to ECP** for Panama City Beach on a 128-wide card; the route shows both codes, like **SDF-ORD**, only when neither line has room for a place. When both ends are in the same city, the lines name the airports the same way rather than repeating the city, like **Boeing Field (BFI)** and **to Sea-Tac (SEA)**, or **Boeing Field** and **to Sea-Tac**.
@@ -55,7 +69,30 @@ The card also shows the airline's logo and a picture of the plane.
 - **On a 64x64 area** the logo and a smaller callsign share the top, with the route or flight number under the callsign, then the picture, then the type code and the speed, the altitude and where it is. The airline's name is left to the ticker. A plane with no airline the panel knows, like a private plane, has no logo: its callsign is small with the route or flight number under it, or big when it has neither, and the picture is under that.
 - **On 128 wide and more**, the logo is at the top right, after the airline's name, and the picture is right of the route and the type. A type name too long for its space leaves off its maker, like **737 MAX 8**.
 
+<figure class="panel-shot" data-panel="64x64">
+
+![Nearest plane on one 64x64 panel](../../../assets/panel/flights-card-64x64.png)
+
+<figcaption>The card on one panel, 64x64. The airline's code stands in for its logo.</figcaption>
+</figure>
+
 The list of the nearest planes, nearest first, has each one's callsign, type code, altitude and distance, or just the callsign and the distance where the list is one panel wide. Its first line says how many planes are nearby.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Planes nearby on one 64x64 panel](../../../assets/panel/flights-list-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Planes nearby, as a list](../../../assets/panel/flights-list-128x64.png)
+
+<figcaption>Two panels, 128x64</figcaption>
+</figure>
+<figcaption>The list of the nearest planes</figcaption>
+</figure>
 
 **The picture has a scene behind it.** Every card shows the plane's picture, in the airline's color, flying over a small landscape under a sky colored for the time of day at your home. On the full-screen card the picture is the same plane two or three times as big, flying over a scene as wide as the panel.
 
@@ -65,9 +102,23 @@ The list of the nearest planes, nearest first, has each one's callsign, type cod
 
 **The picture moves.** The plane rides a slow wave up and down where there's room, a helicopter's rotor and a propeller plane's propellers turn, and a jet leaves a short dashed contrail as clouds drift past it. A few birds glide across now and then by day. A plane whose type isn't known keeps a still picture.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Plane card with the drawn plane flying](../../../assets/panel/flights-sky-128x64.gif)
+
+<figcaption>The card at night, 128x64, with the plane riding its wave. The airline's code stands in for its logo.</figcaption>
+</figure>
+
 Everything moves slowly and stays dim, so the plane is always the brightest thing in the picture and nothing flashes. A thin dark outline keeps the plane clear of the scene, and the sky high up is never as bright as the plane's body. A rotor or a propeller takes a small step four times a second, the mast light is on for a second and off for a second, and a star dims a little for a moment every few seconds. During the night hours, and while **Off or dim** has dimmed the panel, the whole scene holds still.
 
 The notes the Flight Tracker shows instead of a plane, like **Looking for planes**, have a band of the same scene, with no plane in it, above their words when the area is at least 64 LEDs tall.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Looking for planes](../../../assets/panel/flights-looking-128x64.png)
+
+<figcaption>Looking for planes, 128x64, under a band of the night scene</figcaption>
+</figure>
 
 On three panels in a row, when the plane on the card is the only one nearby, the list beside it says **No others**.
 
@@ -81,11 +132,34 @@ A plane with no airline, like a private plane, shows its type once on a card 128
 | 128x64 (one 128x64 panel, the right two panels of four wide, either half of two rows of two, and the main board beside a second area on three or four wide) | The card and the list take turns, about 8 seconds each. |
 | Three panels in a row, with no second area or with **Full screen** on | The card on the left and the list beside it, together. |
 
+<figure class="panel-shot" data-panel="192x64">
+
+![Plane card and list side by side](../../../assets/panel/flights-card-list-192x64.png)
+
+<figcaption>The card and the list together on three panels, 192x64. The airline's code stands in for its logo.</figcaption>
+</figure>
+
 **A radar on the extra panels.** When the Flight Tracker has the whole of four wide (with **Nothing** picked, or **Full screen** on) or of two rows of two (with **Full screen** on), half the panels show a radar of the planes around your home:
 
 - On four wide, the nearest plane's card stays on the left two panels, and the right two panels show the radar and the nearby list in turn, about 8 seconds each.
 - On two rows of two, the top half shows the 128x64 card, with its picture, and the bottom half shows the radar and the nearby list in turn. The list shows six planes with their type, altitude and distance, and the routes of the nearest three stay in the ticker.
 - When the plane on the card is the only one nearby, the radar stays on screen rather than an empty list.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x128">
+
+![Plane card over the radar on a 2x2 panel](../../../assets/panel/flights-radar-128x128.png)
+
+<figcaption>Two rows of two, 128x128</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Plane card beside the radar](../../../assets/panel/flights-radar-256x64.png)
+
+<figcaption>Four panels, 256x64</figcaption>
+</figure>
+<figcaption>The card with the radar. The towns are made up, and the airline's code stands in for its logo.</figcaption>
+</figure>
 
 On the radar, your home is the white dot in the middle, north is up (the **N** on the ring), and the ring is your **Within** distance, labeled at the bottom right, like **10MI**. When the distance is an even number, a dotted ring marks half of it. Each plane is a small arrow pointing the way it's flying, or a dot when its heading isn't known; a short dash is a plane on the ground. The plane on the card is yellow with brackets around it, so the two halves read together, and a plane in an emergency is red. Planes farther than your distance are left out.
 
@@ -109,6 +183,13 @@ The panel shows a message instead of planes when it has none to show. On an area
 - **No planes nearby**, with **Checked out to 250 mi** under it: nothing is flying even 250 miles out.
 - **Can't reach flight data**: three reads in a row failed, and the panel has no planes from the last 3 minutes. The panel keeps trying.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Set your location on the device page](../../../assets/panel/flights-no-location-128x64.png)
+
+<figcaption>No home location yet, 128x64</figcaption>
+</figure>
+
 **The Flight Tracker always has something to show.** When a read finds no plane within your **Within** distance, the next read looks all the way out to 250 miles (400 km, or 200 nautical miles), at the usual pace. Meanwhile it shows **Looking farther**, with the distance it just found empty under it, like **Nothing within 10 mi**. From what that read finds, the panel picks the smallest distance past your own **Within** distance that holds the nearest plane, from the steps 5, 10, 15, 25, 50, 100, 150 and 250 miles (5, 10, 25, 50, 100, 150, 250 and 400 km, or 5, 10, 15, 25, 50, 100, 150 and 200 nautical miles), so with **Within** at 10 mi the first step is 15 mi, shows the planes within it, and keeps reading one distance wider so a plane drifting out stays found.
 
 Once it finds a plane, it shows the nearest ones it found and says plainly that they're farther than your distance:
@@ -117,6 +198,13 @@ Once it finds a plane, it shows the nearest ones it found and says plainly that 
 - the list's first line says how far it looked, like **Within 50 mi**, in place of **Nearby**;
 - the ticker starts with **No planes within 10 mi. Nearest: 42 mi SW**;
 - on the radar the ring is the wider distance, its label in yellow, like **50MI**, and a dotted ring with a small label, like **10**, marks your own distance (left out when it would be a tiny circle).
+
+<figure class="panel-shot" data-panel="256x64">
+
+![A plane found past the chosen distance](../../../assets/panel/flights-wider-256x64.png)
+
+<figcaption>A plane 21 miles out with Within at 10 miles, 256x64. The towns are made up.</figcaption>
+</figure>
 
 Your **Within** distance never changes. As soon as a plane is inside it again, the panel shows only the planes inside it, as usual; it keeps reading the wider circle for 5 minutes after the last plane it found farther out, so a plane passing through doesn't make it flip back and forth, then reads your distance again. A new home, distance or receiver starts over at your distance.
 

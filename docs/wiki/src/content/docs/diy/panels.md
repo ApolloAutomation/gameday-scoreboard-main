@@ -32,6 +32,28 @@ The arrangement the panel drives is the layout you pick, saved on the panel and 
 | Four 64x64 panels side by side | Four wide | The wide board spread across 256 pixels |
 | Four 64x64 panels in two rows of two | Two rows of two | The 128x64 board on top, the second area underneath: the time, the date and a bigger ticker to start with |
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Live football board on one 64x64 panel](../../../assets/panel/football-live-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x128">
+
+![Clock and date under the game on a 2x2 panel](../../../assets/panel/second-area-clock-128x128.png)
+
+<figcaption>Two rows of two, 128x128</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Live football board across four panels](../../../assets/panel/football-live-256x64.png)
+
+<figcaption>Four panels, 256x64</figcaption>
+</figure>
+<figcaption>A live game on three layouts. Badges stand in for the team logos.</figcaption>
+</figure>
+
 One firmware drives every layout. The [M-1 installer](/diy/install/) offers one 64x64 panel or a 128x64 display, so the first start uses the right one. For three or four panels, install the one-panel build, then pick **Three wide**, **Four wide** or **Two rows of two** on the device page. You can change the layout there any time. See [Panel sizes](/using/panel-sizes/).
 
 Two rows of two, and three or four in a row, can show something else beside the board: today's scores, a second team's game, other live games, the clock, or another display like F1, Stocks & Crypto, the Flight Tracker or Weather. See [The second area](/using/panel-sizes/#the-second-area).
@@ -73,6 +95,13 @@ If the bottom half's left and right sides are swapped with **All upright**, or e
 ## Change the layout
 
 Open the Setup card on the device page (tap **Setup** if it's folded) and, under **Matrix**, click the picture that matches your panels. The page asks before it restarts the panel, which saves the choice and restarts with the new layout. For **Two rows of two**, pick **How the rows are mounted** under the pictures once the panel is back. Nothing needs reflashing.
+
+<figure class="page-shot">
+
+![The Matrix pictures in the Setup card](../../../assets/page/page-setup-matrix.png)
+
+<figcaption>The Matrix pictures in the Setup card</figcaption>
+</figure>
 
 **Factory reset** returns the layout to the build's default. The one-panel build starts as one 64x64 panel. A board installed with the 128x64 choice switches to the one-panel build at its first update, so after a factory reset on that board, pick the 128x64 layout again.
 
