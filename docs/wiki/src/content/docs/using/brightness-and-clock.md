@@ -11,6 +11,13 @@ sidebar:
 
 **Brightness** runs from 1 (dimmest) to 255 (brightest). A new panel starts at 128. The panel keeps your setting through restarts. It can run dimmer than your setting when it's too warm or its power supply is too weak; see [Heat and power protection](#heat-and-power-protection).
 
+<figure class="page-shot wide">
+
+![Quick settings](../../../assets/page/page-quick-settings.png)
+
+<figcaption>Panel on and Brightness in Quick settings on the device page</figcaption>
+</figure>
+
 A WizMote remote's brightness buttons move the same setting, a tenth of full at a time, and **NIGHT** dims the panel right down to a night level, about 8% of full. See [WizMote remote](/using/remote/).
 
 ## Turning the panel off and on
@@ -60,11 +67,34 @@ Separate from the Clock page, the scoreboard shows a clock of its own when there
 
 On a single 64x64 panel the date goes under the time, and the next game goes in the ticker. See [Show: My team, Favorite teams, Live games](/using/modes/#when-your-team-has-no-game-coming).
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Off-season clock on one 64x64 panel](../../../assets/panel/clock-card-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Off-season clock with the next game](../../../assets/panel/clock-card-128x64.png)
+
+<figcaption>Two panels, 128x64</figcaption>
+</figure>
+<figcaption>The off-season clock with the next game</figcaption>
+</figure>
+
 The same clock can stand in whenever nothing you follow is on, in season too: set the **Idle display** to **Clock**. See [When nothing is on: the idle display](/using/modes/#when-nothing-is-on-the-idle-display).
 
 ## Clock size and text size
 
 **Clock size** and **Text size** in the Panel card on the device page make the clock and the ticker bigger. Each is **Normal**, where a panel starts, or **Large**, and a change shows at once, with no restart.
+
+<figure class="page-shot">
+
+![The Panel card](../../../assets/page/page-panel-card.png)
+
+<figcaption>The Panel card on the device page. Night hours read 22:00 and 07:00 here, and 10:00 PM and 7:00 AM in a browser set to 12-hour time.</figcaption>
+</figure>
 
 **Clock size** sets the game clock on the scoreboard and the time wherever the panel shows a clock: the off-season clock, the idle display's **Clock**, the second area's **Clock and date** on two rows of two or three or four panels in a row, and the **Clock** page under **Showing**. **Large** makes each bigger where it fits.
 
