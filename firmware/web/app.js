@@ -1,4 +1,4 @@
-// Game Day Scoreboard device page.
+// Apollo Automation Pulse device page.
 // Scores and settings come from the gameday component's own routes:
 //   GET  /gameday/state           one JSON document with the game and every setting
 //   POST /gameday/set?key=value   change settings (team=nfl:6, mode=1, fav2=ncaa:333, tz=3 ...)
@@ -132,7 +132,7 @@
     <header class="top">
       <div class="brand">
         <div class="mark">AP</div>
-        <div><h1>Apollo Pulse<small id="devname">connecting</small></h1></div>
+        <div><h1>Apollo Automation Pulse<small id="devname">connecting</small></h1></div>
       </div>
       <div class="conn" id="conn" aria-live="polite"><i></i><span>offline</span></div>
     </header>

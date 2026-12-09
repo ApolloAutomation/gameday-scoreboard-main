@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash a batch of Game Day Scoreboard controllers and label each one.
+"""Flash a batch of Apollo Automation Pulse controllers and label each one.
 
 For every controller plugged in over USB it erases the whole flash, so no
 Wi-Fi network or setting from testing survives, then writes the release
@@ -179,7 +179,7 @@ def label_svg(name, mac, version):
         f'viewBox="0 0 {LABEL_W_MM} {LABEL_H_MM}">\n'
         f'  <rect width="{LABEL_W_MM}" height="{LABEL_H_MM}" fill="#fff"/>\n'
         '  <text x="25" y="7" font-family="Helvetica, Arial, sans-serif" font-size="3.6" '
-        'text-anchor="middle">Game Day Scoreboard</text>\n'
+        'text-anchor="middle">Apollo Automation Pulse</text>\n'
         '  <text x="25" y="15.5" font-family="Menlo, Consolas, monospace" font-size="5.4" '
         f'font-weight="bold" text-anchor="middle">{name}</text>\n'
         '  <text x="25" y="21.5" font-family="Menlo, Consolas, monospace" font-size="2.4" '
@@ -506,6 +506,7 @@ def selftest():
 
     svg = label_svg("gameday-2f6a70", "34:85:18:2f:6a:70", "1.5.5")
     assert ">gameday-2f6a70<" in svg and "v1.5.5" in svg and 'width="50mm"' in svg
+    assert ">Apollo Automation Pulse<" in svg
     assert "v" not in label_svg("gameday-2f6a70", "34:85:18:2f:6a:70", "").split("MAC")[1].split("<")[0]
 
     assert BOOT_VERSION_RE.search("[I][app:100]: Project ApolloAutomation.gameday-scoreboard version 1.5.5").group(1) == "1.5.5"

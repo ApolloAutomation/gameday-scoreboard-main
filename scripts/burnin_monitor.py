@@ -184,7 +184,7 @@ def summarize(rows, min_heap):
 def selftest():
     stream = [
         "retry: 30000\n", "id: 1758675\n", "event: ping\n",
-        'data: {"title":"Game Day Scoreboard 2f6a70","comment":"v1.5.4","ota":true,"log":true,"lang":"en","uptime":1758}\n',
+        'data: {"title":"Apollo Automation Pulse 2f6a70","comment":"v1.5.4","ota":true,"log":true,"lang":"en","uptime":1758}\n',
         "\n", "event: state\n",
         'data: {"id":"sensor/Effect FPS","domain":"sensor","value":null,"state":"NA"}\n', "\n",
         "event: state\n",

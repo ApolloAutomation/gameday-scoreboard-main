@@ -1,6 +1,6 @@
 ---
 title: "Get support"
-description: "How to get help with Apollo Pulse on GitHub, what to include in an issue, and where to find the crash report."
+description: "How to get help with Apollo Automation Pulse on GitHub, what to include in an issue, and where to find the crash report."
 sidebar:
   order: 5
 ---

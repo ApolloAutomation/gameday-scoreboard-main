@@ -1,4 +1,4 @@
-# Game Day Scoreboard
+# Apollo Automation Pulse
 
 ## Credits and thanks
 
@@ -8,7 +8,7 @@
 
 ![Touchdown fireworks on the panel](docs/site/media/touchdown.gif)
 
-A standalone scoreboard for HUB75 LED matrix panels. Install it from your browser, join it to WiFi, pick your team on the panel's own web page, and it follows the game from ESPN by itself. Nothing else to run. It covers the NFL, college football, MLB, minor league baseball (Triple-A to Single-A, read from MLB's own stats API, since ESPN doesn't carry it), the NBA, the WNBA, men's college basketball, the NHL, the AHL and the ECHL (read from HockeyTech, the stats service those leagues use), MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series.
+Apollo Automation Pulse, formerly Game Day Scoreboard, is a standalone scoreboard for HUB75 LED matrix panels. The panel and its hotspot shorten the name to Apollo Pulse. Install it from your browser, join it to WiFi, pick your team on the panel's own web page, and it follows the game from ESPN by itself. Nothing else to run. It covers the NFL, college football, MLB, minor league baseball (Triple-A to Single-A, read from MLB's own stats API, since ESPN doesn't carry it), the NBA, the WNBA, men's college basketball, the NHL, the AHL and the ECHL (read from HockeyTech, the stats service those leagues use), MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series.
 
 Watch the [full demo](https://apolloautomation.github.io/gameday-scoreboard-main/) on the installer page. The docs cover setup, every setting, each sport's board, troubleshooting and running the firmware on your own board. They're published at [the site's /docs/](https://apolloautomation.github.io/gameday-scoreboard-main/docs/), and their source is [in this repo](docs/wiki/src/content/docs/).
 
@@ -39,7 +39,7 @@ If you already use Home Assistant and want room lighting to celebrate too, [game
 
 ## Hardware
 
-Building your own? [Runs on your own panel](https://apolloautomation.github.io/gameday-scoreboard-main/diy/) lists the boards and panels it runs on, how to wire a bare ESP32-S3, and what differs from a Game Day Scoreboard.
+Building your own? [Runs on your own panel](https://apolloautomation.github.io/gameday-scoreboard-main/diy/) lists the boards and panels it runs on, how to wire a bare ESP32-S3, and what differs from a ready-made Apollo Automation Pulse.
 
 - The [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) (Rev6), or any ESP32-S3 HUB75 controller on the [MoonHub75](https://github.com/MoonModules/Hardware/tree/main/MOONHUB75) pinout, with 16MB flash, octal PSRAM, and a button on GPIO0 (build `gameday.yaml`). The M-1 Rev6 uses the MoonHub75 pinout, microphone and button pins; the M-1 Rev4 uses other pins and needs its own build
 - The scoreboard75 controller board (build `gameday-scoreboard75.yaml`)
@@ -53,7 +53,7 @@ The MoonHub75 pinout, which the M-1 Rev6 shares, under the names ESPHome uses (t
 
 ## Install
 
-1. On an Apollo M-1, open the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1), pick **Game Day Scoreboard (Rev6 only)**, plug the controller in over USB and click **Connect & Install**. On a scoreboard75 controller board, or another controller on the MoonHub75 pinout, open the [installer page](https://apolloautomation.github.io/gameday-scoreboard-main/) and click your controller: **Apollo M-1, one 64x64 panel**, **Apollo M-1, 128x64** or **scoreboard75 controller board**, then plug it in and click Install. The panel choice sets the layout of the first boot; you can change it on the device page later.
+1. On an Apollo M-1, open the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1), pick **Apollo Automation Pulse (Rev6 only)**, plug the controller in over USB and click **Connect & Install**. On a scoreboard75 controller board, or another controller on the MoonHub75 pinout, open the [installer page](https://apolloautomation.github.io/gameday-scoreboard-main/) and click your controller: **Apollo M-1, one 64x64 panel**, **Apollo M-1, 128x64** or **scoreboard75 controller board**, then plug it in and click Install. The panel choice sets the layout of the first boot; you can change it on the device page later.
 2. Enter your WiFi details in the dialog that follows the install. If you skip it, the panel starts a hotspot named Apollo Pulse plus six letters and numbers, like Apollo Pulse 2f6a70 (Game Day 2f6a70 on older firmware), and shows its name and a QR code for it. Point any iPhone or Android camera at the code to join the hotspot, or join it by name from any phone or laptop, and a setup page opens.
 3. Once it's on WiFi the panel's QR code opens its own page by IP address, and the panel shows the page's `gameday-xxxxxx.local` name. Scan the code, or open that name on your phone or computer on the same WiFi, and pick your team there, or add the panel to Home Assistant (below). Until you pick a team or a mode, from that page or Home Assistant, the ticker asks you to and gives the panel's IP address for phones that can't resolve `.local` names. Holding the controller's boot button for 1.5 seconds shows the name and the IP address again any time.
 

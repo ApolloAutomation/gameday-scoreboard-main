@@ -1640,7 +1640,7 @@ uint32_t GamedayComponent::our_id_() const {
 }
 
 void GamedayComponent::dump_config() {
-  ESP_LOGCONFIG(TAG, "Game Day Scoreboard:");
+  ESP_LOGCONFIG(TAG, "Apollo Automation Pulse:");
   const ::espn::Team *t = this->current_team_();
   ESP_LOGCONFIG(TAG, "  Team: %s (%s id %u)", t ? t->name : "none", t ? t->abbr : "-", (unsigned) this->prefs_.team_id);
   ESP_LOGCONFIG(TAG, "  Timezone: %s", ::espn::kTimezones[this->prefs_.tz_index].name);

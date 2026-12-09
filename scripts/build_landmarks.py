@@ -527,7 +527,7 @@ def home_tiles(lat, lon, km=REACH_KM):
 
 
 def license_text(date, sha):
-    return f"""Map landmark files for the Game Day Scoreboard
+    return f"""Map landmark files for Apollo Automation Pulse
 ==============================================
 
 These files hold the towns, borders, coastlines and highways that the
