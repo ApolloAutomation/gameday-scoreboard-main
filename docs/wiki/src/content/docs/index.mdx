@@ -5,8 +5,8 @@ template: splash
 hero:
   tagline: Set it up, pick your team, and let it follow the game.
   image:
-    file: ../../assets/touchdown.gif
-    alt: Touchdown fireworks on the panel
+    file: ../../assets/panel/touchdown-128x64.gif
+    alt: "A touchdown on the panel: the run play, then the splash"
   actions:
     - text: Set up your panel
       link: get-started/setup/
@@ -19,6 +19,8 @@ hero:
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 Apollo Automation Pulse follows your team's games live, and can show the weather, the planes flying nearby, your stocks and coins, or Formula 1 instead. It used to be called Game Day Scoreboard. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse, and the panel's address is still `gameday-xxxxxx.local`. Home Assistant lists the panel as Game Day Scoreboard and its six characters.
+
+The pictures in these docs are drawn by the panel's own software, with a team's badge where your panel shows its logo and without the fireworks behind a splash.
 
 :::note[Coming in the next release]
 When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working. A panel on older firmware still shows the old name.

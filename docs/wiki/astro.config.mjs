@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, passthroughImageService } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 // The project's site; the docs live under its /docs/.
@@ -44,6 +44,8 @@ const docsBaseLinks = {
 export default defineConfig({
 	site: site.origin,
 	base,
+	// Keeps GIFs animated and LED pixels exact.
+	image: { service: passthroughImageService() },
 	integrations: [
 		docsBaseLinks,
 		starlight({
