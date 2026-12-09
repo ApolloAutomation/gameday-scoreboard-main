@@ -14,7 +14,7 @@ It isn't only for games. Under **Showing** on the device page, the panel can sho
 Apollo Automation Pulse used to be called Game Day Scoreboard. The panel's address is still `gameday-xxxxxx.local`, with your panel's six characters, and Home Assistant lists it as **Game Day Scoreboard** and those six characters.
 
 :::note[Coming in the next release]
-When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working. A panel on older firmware still shows the old name.
+When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working. A panel on older firmware keeps the old device name, but its **Firmware** entity titles the update **Apollo Automation Pulse**.
 :::
 
 ## What you need
