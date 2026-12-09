@@ -112,6 +112,30 @@ inline void ticker_markup_glyphs(Canvas &cv, const BdfFont &f, BoardFont bf, int
   }
 }
 
+// The words alone, as LVGL measures a recolored line
+inline std::string ticker_plain(const std::string &s) {
+  std::string out;
+  bool span = false;
+  for (size_t i = 0; i < s.size(); i++) {
+    if (s[i] != kRecolorCmd) {
+      out += s[i];
+      continue;
+    }
+    span = !span;
+    i += span ? 7 : 0;
+  }
+  return out;
+}
+
+// A scrolling ticker's first screen, dimmed, spans in color
+inline void ticker_still(Canvas &cv, const ReviewFonts &fonts, BoardFont bf, int x0, int w, int y,
+                         const std::string &s) {
+  const BdfFont &f = fonts.f[(int) bf];
+  const int tw = ticker_text_w(f, bf, ticker_plain(s));
+  const int x = tw <= w ? x0 + (w - tw) / 2 : x0;
+  ticker_markup_glyphs(cv, f, bf, x, y, x0, x0 + w, ticker_dim(0xFFFFFF), 1, s);
+}
+
 // LVGL's circular scroll: centered if it fits
 inline void ticker_scroll(Canvas &cv, const BdfFont &f, BoardFont bf, int x0, int w, int y, uint32_t rgb,
                           const std::string &s, int scroll) {

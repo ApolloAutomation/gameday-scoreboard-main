@@ -66,10 +66,34 @@ struct GifWriter {
     }
     o.push_back(0);
   }
+  // A still frame's time goes to the one before
+  void merge_repeats() {
+    size_t keep = 0;
+    for (size_t k = 1; k < frames.size(); k++) {
+      if (frames[k] == frames[keep]) {
+        delays_cs[keep] += delays_cs[k];
+        continue;
+      }
+      keep++;
+      if (keep != k) {
+        frames[keep] = std::move(frames[k]);
+        delays_cs[keep] = delays_cs[k];
+      }
+    }
+    if (!frames.empty()) {
+      frames.resize(keep + 1);
+      delays_cs.resize(keep + 1);
+    }
+  }
   bool save(const std::string &path) {
+    merge_repeats();
     std::vector<uint8_t> o = {'G', 'I', 'F', '8', '9', 'a'};
-    put16(o, w * scale); put16(o, h * scale);
-    int bits = 1; while ((1 << bits) < (int) pal.size()) bits++;
+    const int W = w * scale, H = h * scale;
+    put16(o, W); put16(o, H);
+    // One spare entry marks unchanged pixels
+    const int clear_ix = pal.size() < 256 ? (int) pal.size() : -1;
+    const int entries = (int) pal.size() + (clear_ix >= 0 ? 1 : 0);
+    int bits = 1; while ((1 << bits) < entries) bits++;
     o.push_back(0xF0 | (bits - 1)); o.push_back(0); o.push_back(0);
     for (int i = 0; i < (1 << bits); i++) {
       uint16_t c = i < (int) pal.size() ? pal[i] : 0;
@@ -80,10 +104,31 @@ struct GifWriter {
     const uint8_t loop[] = {0x21, 0xFF, 11, 'N', 'E', 'T', 'S', 'C', 'A', 'P', 'E', '2', '.', '0', 3, 1, 0, 0, 0};
     o.insert(o.end(), loop, loop + sizeof(loop));
     for (size_t k = 0; k < frames.size(); k++) {
-      const uint8_t gce[] = {0x21, 0xF9, 4, 0, (uint8_t) (delays_cs[k] & 255), (uint8_t) (delays_cs[k] >> 8), 0, 0};
+      // Only the box that changed, kept pixels see-through
+      int x0 = 0, y0 = 0, x1 = W, y1 = H;
+      const std::vector<uint8_t> *prev = k > 0 ? &frames[k - 1] : nullptr;
+      if (prev != nullptr) {
+        x0 = W, y0 = H, x1 = 0, y1 = 0;
+        for (int y = 0; y < H; y++)
+          for (int x = 0; x < W; x++)
+            if (frames[k][(size_t) y * W + x] != (*prev)[(size_t) y * W + x]) {
+              x0 = std::min(x0, x); x1 = std::max(x1, x + 1);
+              y0 = std::min(y0, y); y1 = std::max(y1, y + 1);
+            }
+      }
+      const bool see = prev != nullptr && clear_ix >= 0;
+      const uint8_t gce[] = {0x21, 0xF9, 4, (uint8_t) (0x04 | (see ? 1 : 0)), (uint8_t) (delays_cs[k] & 255),
+                             (uint8_t) (delays_cs[k] >> 8), (uint8_t) (see ? clear_ix : 0), 0};
       o.insert(o.end(), gce, gce + sizeof(gce));
-      o.push_back(0x2C); put16(o, 0); put16(o, 0); put16(o, w * scale); put16(o, h * scale); o.push_back(0);
-      lzw(o, frames[k], std::max(2, bits));
+      o.push_back(0x2C); put16(o, x0); put16(o, y0); put16(o, x1 - x0); put16(o, y1 - y0); o.push_back(0);
+      std::vector<uint8_t> box;
+      box.reserve((size_t) (x1 - x0) * (y1 - y0));
+      for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++) {
+          const uint8_t v = frames[k][(size_t) y * W + x];
+          box.push_back(see && v == (*prev)[(size_t) y * W + x] ? (uint8_t) clear_ix : v);
+        }
+      lzw(o, box, std::max(2, bits));
     }
     o.push_back(0x3B);
     FILE *fp = fopen(path.c_str(), "wb");

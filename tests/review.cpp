@@ -5,6 +5,8 @@
 #include <vector>
 
 #include "gif_write.h"
+#include "review_apps.h"
+#include "review_boot.h"
 #include "review_field.h"
 #include "review_map.h"
 #include "review_ticker.h"
@@ -85,6 +87,36 @@ int main(int argc, char **argv) {
     const char *fonts = getenv("REVIEW_FONTS");
     printf("%d plane skies\n", render_sky_views(dir, "fixtures", review_fonts(fonts != nullptr ? fonts : "")));
     if (only == "sky")
+      return 0;
+  }
+  if (only.empty() || only == "flights") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d flight screens\n", render_flight_views(dir, "fixtures", review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "flights")
+      return 0;
+  }
+  if (only.empty() || only == "boot") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d start-up screens\n", render_boot_views(dir, review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "boot")
+      return 0;
+  }
+  if (only.empty() || only == "weather") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d weather pages\n", render_weather_views(dir, "fixtures", review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "weather")
+      return 0;
+  }
+  if (only.empty() || only == "f1") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d F1 cards\n", render_f1_views(dir, review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "f1")
+      return 0;
+  }
+  if (only.empty() || only == "markets") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d market cards\n", render_market_views(dir, review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "markets")
       return 0;
   }
   for (const ScenePlay &p : kScenePlays) {

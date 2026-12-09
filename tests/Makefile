@@ -35,17 +35,40 @@ build/replay: replay.cpp $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) replay.cpp $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
 
-# Not part of `all`: review GIFs and radar map PNGs
+# Not part of `all`: review images of the panel's screens
 #   make review            writes build/review/*.gif and *.png (REVIEW_DIR to move it)
 #   REVIEW_FONTS=<dir>     spleen BDFs: labels drawn as on the panel
+#   REVIEW_ONLY=<kind>     one kind: field, map, planes, wide, ticker, sky,
+#                          flights, boot, weather, f1, markets, or a play
+#   QRCODEGEN=<file>       LVGL's qrcodegen.c, for the boot screens' real
+#                          codes; found in an ESPHome build's tree by default
 REVIEW_DIR ?= build/review
-review: build/review_gifs
+QRCODEGEN ?= $(firstword $(wildcard ../firmware/.esphome/.espressif/*/lvgl__lvgl_9.5.0_*/src/libs/qrcode/qrcodegen.c \
+	../firmware/.esphome/.espressif/*/lvgl__lvgl_*/src/libs/qrcode/qrcodegen.c \
+	../firmware/.esphome/build/*/managed_components/lvgl__lvgl/src/libs/qrcode/qrcodegen.c))
+REVIEW_BIN = build/review_gifs
+ifneq ($(QRCODEGEN),)
+REVIEW_QR_OBJ = build/qr/qrcodegen.o
+REVIEW_QR_FLAGS = -DREVIEW_QR -Ibuild/qr
+REVIEW_BIN = build/review_gifs_qr
+endif
+REVIEW_HDRS = gif_write.h png_write.h scene_render.h field_render.h review_field.h review_map.h review_ticker.h \
+	ticker_render.h land_set.h boot_render.h review_boot.h review_apps.h qr_lvgl.h
+review: $(REVIEW_BIN)
 	@mkdir -p $(REVIEW_DIR)
-	./build/review_gifs $(REVIEW_DIR)
+	@$(if $(QRCODEGEN),,echo "No LVGL qrcodegen.c found (set QRCODEGEN=<path>): QR codes are a stand-in pattern")
+	./$(REVIEW_BIN) $(REVIEW_DIR) $(REVIEW_ONLY)
 
-build/review_gifs: review.cpp gif_write.h png_write.h scene_render.h field_render.h review_field.h review_map.h review_ticker.h ticker_render.h land_set.h $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components/gameday/*.h)
+# LVGL's QR encoder, its includes swapped for qr_lvgl.h
+build/qr/qrcodegen.o: $(QRCODEGEN) qr_lvgl.h
+	@mkdir -p build/qr
+	sed -e 's|^#include "\.\./.*"|#include "qr_lvgl.h"|' $(dir $(QRCODEGEN))qrcodegen.h > build/qr/qrcodegen.h
+	sed -e 's|^#include "\.\./.*"|#include "qr_lvgl.h"|' $(QRCODEGEN) > build/qr/qrcodegen.c
+	$(CC) -O1 -I. -Ibuild/qr -c build/qr/qrcodegen.c -o $@
+
+$(REVIEW_BIN): review.cpp $(REVIEW_HDRS) $(REVIEW_QR_OBJ) $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components/gameday/*.h)
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) review.cpp $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
+	$(CXX) $(CXXFLAGS) $(REVIEW_QR_FLAGS) review.cpp $(REVIEW_QR_OBJ) $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
 
 # Not part of `all`: the memory each ESPN read takes, as JSON for
 # scripts/size_budget.py (CI's budget check, firmware/budget.json).
