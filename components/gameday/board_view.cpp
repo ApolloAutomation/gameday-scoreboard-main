@@ -15,13 +15,14 @@
 #include "badge.h"
 #include "board_layout.h"
 #include "espn_parse.h"
-#include "gameday.h"
 #include "landmarks.h"
 #include "logo_lru.h"
+#include "offseason.h"
 #include "panel_text.h"
 #include "scene_view.h"
 #include "setup_qr.h"
 #include "sky.h"
+#include "update_fields.h"
 
 static_assert(LV_TXT_COLOR_CMD[0] == esphome::gameday::kRecolorCmd, "__init__.py defines LV_TXT_COLOR_CMD");
 

@@ -40,6 +40,10 @@ sidebar:
 
 Images go in `src/assets/` and are pulled in with a relative Markdown image link. Files in `public/` are served as they are.
 
+## Pictures in the docs
+
+The panel pictures in `src/assets/panel/` and the device page screenshots in `src/assets/page/` are made by `scripts/docs_media.py` at the repo root, and `src/assets/media.json` gives each one's alt text, what it shows, how it differs from a real panel and the page it is for. Put one on a page inside `<figure class="panel-shot" data-panel="128x64">` (a row of sizes goes in `<figure class="panel-row">`, a device page screenshot in `<figure class="page-shot">`), with the Markdown image on its own lines and a short `<figcaption>` that names the panel size and says when the picture differs, like a badge in place of a logo or a splash without its fireworks. The site serves every image as it is, without converting it, so the GIFs keep moving and the LEDs stay sharp, and `src/styles/custom.css` sizes them.
+
 ## The changelog page
 
 `src/content/docs/changelog.md` is generated from the `CHANGELOG.md` at the repo root by `scripts/changelog.mjs`, which runs before every build. Do not edit the generated file and do not commit it (it is gitignored). Change `CHANGELOG.md` instead.

@@ -48,6 +48,13 @@ The panel starts on one 64x64 panel. For a 128x64 panel or more panels, pick you
 
 If you skip the Wi-Fi step, the panel shows **SETUP** and starts its **Apollo Pulse** hotspot. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. The setup screen's QR code joins the hotspot: scan it with your phone's camera and the setup page opens. Carry on from [Set up your panel](/get-started/setup/).
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+
+<figcaption>The setup screen with the hotspot's code, 128x64. Drawn by the panel's software.</figcaption>
+</figure>
+
 The hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`.
 
 If the installer says the browser can't talk to the controller over USB, switch to Chrome or Edge on a desktop computer.

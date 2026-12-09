@@ -15,6 +15,13 @@ When the panel updates to the next release, Home Assistant renames the device fr
 
 The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse: the start-up and setup screens say **APOLLO PULSE**, the hotspot is `Apollo Pulse 2f6a70` and the tab says `Apollo Pulse 2f6a70`. The device page's heading says Apollo Pulse.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Start-up screen with Apollo and the progress bar](../../../assets/panel/startup-128x64.png)
+
+<figcaption>The start-up screen, 128x64. Drawn by the panel's software.</figcaption>
+</figure>
+
 :::note[Coming in the next release]
 The device page's heading says **Apollo Automation Pulse**, and the line under it says `Apollo Automation Pulse 2f6a70`.
 :::
@@ -22,6 +29,13 @@ The device page's heading says **Apollo Automation Pulse**, and the line under i
 ## My team's season is over. What does the panel show?
 
 A clock in your team's colors. Under the time is your team's next game once it's on the schedule, like **Next: at PHI Mar 26 7:05 PM**, or the date until then. Nothing is wrong with the panel, and it picks the next season up by itself.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Clock with the next game on a 128x64 panel](../../../assets/panel/clock-card-128x64.png)
+
+<figcaption>The clock with the next game, 128x64. Between seasons the date shows in place of the day.</figcaption>
+</figure>
 
 Outside football, the clock comes up once the next game is more than 10 days away. In football it comes up only when ESPN lists no next game, so a bye week never shows it.
 
@@ -38,6 +52,13 @@ The panel is made for indoor use. Keep it, its controller and its power supply o
 ## I don't have an iPhone. Can I still set it up?
 
 Yes. Any phone's camera does it, and you don't need an app. While the panel shows **SETUP**, point the camera at the QR code and tap to join the panel's own hotspot, then pick your Wi-Fi network on the setup page that opens, enter the password and save. If no page opens, open `192.168.4.1` in a browser. You can also join the hotspot from any phone or laptop by the name the panel shows, like `Apollo Pulse 2f6a70`.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+
+<figcaption>The setup screen with the hotspot's code, 128x64</figcaption>
+</figure>
 
 Once the panel is on your Wi-Fi, its QR code opens the device page, where you pick your team and change every setting. You can also open the panel's address in a browser. See [Set up your panel](/get-started/setup/).
 
@@ -83,6 +104,13 @@ See [Remote](/using/remote/).
 ## Will it update itself?
 
 It checks for a new release every six hours, and the device page says so, with an **Install** button, when one is out. If you turn on **Install updates automatically** in the Device card, the panel installs a new release on its own between 3 and 5 AM, never while a game it follows is live. That switch is off unless you turn it on.
+
+<figure class="page-shot">
+
+![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
+
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
+</figure>
 
 Your team and settings stay through an update. See [Updates](/using/updates/).
 

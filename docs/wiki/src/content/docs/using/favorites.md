@@ -15,6 +15,13 @@ A golf tour or a racing series can't be a favorite yet, so the chooser hides its
 
 The order is the priority. Higher teams win when two games clash (unless you choose **Alternate**, below), and the first four are buttons 1 to 4 on a WizMote remote. The page marks those four with their button number.
 
+<figure class="page-shot">
+
+![The Favorites list](../../../assets/page/page-favorites.png)
+
+<figcaption>The Favorites card on the device page. Team logos are left out here.</figcaption>
+</figure>
+
 Then tap the **Favorite teams** mode button to switch the panel to it. The list is kept when you switch to another mode and back.
 
 On two rows of two, or three or four panels in a row, the [second area](/using/panel-sizes/#the-second-area) can show a second team's game. That team doesn't need to be a favorite. If it is one, the playlist skips it while it has its own area, so the board and the second area don't show the same team.
@@ -38,6 +45,13 @@ A favorite's game takes the panel, or locks on, from a set time before the start
 | **Take over** | How many minutes before the start of the game it takes the panel, 5 to 120. A game with no start time yet locks on once it starts. | 15 minutes |
 | **After the final** | How long the final stays up before the playlist comes back, 30 seconds to 60 minutes. | 30 seconds |
 | **Two games at once** | **Stick with the higher team** shows the favorite higher in your list. **Alternate** switches between the games every 30 seconds, or every 1 to 30 minutes, as set in the list next to it. | Alternate on a new panel |
+
+<figure class="page-shot">
+
+![Favorite teams mode with its Up next list](../../../assets/page/page-modes-favorites.png)
+
+<figcaption>Locked on a favorite's game, with its settings and Up next. Team logos are left out here.</figcaption>
+</figure>
 
 The time for **Alternate** is the same setting as **Switch every** in Live games, so changing one changes the other. The panel reads the game it switches to right away, so its score is fresh, even with **30 s**. When another favorite's big play takes the board for a while, the time away doesn't count, and the board comes back to the game it was showing for what was left of its turn. A favorite you jumped to with a numbered button on the remote still holds the panel while its game is on, however short the turns.
 

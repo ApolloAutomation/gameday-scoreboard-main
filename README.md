@@ -6,7 +6,15 @@
 - Apollo Automation maintains this fork of the project.
 - It is built on [hub75-studio](https://github.com/pavlov-net/hub75-studio)'s LVGL pages and controller packages, and on the attribute model of the [ha-teamtracker](https://github.com/vasqued2/ha-teamtracker) integration. Thanks to both projects.
 
-![Touchdown fireworks on the panel](docs/site/media/touchdown.gif)
+<p align="center"><img src="docs/wiki/src/assets/panel/touchdown-128x64.gif" width="512" alt="A touchdown: the run play, then the splash"></p>
+
+<p align="center">
+<img src="docs/wiki/src/assets/panel/football-live-128x64.png" width="256" alt="Live football board on a 128x64 panel">
+<img src="docs/wiki/src/assets/panel/flights-card-128x64.png" width="256" alt="Nearest plane: callsign, airline, route, type, height">
+<img src="docs/wiki/src/assets/panel/weather-now-128x64.png" width="256" alt="Weather now: temperature, sky and wind">
+</p>
+
+<p align="center"><sub>Drawn by the panel's own code, 128x64. Left to right: live game, Flight Tracker, Weather. Badges stand in for the team logos, the touchdown's fireworks are left out, the airline's code stands in for its logo, and the plane and forecast are samples.</sub></p>
 
 Apollo Automation Pulse, formerly Game Day Scoreboard, is a standalone scoreboard for HUB75 LED matrix panels. The panel and its hotspot shorten the name to Apollo Pulse. Install it from your browser, join it to WiFi, pick your team on the panel's own web page, and it follows the game from ESPN by itself. Nothing else to run. It covers the NFL, college football, MLB, minor league baseball (Triple-A to Single-A, read from MLB's own stats API, since ESPN doesn't carry it), the NBA, the WNBA, men's college basketball, the NHL, the AHL and the ECHL (read from HockeyTech, the stats service those leagues use), MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series.
 
@@ -35,7 +43,7 @@ If you already use Home Assistant and want room lighting to celebrate too, [game
 - A device page that mirrors the panel, celebrates with it, lists the next three games in football, soccer, minor league baseball, the AHL and the ECHL, and holds every setting
 - Up to 16 favorite teams from any league (not the golf tours or racing series, which can't be favorites yet), cycling through the ones playing today, with the first four on a WizMote remote's numbered buttons
 - Updates itself over WiFi from the device page when a new release is out, or on its own between 3 and 5 AM if you turn on Install updates automatically
-- Adapts to one 64x64 panel (logos side by side, stacked scores), one 128x64 panel or two to four 64x64 side by side (logos at the edges, big scores, records and pips in the middle), or four 64x64 in two rows of two (the board on top, the time and a bigger ticker underneath); one firmware, the layout is a setting. Three or four panels and two rows of two can show a second area beside the board: the clock, today's scores, a second team's game, other live games or one of the other displays
+- Adapts to one 64x64 panel (logos side by side, stacked scores), one 128x64 panel or two to four 64x64 side by side (logos at the edges with records and pips under them, big scores between), or four 64x64 in two rows of two (the board on top, the time and a bigger ticker underneath); one firmware, the layout is a setting. Three or four panels and two rows of two can show a second area beside the board: the clock, today's scores, a second team's game, other live games or one of the other displays
 
 ## Hardware
 

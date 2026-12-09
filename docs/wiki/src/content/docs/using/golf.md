@@ -33,6 +33,22 @@ The top row has the round, like "Round 3", in green. On a 128x64 display the tou
 - **Score to par**: red under par, white at even ("E"), blue over par.
 - **Holes played**, on a 128x64 display only: the number of holes so far this round, "F" once a player has finished it, or the tee time of a player who hasn't started, like "8:27p", in the panel's timezone.
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Golf leaderboard on one 64x64 panel](../../../assets/panel/golf-leaderboard-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Golf leaderboard during a round](../../../assets/panel/golf-leaderboard-128x64.png)
+
+<figcaption>Wide, 128x64</figcaption>
+</figure>
+<figcaption>The leaderboard during a round. Drawn by the panel's software.</figcaption>
+</figure>
+
 The ticker has the tournament, the round and the top 10, like "T1 Iwai -12 thru 7, T1 Hataoka -12 thru 4, 3 Hara -11 thru 5", then the TV channel when **Pre-game odds and TV** is on.
 
 ## Between rounds, suspensions and playoffs

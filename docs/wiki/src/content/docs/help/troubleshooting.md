@@ -15,6 +15,13 @@ You don't need the app to get started. Point your phone's camera at the QR code 
 
 To try the app anyway, check that your phone is on the same Wi-Fi network as the panel. Then add the panel by address: tap the add button in the app and enter the panel's name, like `gameday-2f6a70.local`, or its IP address. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
+
+<figcaption>The address after holding the button, 128x64. Drawn by the panel's software.</figcaption>
+</figure>
+
 A panel that isn't set up yet shows **SETUP**. The app finds that one over Bluetooth, so keep Bluetooth on and the phone near the panel.
 
 **Why:** where the app works with this firmware, it finds a new panel over Bluetooth and a panel that's already set up over your Wi-Fi. A guest network, or a phone on mobile data, can keep the phone and the panel apart. Some phones won't open `.local` names, and the IP address works there.
@@ -40,7 +47,21 @@ You joined the panel's **Apollo Pulse** hotspot and no page opened.
 
 While it joins a network from the Game Day app, the hotspot's setup page or the installer, the panel shows **JOINING** and the network's name, so a wrong pick shows up there. After about 30 seconds without getting on, a new panel says **Can't join** and the name, with the hotspot's QR code: check the name and the password, then scan the code and give them again.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Can't join the Wi-Fi, with the hotspot's join code](../../../assets/panel/cant-join-128x64.png)
+
+<figcaption>Can't join, with the hotspot's code, 128x64</figcaption>
+</figure>
+
 If the panel joins but then says **Wi-Fi needs / sign-in / use home or / a hotspot**, with a QR code, the network wants you to sign in on a web page, like many bar, hotel and dorm networks. The panel can't sign in to those pages. Set it up on a home network or a phone hotspot instead: [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) puts it back into setup so you can. The QR code opens the panel's device page by IP address: from a phone on the same Wi-Fi, scan it and tap **Reset Wi-Fi** in the Device card. If the page won't open, the network keeps devices apart: use the button's Reset Wi-Fi. Once it's on the new network, you can forget the sign-in network under **Wi-Fi networks** on the device page so the panel doesn't go back to it. The message goes away by itself once scores come through.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Wi-Fi needs a sign-in](../../../assets/panel/wifi-sign-in-128x64.png)
+
+<figcaption>Wi-Fi needs a sign-in, 128x64</figcaption>
+</figure>
 
 **Why:** the panel's Wi-Fi only works on 2.4 GHz. A guest network can let the panel join but keep your phone from reaching it afterwards. A network with a sign-in page lets the panel join, then holds back everything else until someone signs in on that page.
 
@@ -48,7 +69,21 @@ If the panel joins but then says **Wi-Fi needs / sign-in / use home or / a hotsp
 
 The panel says **Wi-Fi / lost / reconnecting** while it tries to get back on. If your router restarted or the internet dropped, wait. The panel rejoins by itself when the network comes back and the score returns.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Wi-Fi lost, reconnecting](../../../assets/panel/wifi-lost-128x64.png)
+
+<figcaption>Wi-Fi lost, 128x64</figcaption>
+</figure>
+
 If you changed your router or your Wi-Fi password, wait for the panel's **Apollo Pulse** hotspot to come up, within a few minutes. The panel then says **Wi-Fi / lost / scan to fix**: scan that QR code with your phone's camera to join the hotspot, and give the panel the new network or password on the page that opens. The Game Day app can do the same where it finds the panel. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password).
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Wi-Fi lost, with the hotspot's join code](../../../assets/panel/wifi-lost-fix-128x64.png)
+
+<figcaption>Wi-Fi lost, with the hotspot's code, 128x64</figcaption>
+</figure>
 
 **Why:** the panel says so when it has been off its network for more than about 10 seconds. It turns Bluetooth back on so the app can reach it, except with three or four panels, and restarts itself once, a minute into the outage.
 
@@ -77,6 +112,13 @@ Open the device page and find **Matrix** in the Setup card (tap **Setup** if it'
 | Three or four 64x64 panels side by side | **Three wide** or **Four wide** |
 | Four 64x64 panels in two rows of two | **Two rows of two** |
 
+<figure class="page-shot">
+
+![The Matrix pictures in the Setup card](../../../assets/page/page-setup-matrix.png)
+
+<figcaption>The Matrix pictures in the Setup card</figcaption>
+</figure>
+
 The page asks before it restarts the panel with the new layout. For more panels, and a two rows of two board that shows partly upside down, see [Wrong size?](/using/panel-sizes/#wrong-size).
 
 **Why:** the panel's layout setting doesn't match the panel, so it draws the board for a different size. A 128x64 panel set to **One 64x64 panel**, for one, draws the picture twice side by side. See [Panel sizes](/using/panel-sizes/).
@@ -92,6 +134,13 @@ The page asks before it restarts the panel with the new layout. For more panels,
 ## The panel keeps losing Wi-Fi
 
 Open the device page and find **Signal** under Diagnostics in the Device card. It's in dBm, and the closer the number is to zero, the stronger the signal. Under it, a graph shows the signal over the last day, or since the panel last started if that's more recent, with a dashed line at -75 dBm. When the signal has been below that line for most of the last half hour, the page says **Weak signal**. Move the panel closer to the router, or the router closer to the panel.
+
+<figure class="page-shot">
+
+![Diagnostics with the Signal graph](../../../assets/page/page-diagnostics.png)
+
+<figcaption>Diagnostics in the Device card, with values from a sample panel</figcaption>
+</figure>
 
 **Wi-Fi drops** counts how often the panel lost its network in that time, and says what caused the last drop and how long ago it was.
 

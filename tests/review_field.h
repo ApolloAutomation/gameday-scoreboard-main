@@ -9,8 +9,35 @@
 #include "field_render.h"
 #include "gif_write.h"
 #include "idle.h"
+#include "panel_text.h"
+#include "ticker_render.h"
 
 namespace espn {
+
+// The board: picture, labels, then the ticker's first screen
+inline Canvas review_frame(int w, const SportFrame &fr, const ReviewFonts &fonts, const std::string &ticker,
+                           bool large) {
+  Canvas cv;
+  cv.w = w;
+  cv.h = esphome::gameday::kBoardRows;
+  cv.px.assign((size_t) cv.w * cv.h, 0);
+  const FieldPic &pic = fr.pic;
+  std::vector<uint16_t> buf((size_t) pic.w * pic.h);
+  Px565 p;
+  p.px = buf.data();
+  p.w = p.stride = pic.w;
+  p.h = pic.h;
+  p.clip = PxBox{0, 0, pic.w, pic.h};
+  field_paint(p, pic);
+  for (int y = 0; y < pic.h; y++)
+    for (int x = 0; x < pic.w; x++)
+      cv.put(pic.x + x, pic.y + y, buf[(size_t) y * pic.w + x]);
+  for (const AppText &t : fr.texts)
+    review_text(cv, fonts, t);
+  const BoardFont tf = large ? BoardFont::S12 : BoardFont::S8;
+  ticker_still(cv, fonts, tf, 0, w, cv.h - esphome::gameday::font_rows(tf), esphome::gameday::panel_text(ticker));
+  return cv;
+}
 
 struct FieldCase {
   const char *name, *file;

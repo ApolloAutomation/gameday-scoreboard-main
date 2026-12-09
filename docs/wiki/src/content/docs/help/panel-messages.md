@@ -11,13 +11,87 @@ The panel says what's going on in words on the screen, or in the ticker along th
 
 These show on the start-up screen, under **APOLLO PULSE** in light blue on black, with Apollo, the Apollo Automation dog, beside the words, and a green bar under the name while the panel is busy. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Your phone's camera reads every QR code here, so none of them needs an app: off Wi-Fi the code joins the panel's own hotspot, and on Wi-Fi it opens the panel's device page.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Start-up screen with Apollo and the progress bar](../../../assets/panel/startup-128x64.png)
+
+<figcaption>The start-up screen, 128x64. Drawn by the panel's software.</figcaption>
+</figure>
+
 On a single 64x64 panel the words and the QR code take turns, and the screens that come before any QR code take turns with Apollo, about 4 seconds each: **Starting**, **Connecting**, **Looking up scores**, **JOINING**, **SETUP / Starting / hotspot**, **Wi-Fi / lost / reconnecting** and **Can't join / retrying**. Once a QR code is part of the screen, its word turns never show Apollo: **SETUP / Scan to / join Wi-Fi**, **Join Wi-Fi / Apollo Pulse / 2f6a70**, **Unplug it to / rejoin / saved Wi-Fi**, **Wi-Fi / lost / scan to fix** and **Can't join / scan to fix**. With three lines of words or fewer, the name is in two lines above them.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Start-up on one 64x64 panel](../../../assets/panel/startup-64x64.gif)
+
+<figcaption>Start-up, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="64x64">
+
+![Setup on one 64x64 panel](../../../assets/panel/setup-turns-64x64.gif)
+
+<figcaption>Setup, 64x64</figcaption>
+</figure>
+<figcaption>On one panel the words take turns with Apollo or with the code</figcaption>
+</figure>
 
 On 128x64, Apollo has the left half when there's no QR code, with **APOLLO / PULSE** in two lines beside him and the words under it, as short as on a 64x64 panel: **Connecting** and the network's name, and **Looking up / scores**. When a QR code is up, it has the left half instead, with no Apollo, and the name sits beside it in two lines above the words. The button's address screen, its countdown and **Updating** keep the whole width, with no Apollo.
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Connecting to the home Wi-Fi](../../../assets/panel/connecting-128x64.png)
+
+<figcaption>Connecting, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Looking up scores](../../../assets/panel/looking-up-scores-128x64.png)
+
+<figcaption>Looking up scores, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+
+<figcaption>Setup with the code, 128x64</figcaption>
+</figure>
+<figcaption>On 128x64 the code takes Apollo's place</figcaption>
+</figure>
+
 On three or four panels in a row, Apollo sits at the left end and the QR code beside him. On two rows of two, Apollo or the QR code sits in the middle of the top half, with the words under it.
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x128">
+
+![Start-up screen on a 2x2 panel](../../../assets/panel/startup-128x128.png)
+
+<figcaption>Two rows of two, 128x128</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Start-up screen across four panels](../../../assets/panel/startup-256x64.png)
+
+<figcaption>Four panels, 256x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Setup screen across four panels](../../../assets/panel/setup-qr-256x64.png)
+
+<figcaption>Setup on four panels, 256x64</figcaption>
+</figure>
+<figcaption>Apollo in the middle of the top half, and at the left end beside the code</figcaption>
+</figure>
+
 On Wi-Fi, the screens where the panel isn't busy, like the QR code after joining, the address and **Updating**, show a thin orange line under the name instead of the green bar.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
+
+<figcaption>The code for the device page, with the orange line, 128x64</figcaption>
+</figure>
 
 | The panel says | What it means | What to do |
 | --- | --- | --- |
@@ -26,13 +100,51 @@ On Wi-Fi, the screens where the panel isn't busy, like the QR code after joining
 | **SETUP / Scan to / join Wi-Fi**, with a QR code | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot is up. The QR code is the hotspot's Wi-Fi code. | Point your phone's camera at the QR code and tap to join, then pick your network on the setup page. If no page opens, open `192.168.4.1` in a browser. Or join the hotspot by name (the panel shows it in turn), or use the installer's Wi-Fi dialog. See [Set up your panel](/get-started/setup/). |
 | **Join Wi-Fi / Apollo Pulse / 2f6a70** | The panel's own hotspot is up, named `Apollo Pulse 2f6a70`. It takes turns with the hotspot's QR code. | Scan the code, or join that network from any phone or laptop to set it up. |
 | **Unplug it to / rejoin / saved Wi-Fi** | The panel is in setup after a Wi-Fi reset and still knows its saved networks. It takes turns with **SETUP**. | Set it up on a new network, or unplug it and plug it back in to go back to the networks it knows. It goes back by itself after 15 minutes, or up to 10 minutes later if you're still on its hotspot or setting it up from the Game Day app. See [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). |
-| **Connecting to** and a network name (**Connecting** on a 64x64 panel) | The panel is joining a network it already knows. | Wait. |
-| **JOINING** and a network name | The app sent the panel a network over Bluetooth, and it's joining it. | Wait. If the name is wrong, pick again in the app. |
+| **Connecting** and a network name (**Connecting to** on three or four panels, or two rows of two) | The panel is joining a network it already knows. | Wait. |
+| **JOINING** and a network name | The panel is joining a network you just gave it, from the hotspot's setup page, the installer or the app. | Wait. If the name is wrong, give it the network again. |
 | A QR code, with **Scan to / pick your / team** beside it on the 128x64 panel | The panel joined your Wi-Fi. The QR code opens its device page by IP address. | Scan it with your phone's camera, on the same Wi-Fi, and pick your team. Or wait for the address. |
 | **Open gameday-2f6a70.local** | The panel's device page address. | Open it in a browser on the same Wi-Fi. |
 | **Looking up scores** | The panel is loading its first scoreboard, at start-up or after you change the team. It shows for up to 10 seconds. | Wait. |
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Setup starting the hotspot](../../../assets/panel/setup-starting-128x64.png)
+
+<figcaption>Starting the hotspot, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![The panel's hotspot name beside its join code](../../../assets/panel/join-wifi-128x64.png)
+
+<figcaption>The hotspot's name, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Unplug it to rejoin saved Wi-Fi](../../../assets/panel/unplug-rejoin-128x64.png)
+
+<figcaption>After Reset Wi-Fi, 128x64</figcaption>
+</figure>
+<figcaption>Your panel shows its own six characters in place of 2f6a70</figcaption>
+</figure>
+
 A panel joining Wi-Fi for the first time, from the hotspot's setup page or the installer's Wi-Fi dialog, says **JOINING** and the network's name. If it still isn't on after about 30 seconds, it says **Can't join** and the network's name, with **scan to fix** and the hotspot's QR code taking turns with **Join Wi-Fi / Apollo Pulse / 2f6a70**. It keeps trying that network. If you mistyped the password or picked the wrong network, scan the code and give it again on the setup page. See [The panel won't join my Wi-Fi](/help/troubleshooting/#the-panel-wont-join-my-wi-fi).
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Joining the home Wi-Fi](../../../assets/panel/joining-128x64.png)
+
+<figcaption>Joining, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Can't join the Wi-Fi, with the hotspot's join code](../../../assets/panel/cant-join-128x64.png)
+
+<figcaption>Can't join, 128x64</figcaption>
+</figure>
+<figcaption>JOINING while it joins, then Can't join if it doesn't get on</figcaption>
+</figure>
 
 ## When the Wi-Fi is the problem
 
@@ -41,6 +153,28 @@ A panel joining Wi-Fi for the first time, from the hotspot's setup page or the i
 | **Wi-Fi / lost / reconnecting** | The panel has been off its Wi-Fi for more than about 10 seconds and is trying to get back on. | If the router or internet is down, wait: the panel rejoins by itself. If you changed your router or Wi-Fi password, wait a few minutes: the panel brings up its hotspot and shows a QR code to scan (next row). |
 | **Wi-Fi / lost / scan to fix**, with a QR code, taking turns with **Join Wi-Fi / Apollo Pulse / 2f6a70** | The panel is still off its Wi-Fi and its hotspot is up. It keeps trying its saved networks. The QR code is the hotspot's Wi-Fi code. | If you changed the router or the password, scan the code with your phone's camera, join, and give the panel the new one on the page that opens. If the router is only down, wait. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password). |
 | **Wi-Fi needs / sign-in / use home or / a hotspot**, with a QR code | The panel joined the network, but the network wants a sign-in on a web page, like many bar, hotel and dorm networks. The panel can't sign in. The QR code opens the panel's device page by IP address. | Set it up on a home network or a phone hotspot. From a phone on the same Wi-Fi, scan the code and tap **Reset Wi-Fi** in the Device card to put the panel back into setup. If the page won't open, use the button's [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). The message goes by itself once scores come through. |
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Wi-Fi lost, reconnecting](../../../assets/panel/wifi-lost-128x64.png)
+
+<figcaption>Reconnecting, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Wi-Fi lost, with the hotspot's join code](../../../assets/panel/wifi-lost-fix-128x64.png)
+
+<figcaption>Scan to fix, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Wi-Fi needs a sign-in](../../../assets/panel/wifi-sign-in-128x64.png)
+
+<figcaption>Needs a sign-in, 128x64</figcaption>
+</figure>
+<figcaption>The Wi-Fi messages</figcaption>
+</figure>
 
 ## On the scoreboard
 
@@ -72,6 +206,13 @@ These show on the board or in the ticker.
 | **Today TBD** for a minor league team | Game 2 of a minor league doubleheader, which has no start time until it starts. | Nothing. See [Baseball: minor leagues](/using/minor-league-baseball/). |
 | **IP 192.168.1.50 \| gameday-2f6a70.local** at the start of the ticker | The panel just joined Wi-Fi, and these are its IP address and `.local` name. It goes after 30 seconds. It also runs under a message that fills the board, like **Getting ready** or **Can't reach ESPN**, which otherwise has no ticker. | To open the device page, open either one in a browser on the same Wi-Fi; use the IP address if your phone won't open the `.local` one. |
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Clock with the next game on a 128x64 panel](../../../assets/panel/clock-card-128x64.png)
+
+<figcaption>The clock with the next game, 128x64. Between seasons the date shows in place of the day.</figcaption>
+</figure>
+
 With a golf tour or a racing series as your team, a tournament or a race weekend before it starts shows its name and its days, or for a race weekend the next session, in place of a matchup. See [Golf](/using/golf/) and [Racing](/using/racing/).
 
 A panel with no team picked also brings the QR code that opens its device page back over the board for 13 seconds every 3 minutes, until you pick one.
@@ -92,6 +233,13 @@ These show on Weather, the Flight Tracker, Stocks & Crypto or F1, on the main bo
 | **Can't reach the F1 schedule** in the ticker | F1 can't read the season's schedule, so it has nothing to show yet. | Check the internet connection. The panel keeps trying. See [F1](/using/f1/). |
 | **Pick the second team on the device page** in the second area | The second area is set to **A second team's game**, with no team picked. | Pick one under **Shows** in the Quick settings card. See [The second area](/using/panel-sizes/#the-second-area). |
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Set your location on the device page](../../../assets/panel/flights-no-location-128x64.png)
+
+<figcaption>The Flight Tracker with no home set, 128x64</figcaption>
+</figure>
+
 ## When you hold the button
 
 The button on the controller shows the panel's address and resets it. Nothing resets until you let go, and the screen says what letting go will do. See [Buttons and resets](/using/buttons-and-resets/).
@@ -105,6 +253,13 @@ The button on the controller shows the panel's address and resets it. Nothing re
 | **Release to / cancel** | You've held it for 30 seconds. Let go now and nothing resets. |
 | **Wi-Fi reset / restarting** | You let go to reset Wi-Fi. The panel restarts into setup and keeps its saved networks. |
 | **Erasing all / restarting** | You let go for a factory reset. The panel erases everything and restarts into setup. |
+
+<figure class="panel-shot" data-panel="128x64">
+
+![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
+
+<figcaption>Held for about 1.5 seconds, 128x64</figcaption>
+</figure>
 
 ## Icons in the corner
 
@@ -125,7 +280,39 @@ If the whole panel lights red, green, blue and white in turn, then a white line 
 
 While an update installs, the panel says **Updating**, **Keep it plugged in** and **Back in a minute** (on a single 64x64 panel, **Updating**, **Keep it plugged in**). Leave it powered. It restarts on the new version and comes back on its start-up screen, or goes back to what it was showing if the install doesn't go through. The device page shows how the update is going, and a bar at its top with **Install** whenever an update is out. See [Updates](/using/updates/).
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Updating on one 64x64 panel](../../../assets/panel/updating-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Updating: keep it plugged in](../../../assets/panel/updating-128x64.png)
+
+<figcaption>Wide, 128x64</figcaption>
+</figure>
+<figcaption>Updating, with the words across the whole screen</figcaption>
+</figure>
+
 On three or four panels in a row, Apollo, the Apollo Automation dog, sits at the left end, beside the words, while it updates. On two rows of two he sits in the middle of the top half, with the words under him. On 128x64 and 64x64 panels the words keep the whole screen, as above.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x128">
+
+![Updating on a 2x2 panel](../../../assets/panel/updating-128x128.png)
+
+<figcaption>Two rows of two, 128x128</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Updating across four panels](../../../assets/panel/updating-256x64.png)
+
+<figcaption>Four panels, 256x64</figcaption>
+</figure>
+<figcaption>Updating with Apollo above or beside the words</figcaption>
+</figure>
 
 | The device page says | What it means |
 | --- | --- |
@@ -137,3 +324,10 @@ On three or four panels in a row, Apollo, the Apollo Automation dog, sits at the
 | **The update to** a version **didn't take and the panel went back to** another | The new version crashed as it started, so the panel went back to the one it had. It won't install that version on its own again. **Install** tries it again. See [Troubleshooting](/help/troubleshooting/#the-device-page-says-an-update-didnt-take). |
 | **Could not reach the update server. Try again in a minute.** | After you tap **Check for updates**, the check didn't get an answer. |
 | **Not checked yet** | The panel hasn't checked for updates since it started. It checks a few seconds after its clock is set, or tap **Check for updates**. |
+
+<figure class="page-shot">
+
+![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
+
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
+</figure>

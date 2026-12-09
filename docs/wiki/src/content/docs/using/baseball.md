@@ -32,9 +32,23 @@ An MLB team can show its playoff seed or its place in its division or league whe
 - **The runners**: the diamond's bases light gold for each runner. With the bases loaded they turn red.
 - **The ticker** with the count, the outs, the pitcher and the batter, and the last play. Turn them off with **Count and at-bat** and **Last play** in the Ticker card. See [The ticker](/using/ticker/).
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Live baseball board on a 128x64 panel](../../../assets/panel/baseball-live-128x64.png)
+
+<figcaption>Live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
+</figure>
+
 Between half innings the ticker shows each team's hits and errors instead, with the series when there is one.
 
 On a single 64x64 panel the diamond sits between the two scores, with the outs as three dots under it. The count is in the ticker.
+
+<figure class="panel-shot" data-panel="64x64">
+
+![Live baseball board on one 64x64 panel](../../../assets/panel/baseball-live-64x64.png)
+
+<figcaption>Live game on one panel, 64x64. Badges stand in for the team logos.</figcaption>
+</figure>
 
 ## Runs, home runs, grand slams and walk-offs
 
@@ -55,9 +69,39 @@ The logo says whose run it was, so the other side's splash leaves its abbreviati
 
 A home run, a grand slam and a walk-off get fireworks on black with the words in the team's color, the fireworks around the logo and the runs, above the words. Other runs flash the screen in the team's color. The other side's splashes need **Opponent scores too** on.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Run splash in baseball](../../../assets/panel/splash-run-128x64.png)
+
+<figcaption>A run's splash, 128x64, with a badge for the logo</figcaption>
+</figure>
+
 Before a home run's, a grand slam's or a home run walk-off's splash, the panel plays the home run across the whole screen for about 3.5 seconds, in pixel art with players in the team's colors: the pitch, the swing, and the ball flying over the outfield wall while the outfielder leaps for it and misses. The batter flips his bat and starts his trot. When ESPN says how far it went, the ball lands just past the wall, in the stands, or flies off the screen for the longest ones. A caption across the top says what happened all the while, like **2-RUN HOME RUN**, **GRAND SLAM** or **WALK-OFF HR**, with the batter's name, the distance and where it went when ESPN says and the setup has room, like **MESA 2-RUN HOME RUN 401 FT RIGHT CENTER** on three or four panels in a row. A single panel and two rows of two keep the distance ahead of the name, like **2-RUN HR 401 FT**. Under it go the team's abbreviation in its color, its new score and the runs in gold, like **MIA 5 +2**. Then the splash shows for its usual 7 seconds. A home run told from the score alone, in another game, plays without a distance. **Play animations** in the Celebrations card turns them off. See [Celebrations](/using/device-page/#celebrations).
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Home run animation on a 128x64 panel](../../../assets/panel/play-home-run-128x64.gif)
+
+<figcaption>Wide, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Home run animation across four panels](../../../assets/panel/play-home-run-256x64.gif)
+
+<figcaption>Four panels, 256x64</figcaption>
+</figure>
+<figcaption>Try it samples, with SAMPLE where the score goes</figcaption>
+</figure>
+
 Runs, home runs, grand slams and walk-offs each have a switch in the Celebrations card. With **Grand slam** off, a grand slam shows as a home run, and with **Home run** off, as runs. **Play animations** turns the home run's play off, and **Try it** there, **Home run**, plays a sample now, in your team's colors with the score line marked **SAMPLE**, while the panel shows the Scoreboard page. See [Celebrations](/using/device-page/#celebrations).
+
+<figure class="page-shot">
+
+![Play animations and Try it](../../../assets/page/page-play-animations.png)
+
+<figcaption>Play animations and Try it on the device page</figcaption>
+</figure>
 
 When your team wins, a victory splash with fireworks shows your logo and "WINS".
 
@@ -68,5 +112,12 @@ A big play in another baseball game can take the board for a minute, with **Swit
 ## The final
 
 The ticker says "Final", or "Final/10" after extra innings, with each team's hits and errors and the series or the records. The final stays up for ten minutes in My team, shorter than other sports because game two of a doubleheader can start soon after game one. Then the panel looks up your team's next game.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Final baseball score](../../../assets/panel/baseball-final-128x64.png)
+
+<figcaption>Final, 128x64. Badges stand in for the team logos.</figcaption>
+</figure>
 
 A postponed, canceled or suspended game shows ESPN's word for it and gets no victory splash.
