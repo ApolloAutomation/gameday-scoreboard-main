@@ -47,6 +47,30 @@ build/review_gifs: review.cpp gif_write.h png_write.h scene_render.h field_rende
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) review.cpp $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
 
+# Not part of `all`: the scoreboard page as the panel draws it. An ESPHome
+# host build of firmware/pages/gameday-live.yaml with real LVGL, the
+# firmware's fonts and its board_draw and area_draw, fed from fixtures/
+# (board_host/make_config.py says what stands in for the panel). Writes
+# <shot>_<w>x<h>.png, or .gif for an animated shot, 4x with LED gaps.
+# Needs ESPHome (the version build.yml pins) and network for its first run.
+#   make board                     every shot at every size into build/board
+#   BOARD_DIR=<dir>                somewhere else
+#   BOARD_SHOTS="football clock"   some shots; BOARD_SIZES likewise
+ESPHOME ?= esphome
+BOARD_DIR ?= build/board
+BOARD_SIZES ?= 64x64 128x64 192x64 256x64 128x128
+BOARD_SHOTS ?= football football_pre baseball baseball_final basketball basketball_final hockey soccer \
+	touchdown touchdown_anim field_goal baseball_run goal clock golf racing ticker area_clock area_scores area_team
+BOARD_BIN = build/board_host/.esphome/build/board-host/.pioenvs/board-host/program
+board:
+	python3 board_host/make_config.py build/board_host
+	$(ESPHOME) compile build/board_host/board.yaml
+	@mkdir -p $(BOARD_DIR)
+	@for size in $(BOARD_SIZES); do for shot in $(BOARD_SHOTS); do \
+		BOARD_W=$${size%x*} BOARD_H=$${size#*x} BOARD_SHOT=$$shot BOARD_OUT=$(abspath $(BOARD_DIR)) \
+			./$(BOARD_BIN) || exit 1; \
+	done; done
+
 # Not part of `all`: the memory each ESPN read takes, as JSON for
 # scripts/size_budget.py (CI's budget check, firmware/budget.json).
 #   make heap              writes build/heap.json and prints it
@@ -126,4 +150,4 @@ sanitize: build/test_parse_san
 
 clean:
 	rm -rf build
-.PHONY: review all clean replay heap fuzz fuzz-long sanitize
+.PHONY: review board all clean replay heap fuzz fuzz-long sanitize
