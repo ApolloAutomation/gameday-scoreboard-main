@@ -66,7 +66,7 @@ Every network you set the panel up on is added to the top of the list. There are
 
 <figcaption>Can't join</figcaption>
 </figure>
-<figcaption>The setup screens on two panels, 128x64</figcaption>
+<figcaption>The setup screens, 128x64</figcaption>
 </figure>
 
 The six characters are the same as in the panel's address, so two panels in one house are easy to tell apart. See [Set up your panel](/get-started/setup/).
@@ -116,7 +116,7 @@ Every panel has a name on your network, `gameday-` and six characters, like `gam
 
 <figcaption>While you hold the boot button</figcaption>
 </figure>
-<figcaption>The address on two panels, 128x64</figcaption>
+<figcaption>The address, 128x64</figcaption>
 </figure>
 
 The `.local` name and the IP address, a number like `192.168.1.50`, open the same device page. The name never changes and is different on every panel, so two panels in one house never get mixed up. The IP address comes from your router, which can hand the panel a different one later. Some phones can't open `.local` addresses: use the IP address there. To find it:

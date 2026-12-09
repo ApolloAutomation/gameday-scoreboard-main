@@ -82,18 +82,19 @@ In Favorite teams, the list has one row per favorite: the live score, the final,
 
 Tap **Change team** to open the team chooser. It has a search box and a **Close** button at the top, and under them a row of tabs, one per league: **NFL**, **NCAAF** (college football), **MLB**, **MiLB** (minor league baseball), **MLS**, **EPL** (Premier League), **NBA**, **WNBA**, **NCAAM** (men's college basketball), **NHL**, **AHL** and **ECHL**, then **Golf** (the **PGA Tour** and the **LPGA Tour**) and **Racing** (**Formula 1** and the **NASCAR Cup Series**). The **MiLB** tab lists its teams under a heading for each level, and the **AHL** and **ECHL** tabs show HockeyTech's logos. ESPN has no NASCAR logo, so that tile has none. On a narrow screen the tabs wrap onto more lines, so every league and the **Close** button stay on the screen, even on a small phone. Tap a logo to follow that team, tour or series. Search looks through every league at once.
 
+<figure class="page-row">
 <figure class="page-shot phone">
 
 ![Choosing a team on a phone](../../../assets/page/page-team-picker-phone.png)
 
 <figcaption>The team chooser on a phone, open on the NFL. Team logos are left out here.</figcaption>
 </figure>
-
 <figure class="page-shot phone">
 
 ![Searching for a team](../../../assets/page/page-team-picker-search-phone.png)
 
 <figcaption>A search for eagles finds teams in every league. Team logos are left out here.</figcaption>
+</figure>
 </figure>
 
 The first tab, **On now**, lists today's games in every league except golf, racing, the AHL and the ECHL, under **Live now**, **Later today**, **Final** and **Postponed or canceled**. Its minor league games come from MLB's stats service. HockeyTech's feed doesn't answer your browser, so AHL and ECHL games aren't in it. Tap the side you want to follow. The chooser opens on **On now** when a game is live, and on your team's league otherwise. It opens within a second, even when ESPN or MLB is slow to answer your browser: if today's games haven't come in by then, it opens on your team's league, and **On now** lists them when they do. A league that hasn't answered in 5 seconds is left out of **On now**.
@@ -329,7 +330,7 @@ The **Stocks & Crypto** card comes after the Bets card. It lists the symbols the
 
 ![The Stocks & Crypto card](../../../assets/page/page-stocks-crypto.png)
 
-<figcaption>The Stocks & Crypto card with the starting list</figcaption>
+<figcaption>The Stocks & Crypto card with the starting list. The prices are made up.</figcaption>
 </figure>
 
 ## The Device card

@@ -58,7 +58,7 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 ![Weather now: temperature, sky and wind](../../../assets/panel/weather-now-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x128">
 
@@ -76,7 +76,7 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 ![Hourly forecast with the temperature line](../../../assets/panel/weather-hourly-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 
@@ -112,7 +112,7 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 
 ![Air quality](../../../assets/panel/weather-air-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 

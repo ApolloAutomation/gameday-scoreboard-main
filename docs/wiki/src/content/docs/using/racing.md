@@ -40,7 +40,7 @@ Under it are the first six places:
 
 ![Race running order during a session](../../../assets/panel/racing-order-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>The running order during a race</figcaption>
 </figure>

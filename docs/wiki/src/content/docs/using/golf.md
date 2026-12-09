@@ -44,7 +44,7 @@ The top row has the round, like "Round 3", in green. On a 128x64 display the tou
 
 ![Golf leaderboard during a round](../../../assets/panel/golf-leaderboard-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>The leaderboard during a round</figcaption>
 </figure>

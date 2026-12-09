@@ -83,7 +83,7 @@ Before a home run's, a grand slam's or a home run walk-off's splash, the panel p
 
 ![Home run animation on a 128x64 panel](../../../assets/panel/play-home-run-128x64.gif)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 

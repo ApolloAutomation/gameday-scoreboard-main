@@ -35,7 +35,7 @@ Before the game the board leaves the scores out and shows the day over the start
 
 ![Next-game card before kickoff](../../../assets/panel/football-pregame-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>The next-game card. Badges stand in for the team logos.</figcaption>
 </figure>
@@ -143,7 +143,7 @@ Favorite teams with no favorites set works like My team, and the ticker asks you
 
 ![Clock with the next game on a 128x64 panel](../../../assets/panel/clock-card-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>Clock as the idle display, with your team's next game</figcaption>
 </figure>

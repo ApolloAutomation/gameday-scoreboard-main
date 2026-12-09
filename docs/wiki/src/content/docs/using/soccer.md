@@ -79,7 +79,7 @@ Before a goal's or a penalty goal's splash, the panel plays the goal across the 
 
 ![Soccer goal animation on a 128x64 panel](../../../assets/panel/play-soccer-goal-128x64.gif)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 

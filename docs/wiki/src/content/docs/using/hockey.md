@@ -75,7 +75,7 @@ Before a goal's splash, the panel plays the goal across the whole screen for abo
 
 ![Hockey goal animation on a 128x64 panel](../../../assets/panel/play-hockey-goal-128x64.gif)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x128">
 

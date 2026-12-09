@@ -18,7 +18,7 @@ Before the game the board leaves the scores out, so it never reads 0-0. Where th
 
 ![Next-game card before kickoff](../../../assets/panel/football-pregame-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="64x64">
 
@@ -91,7 +91,7 @@ On three or four panels in a row the board spreads out, with the logos at the en
 
 <figcaption>Four panels, 256x64</figcaption>
 </figure>
-<figcaption>Badges stand in for the team logos.</figcaption>
+<figcaption>Badges stand in for the team logos</figcaption>
 </figure>
 
 ### Field view
@@ -119,7 +119,7 @@ Above the field are each team's abbreviation in its color and its score, a gold 
 
 ![Field view on a 128x64 panel](../../../assets/panel/field-view-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 
@@ -127,7 +127,7 @@ Above the field are each team's abbreviation in its color and its score, a gold 
 
 <figcaption>Four panels, 256x64</figcaption>
 </figure>
-<figcaption>Field view in the Try it sample, between HOME and AWAY.</figcaption>
+<figcaption>Field view in the Try it sample, between HOME and AWAY</figcaption>
 </figure>
 
 Right after a kickoff or a punt is returned, ESPN often has the down and the spot but hasn't said who has the ball. The field then gives the ball to the team that ended the play, with the down and distance under it, like "1st & 10 at NE 30", and the gold line under that team, instead of an empty field with "Kickoff".
@@ -215,7 +215,7 @@ Before a touchdown's, a field goal's, an extra point's or a two-point conversion
 
 <figcaption>Field goal, 256x64</figcaption>
 </figure>
-<figcaption>Try it samples, with SAMPLE where the score goes.</figcaption>
+<figcaption>Try it samples, with SAMPLE where the score goes</figcaption>
 </figure>
 
 While it plays, a caption across the top says what happened: the scorer's name when ESPN's words give it, the yards and the kind of touchdown, like **CHASE 30 YD TD PASS** or **LAUBE 95 YD KICKOFF RETURN TD**, with an interception return as a **PICK SIX**. Under it go the scoring team's abbreviation in its color, its new score, and the points in gold, like **CIN 21 +7**. The name shows wherever it fits. On a single panel and on two rows of two that means the shorter words and a short name, like **CHASE 30 YD TD**, or **30 YD TD PASS** and **KICK RET TD** when the name doesn't fit; 128x64 and wider have room for the long words. A field goal says its yards, like **PRATER 47 YD FIELD GOAL** or **47 YD FG**, an extra point **EXTRA POINT GOOD**, or **PAT GOOD** where that doesn't fit, each with the kicker's name when there's room, like **BUTKER EXTRA POINT GOOD**, and a two-point conversion **2-PT GOOD**, or **WARD 2-PT CONVERSION GOOD** with the name when there is room, and the defense's return **DEF 2-PT** with its +2 under its own abbreviation. The caption stays clear of the goal post, and a pass or a kick flies under it.
@@ -240,7 +240,7 @@ The scoring team always runs from its own side of the board toward the end zone 
 
 ![Touchdown pass animation on a 128x64 panel](../../../assets/panel/play-pass-128x64.gif)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 
@@ -248,7 +248,7 @@ The scoring team always runs from its own side of the board toward the end zone 
 
 <figcaption>Four panels, 256x64</figcaption>
 </figure>
-<figcaption>The same Try it pass on each size, with SAMPLE where the score goes.</figcaption>
+<figcaption>The same Try it pass on each size, with SAMPLE where the score goes</figcaption>
 </figure>
 
 Then the splash shows for its usual 7 seconds, fireworks and all. The panel tells the plays apart from ESPN's play type, and from the play's words when the type is missing. Only a made kick or a good two-point try plays, never a missed or blocked kick or a failed try, and a play that ends in a safety plays nothing. A touchdown and its extra point in one update play the touchdown when ESPN's latest play is the touchdown; when ESPN has already moved on to the extra point, they play the kick, captioned **TOUCHDOWN + PAT GOOD** with **+7**, and a good two-point try plays as **TOUCHDOWN + 2-PT GOOD** with **+8**. An extra point a read later plays its own short kick, never the touchdown again. A play it can't tell, like a touchdown ESPN has already replaced with the next kickoff, gets the splash on its own. **Play animations** in the Celebrations card turns them off; see [Celebrations](/using/device-page/#celebrations). **Try it** there plays a sample now, **Pass**, **Run**, **Return**, **Field goal**, **Extra point** or **2-pt**, in your team's colors with the score line marked **SAMPLE**. Like the field's **Try it**, it plays only while the panel shows the Scoreboard page.

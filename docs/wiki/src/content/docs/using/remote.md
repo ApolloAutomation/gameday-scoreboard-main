@@ -40,7 +40,7 @@ Buttons 1 to 4 are the first four teams in your favorites list, in order. The de
 
 ![The Favorites list](../../../assets/page/page-favorites.png)
 
-<figcaption>The Favorites card, with a remote button for each of the first four. The team logos are left out here.</figcaption>
+<figcaption>The Favorites card, with a remote button for each of the first four. Team logos are left out here.</figcaption>
 </figure>
 
 - In **Favorite teams**, a button jumps to that favorite. If its game is on, the panel stays on it; otherwise its card shows for a moment and the playlist carries on.

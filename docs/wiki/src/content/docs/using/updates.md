@@ -57,7 +57,7 @@ When an update is out, a bar at the top of the device page says **Update availab
 
 ![Updating: keep it plugged in](../../../assets/panel/updating-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>The panel while it updates</figcaption>
 </figure>

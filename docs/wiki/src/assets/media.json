@@ -324,7 +324,7 @@
   "width": 512,
   "height": 256,
   "bytes": 1452,
-  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "differs": null,
   "source": "make -C tests board",
   "for": [
    {
@@ -342,7 +342,7 @@
   "width": 256,
   "height": 256,
   "bytes": 1027,
-  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "differs": null,
   "source": "make -C tests board",
   "for": [
    {
@@ -360,7 +360,7 @@
   "width": 512,
   "height": 256,
   "bytes": 1786,
-  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "differs": null,
   "source": "make -C tests board",
   "for": [
    {
@@ -378,7 +378,7 @@
   "width": 256,
   "height": 256,
   "bytes": 983,
-  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "differs": null,
   "source": "make -C tests board",
   "for": [
    {
@@ -389,19 +389,19 @@
  },
  {
   "file": "panel/clock-card-128x64.png",
-  "alt": "Off-season clock with the next game",
-  "shows": "7:00 AM in team blue over Next: at ATL / Sun 12:00 PM.",
+  "alt": "Clock with the next game on a 128x64 panel",
+  "shows": "7:00 AM in team blue over Next: at ATL / Sun 12:00 PM, a game this week.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
   "bytes": 671,
-  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "differs": "Between seasons the next game shows its date in place of the day.",
   "source": "make -C tests board",
   "for": [
    {
     "page": "using/modes.md",
-    "heading": "When your team has no game coming"
+    "heading": "When nothing is on: the idle display"
    },
    {
     "page": "using/brightness-and-clock.md",
@@ -415,19 +415,19 @@
  },
  {
   "file": "panel/clock-card-64x64.png",
-  "alt": "Off-season clock on one 64x64 panel",
+  "alt": "Clock with the date on one 64x64 panel",
   "shows": "The time in team blue, the date under it and the next game in the ticker.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
   "bytes": 402,
-  "differs": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
+  "differs": null,
   "source": "make -C tests board",
   "for": [
    {
     "page": "using/modes.md",
-    "heading": "When your team has no game coming"
+    "heading": "When nothing is on: the idle display"
    },
    {
     "page": "using/brightness-and-clock.md",
@@ -520,7 +520,7 @@
   "width": 512,
   "height": 256,
   "bytes": 1637,
-  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "differs": "Team badge in place of the team logo; a field goal has no fireworks.",
   "source": "make -C tests board",
   "for": [
    {
@@ -538,7 +538,7 @@
   "width": 512,
   "height": 256,
   "bytes": 1500,
-  "differs": "Team badge in place of the team logo; no fireworks behind the splash.",
+  "differs": "Team badge in place of the team logo; a single run has no fireworks.",
   "source": "make -C tests board",
   "for": [
    {
@@ -2532,7 +2532,7 @@
  {
   "file": "page/page-second-area.png",
   "alt": "Second-area settings",
-  "shows": "Shows, Game details and Full screen for a four-wide panel.",
+  "shows": "Shows and Game details for a four-wide panel; the mock leaves out Full screen.",
   "kind": "screenshot",
   "panel": null,
   "width": 2168,
@@ -2784,7 +2784,7 @@
  {
   "file": "page/page-wifi-networks.png",
   "alt": "Saved Wi-Fi networks",
-  "shows": "The saved networks with Connected, Tried first and Forget.",
+  "shows": "The saved networks with Connected and Forget.",
   "kind": "screenshot",
   "panel": null,
   "width": 1030,

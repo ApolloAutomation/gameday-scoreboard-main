@@ -20,18 +20,19 @@ Pick your team on the panel's device page. Home Assistant can change the same se
 <figcaption>The device page on a computer, with Change team beside your team</figcaption>
 </figure>
 
+<figure class="page-row">
 <figure class="page-shot phone">
 
 ![Choosing a team on a phone](../../../assets/page/page-team-picker-phone.png)
 
-<figcaption>League tabs and the NFL list on a phone. The team logos are left out here.</figcaption>
+<figcaption>League tabs and the NFL list on a phone. Team logos are left out here.</figcaption>
 </figure>
-
 <figure class="page-shot phone">
 
 ![Searching for a team](../../../assets/page/page-team-picker-search-phone.png)
 
-<figcaption>Search teams finds a team in any league. The team logos are left out here.</figcaption>
+<figcaption>Search teams finds a team in any league. Team logos are left out here.</figcaption>
+</figure>
 </figure>
 
 The page says **Now following the** and the team's name, and the panel switches. While the new team's scores load, the panel says **Looking up scores**, for up to 10 seconds, so you never see a half-empty board.

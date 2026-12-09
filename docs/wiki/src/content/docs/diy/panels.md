@@ -26,7 +26,7 @@ The arrangement the panel drives is the layout you pick, saved on the panel and 
 | You have | Pick | What the board shows |
 | --- | --- | --- |
 | One 64x64 panel | One 64x64 panel | Logos side by side, stacked scores |
-| One 128x64 panel | One 128x64 panel | Logos at the edges, big scores, records and timeout pips in the middle |
+| One 128x64 panel | One 128x64 panel | Logos at the edges with the records and timeout pips under them, big scores and the clock between them |
 | Two 64x64 panels side by side | One 128x64 panel (the same choice) | Same as one 128x64 panel |
 | Three 64x64 panels side by side | Three wide | The wide board spread across 192 pixels |
 | Four 64x64 panels side by side | Four wide | The wide board spread across 256 pixels |

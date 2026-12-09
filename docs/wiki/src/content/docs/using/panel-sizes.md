@@ -52,7 +52,7 @@ On the start-up screen, the QR code sits on the left half with the words beside 
 
 <figcaption>With Apollo</figcaption>
 </figure>
-<figcaption>The start-up screen on two panels, 128x64</figcaption>
+<figcaption>The start-up screen, 128x64</figcaption>
 </figure>
 
 ### Three or four wide: 192x64 and 256x64
@@ -126,7 +126,7 @@ The off-season clock shows the date under the time, and the next game goes in th
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
 
-![Off-season clock on one 64x64 panel](../../../assets/panel/clock-card-64x64.png)
+![Clock with the date on one 64x64 panel](../../../assets/panel/clock-card-64x64.png)
 
 <figcaption>The off-season clock</figcaption>
 </figure>
@@ -160,7 +160,7 @@ With **Game board** set to **Field view**, a football game in progress shows as 
 
 ![Field view on a 128x64 panel](../../../assets/panel/field-view-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 
@@ -273,7 +273,7 @@ A score's or a big play's splash shows the logo of the team it's about, with the
 
 | Arrangement | Where the parts go |
 | --- | --- |
-| One 64x64 panel | The logo at the top left with the points beside it, or in the middle for a play with no points, over the words in two lines. A long favorite player's name with a two-word play takes three lines in smaller letters. There's room for the points' number only, like **+2** for a 2-run home run. Two logos sit side by side. |
+| One 64x64 panel | The logo at the top left with the points beside it, or in the middle for a play with no points, over the words in one or two lines. A long favorite player's name with a two-word play takes three lines in smaller letters. There's room for the points' number only, like **+2** for a 2-run home run. Two logos sit side by side. |
 | 128x64 | The logo and the points side by side in the middle, the points in large digits, over the words. |
 | Three or four wide | The logo at the left end, the words in the middle with the fireworks above them, and the points or the other team's logo at the right end, the points' number only for runs, like **+2**. |
 | Two rows of two | All four panels: the logo at the top, the words across the middle and the points in large digits under them. |
@@ -290,7 +290,7 @@ A score's or a big play's splash shows the logo of the team it's about, with the
 
 ![Touchdown splash on a 128x64 panel](../../../assets/panel/splash-touchdown-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="256x64">
 

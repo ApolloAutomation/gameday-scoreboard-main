@@ -70,17 +70,17 @@ On a single 64x64 panel the date goes under the time, and the next game goes in 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
 
-![Off-season clock on one 64x64 panel](../../../assets/panel/clock-card-64x64.png)
+![Clock with the date on one 64x64 panel](../../../assets/panel/clock-card-64x64.png)
 
 <figcaption>One panel, 64x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Off-season clock with the next game](../../../assets/panel/clock-card-128x64.png)
+![Clock with the next game on a 128x64 panel](../../../assets/panel/clock-card-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
-<figcaption>The off-season clock with the next game</figcaption>
+<figcaption>The clock with the next game. Between seasons the date shows in place of the day.</figcaption>
 </figure>
 
 The same clock can stand in whenever nothing you follow is on, in season too: set the **Idle display** to **Clock**. See [When nothing is on: the idle display](/using/modes/#when-nothing-is-on-the-idle-display).

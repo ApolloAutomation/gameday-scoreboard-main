@@ -41,7 +41,7 @@ Each symbol gets a row: its logo, where there's room, then the symbol, its price
 
 ![Stocks & Crypto: prices, changes and a chart](../../../assets/panel/markets-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>Made-up prices. The logo spots are blank, as before the logos load.</figcaption>
 </figure>
@@ -93,7 +93,7 @@ The **Stocks & Crypto** card on the device page holds the list, up to eight, in 
 
 ![The Stocks & Crypto card](../../../assets/page/page-stocks-crypto.png)
 
-<figcaption>The Stocks & Crypto card with the starting list</figcaption>
+<figcaption>The Stocks & Crypto card with the starting list. The prices are made up.</figcaption>
 </figure>
 
 To add one, type it under **Symbol** and tap **Add symbol**:

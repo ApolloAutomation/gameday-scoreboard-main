@@ -89,7 +89,7 @@ The list of the nearest planes, nearest first, has each one's callsign, type cod
 
 ![Planes nearby, as a list](../../../assets/panel/flights-list-128x64.png)
 
-<figcaption>Two panels, 128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>The list of the nearest planes</figcaption>
 </figure>
@@ -203,7 +203,7 @@ Once it finds a plane, it shows the nearest ones it found and says plainly that 
 
 ![A plane found past the chosen distance](../../../assets/panel/flights-wider-256x64.png)
 
-<figcaption>A plane 21 miles out with Within at 10 miles, 256x64. The towns are made up.</figcaption>
+<figcaption>A plane 21 miles out with Within at 10 miles, 256x64. The plane and the towns are made up.</figcaption>
 </figure>
 
 Your **Within** distance never changes. As soon as a plane is inside it again, the panel shows only the planes inside it, as usual; it keeps reading the wider circle for 5 minutes after the last plane it found farther out, so a plane passing through doesn't make it flip back and forth, then reads your distance again. A new home, distance or receiver starts over at your distance.

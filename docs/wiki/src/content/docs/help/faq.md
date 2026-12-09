@@ -32,9 +32,9 @@ A clock in your team's colors. Under the time is your team's next game once it's
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Off-season clock with the next game](../../../assets/panel/clock-card-128x64.png)
+![Clock with the next game on a 128x64 panel](../../../assets/panel/clock-card-128x64.png)
 
-<figcaption>Off-season clock with the next game, 128x64</figcaption>
+<figcaption>The clock with the next game, 128x64. Between seasons the date shows in place of the day.</figcaption>
 </figure>
 
 Outside football, the clock comes up once the next game is more than 10 days away. In football it comes up only when ESPN lists no next game, so a bye week never shows it.
@@ -109,7 +109,7 @@ It checks for a new release every six hours, and the device page says so, with a
 
 ![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
 
-<figcaption>The Firmware box with an update ready. The version numbers are samples.</figcaption>
+<figcaption>The Firmware box with an update ready. The version numbers are made up.</figcaption>
 </figure>
 
 Your team and settings stay through an update. See [Updates](/using/updates/).

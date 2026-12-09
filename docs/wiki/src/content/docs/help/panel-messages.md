@@ -100,8 +100,8 @@ On Wi-Fi, the screens where the panel isn't busy, like the QR code after joining
 | **SETUP / Scan to / join Wi-Fi**, with a QR code | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot is up. The QR code is the hotspot's Wi-Fi code. | Point your phone's camera at the QR code and tap to join, then pick your network on the setup page. If no page opens, open `192.168.4.1` in a browser. Or join the hotspot by name (the panel shows it in turn), or use the installer's Wi-Fi dialog. See [Set up your panel](/get-started/setup/). |
 | **Join Wi-Fi / Apollo Pulse / 2f6a70** | The panel's own hotspot is up, named `Apollo Pulse 2f6a70`. It takes turns with the hotspot's QR code. | Scan the code, or join that network from any phone or laptop to set it up. |
 | **Unplug it to / rejoin / saved Wi-Fi** | The panel is in setup after a Wi-Fi reset and still knows its saved networks. It takes turns with **SETUP**. | Set it up on a new network, or unplug it and plug it back in to go back to the networks it knows. It goes back by itself after 15 minutes, or up to 10 minutes later if you're still on its hotspot or setting it up from the Game Day app. See [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). |
-| **Connecting to** and a network name (**Connecting** on a 64x64 panel) | The panel is joining a network it already knows. | Wait. |
-| **JOINING** and a network name | The app sent the panel a network over Bluetooth, and it's joining it. | Wait. If the name is wrong, pick again in the app. |
+| **Connecting** and a network name (**Connecting to** on three or four panels, or two rows of two) | The panel is joining a network it already knows. | Wait. |
+| **JOINING** and a network name | The panel is joining a network you just gave it, from the hotspot's setup page, the installer or the app. | Wait. If the name is wrong, give it the network again. |
 | A QR code, with **Scan to / pick your / team** beside it on the 128x64 panel | The panel joined your Wi-Fi. The QR code opens its device page by IP address. | Scan it with your phone's camera, on the same Wi-Fi, and pick your team. Or wait for the address. |
 | **Open gameday-2f6a70.local** | The panel's device page address. | Open it in a browser on the same Wi-Fi. |
 | **Looking up scores** | The panel is loading its first scoreboard, at start-up or after you change the team. It shows for up to 10 seconds. | Wait. |
@@ -208,9 +208,9 @@ These show on the board or in the ticker.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Off-season clock with the next game](../../../assets/panel/clock-card-128x64.png)
+![Clock with the next game on a 128x64 panel](../../../assets/panel/clock-card-128x64.png)
 
-<figcaption>Off-season clock with the next game, 128x64</figcaption>
+<figcaption>The clock with the next game, 128x64. Between seasons the date shows in place of the day.</figcaption>
 </figure>
 
 With a golf tour or a racing series as your team, a tournament or a race weekend before it starts shows its name and its days, or for a race weekend the next session, in place of a matchup. See [Golf](/using/golf/) and [Racing](/using/racing/).
@@ -291,7 +291,7 @@ While an update installs, the panel says **Updating**, **Keep it plugged in** an
 
 ![Updating: keep it plugged in](../../../assets/panel/updating-128x64.png)
 
-<figcaption>128x64</figcaption>
+<figcaption>Wide, 128x64</figcaption>
 </figure>
 <figcaption>Updating, with the words across the whole screen</figcaption>
 </figure>
@@ -329,5 +329,5 @@ On three or four panels in a row, Apollo, the Apollo Automation dog, sits at the
 
 ![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
 
-<figcaption>The Firmware box with an update ready. The version numbers are samples.</figcaption>
+<figcaption>The Firmware box with an update ready. The version numbers are made up.</figcaption>
 </figure>
