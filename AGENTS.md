@@ -113,6 +113,26 @@ the same ground for people; this file is the short version.
   10% headroom (at least 1 KB).
 - Device page tests: in `tests/web`, `npm ci` and
   `npx playwright install chromium` once, then `npm test`.
+- Docs media (the panel pictures and page screenshots under
+  `docs/wiki/src/assets/panel` and `page`, listed in
+  `docs/wiki/src/assets/media.json`) are generated; regenerate them rather
+  than editing them by hand:
+  - `make -C tests review REVIEW_DIR=<r> REVIEW_FONTS=<spleen BDFs>
+    QRCODEGEN=<LVGL 9.5.0 src/libs/qrcode/qrcodegen.c>` draws the
+    canvas screens (plays, Field view, start-up and setup, weather, F1,
+    Stocks & Crypto, Flight Tracker) with the firmware's drawing code.
+  - `make -C tests board BOARD_DIR=<b> ESPHOME=<esphome 2026.10.2>` builds
+    the scoreboard page for the host with real LVGL and draws the boards,
+    splashes, clock, leaderboards, ticker and second area from the
+    fixtures. Its first run fetches components from GitHub.
+  - In `tests/web`, `SHOTS_DIR=<s> npm run shots` screenshots the device
+    page against the mock (system Chrome when Playwright has none;
+    `MOCK_PORT` if 8792 is busy). `npm test` never runs these.
+  - `python3 scripts/docs_media.py --review-dir <r> --board-dir <b>
+    --shots-dir <s>` picks the files in its `MEDIA` table, makes them
+    small, removes ones the table no longer names and rewrites
+    `media.json`; `--post-dir <dir>` also writes MP4s and 2x stills for
+    social posts. Needs ffmpeg and Pillow. Look at every file it writes.
 - After editing `firmware/web/app.js`, `app.css` or `demo.js`, run
   `python3 scripts/build_web.py` and commit `bundle.js` and `bundle-demo.js`.
   CI fails if either is stale.

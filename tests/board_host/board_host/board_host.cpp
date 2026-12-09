@@ -94,7 +94,7 @@ bool make_shot(const std::string &name, int w, int h, Shot &s, int64_t &clock_at
     game_fields(leaderboard("racing_header_f1_live.json", true), {}, s.main, main_w);
   } else if (name == "ticker") {
     game_fields(event("event_nfl_live.json", Sport::FOOTBALL, 2), {}, s.main, main_w);
-    s.frames = 80;
+    s.frames = 240;
   } else if (name == "area_clock") {
     if (!live_area(::espn::SplitShow::CLOCK, ::espn::AreaView::CLOCK))
       return false;
