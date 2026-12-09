@@ -34,7 +34,7 @@ const test = base.test.extend({
   },
 });
 
-const reset = (request, state) => request.post("/_reset", { data: { state } });
+const reset = (request, state, more) => request.post("/_reset", { data: { state, ...more } });
 const sample = async (request) => (await (await request.get("/gameday/state")).json());
 
 const LIVE = {
@@ -49,9 +49,40 @@ const DISPLAYS = [
   { id: 4, key: "weather", name: "Weather", split: 9 },
 ];
 const HOME = { home: "38.9399,-119.9772", place: "South Lake Tahoe, California, United States" };
+
+// The firmware's own version, and the next patch
+const VERSION = fs.readFileSync(path.join(__dirname, "../../firmware/gameday-common.yaml"), "utf8")
+  .match(/^\s*version:\s*"([\d.]+)"/m)[1];
+const NEXT = VERSION.replace(/\d+$/, (n) => String(Number(n) + 1));
+// Late in the release's month, built three days before
+const [YEAR, MONTH] = VERSION.split(".").map(Number);
+const FW_NOW = new Date(Date.UTC(YEAR, MONTH - 1, 28, 16, 0));
+const BUILT = Math.floor(FW_NOW.getTime() / 1000) - 3 * 86400 - 5 * 3600;
+const NOTES = [
+  "The Flight Tracker card keeps a long airline name on one line on a single 64x64 panel.",
+  "Weather warnings in the ticker say when a warning ends in your own timezone.",
+  "Updating keeps your team, favorites and every other setting.",
+];
 const HEALTHY = { up: 7260, start: "update", boots: 1, heap_kb: 143.2, block_kb: 40.0, psram_kb: 4100.5, rssi: -58,
-                  espn: 200, espn_ago: 9, version: "1.5.4", built: 1792285260, channel: "stable",
+                  espn: 200, espn_ago: 9, version: VERSION, built: BUILT, channel: "stable",
                   temp: 46.5, heat: 0, brownouts: 0, power: "ok" };
+const firmware = (page, fw) => page.route("**/update/Firmware*", (route) => route.fulfill({ json: {
+  id: "update/Firmware", domain: "update", name: "Firmware", state: "NO UPDATE", value: VERSION,
+  current_version: VERSION, summary: "", release_url: "", ...fw } }));
+
+// The favorites every shot shares, as the docs describe them
+const FAVS = [["nfl", 6, "DAL", "Dallas Cowboys"], ["nfl", 34, "HOU", "Houston Texans"],
+              ["ncaa", 251, "TEX", "Texas Longhorns"], ["nba", 6, "DAL", "Dallas Mavericks"]]
+  .map(([l, id, abbr, name]) => ({ l, id, abbr, name }));
+// A new panel's choices: today's games only, Alternate
+const FAV_DEFAULTS = { favs: FAVS, today: true, collide: 1 };
+const WIFI = [{ ssid: "Home", connected: true }, { ssid: "iPhone", connected: false },
+              { ssid: "Sam's house", connected: false }];
+
+// Desktop cards that read best one column wide
+const narrow = async (page, testInfo) => {
+  if (testInfo.project.name === "desktop") await page.setViewportSize({ width: 545, height: 900 });
+};
 
 const open = async (page) => {
   await page.goto("/");
@@ -116,7 +147,8 @@ test.describe("whole page", () => {
     await reset(request);
     const g = (await sample(request)).game;
     await reset(request, { game: { ...g, ...LIVE }, status: "DAL 14 PHI 10 | 8:12 2nd | 3rd & 4 at PHI 18",
-                           health: HEALTHY });
+                           health: HEALTHY, ...FAV_DEFAULTS }, { wifi: WIFI });
+    await firmware(page);
     await open(page);
     await expect(page.locator("#gstate")).toHaveText("LIVE");
     await expect(page.locator("#upnextList .un")).toHaveCount(2);
@@ -129,6 +161,7 @@ test("live board", async ({ page, request }, testInfo) => {
   await reset(request);
   const g = (await sample(request)).game;
   await reset(request, { game: { ...g, ...LIVE }, status: "DAL 14 PHI 10 | 8:12 2nd | 3rd & 4 at PHI 18" });
+  await narrow(page, testInfo);
   await open(page);
   await expect(page.locator("#gstate")).toHaveText("LIVE");
   await expect(page.locator("#play")).toContainText("Prescott");
@@ -159,34 +192,44 @@ test("team picker", async ({ page, request }, testInfo) => {
 });
 
 test("modes", async ({ page, request }, testInfo) => {
-  await reset(request);
+  await reset(request, FAV_DEFAULTS);
+  await narrow(page, testInfo);
   await open(page);
   const modes = page.locator("#modes");
   await expect(page.locator("#modes button.on")).toHaveText("My team");
   await shot(page, testInfo, "modes-my-team", [modes, page.locator("#teambar"), page.locator("#upnext")]);
 
-  await reset(request, { mode: 5, live: ["nfl", "ncaa", "nba"], live_auto: false });
+  await reset(request, { ...FAV_DEFAULTS, mode: 5, live: ["nfl", "ncaa", "nba"], live_auto: false });
   await page.reload();
   await expect(page.locator("#modes button.on")).toHaveText("Live games");
   await expect(page.locator("#livebar")).toBeVisible();
   await shot(page, testInfo, "modes-live-games", [modes, page.locator("#livebar")]);
 
-  const t = (abbr, name, id) => ({ l: "nfl", id, abbr, name });
-  await reset(request, { mode: 4, shown: 2, locked: true, next: [
-    { slot: 1, t: t("DAL", "Dallas Cowboys", 6), id: "1", s: "PRE", kick: 1792531500, oi: 21, oa: "PHI",
+  // Sunday 12:55 PM: Houston live, Dallas later, Texas played Saturday
+  await page.clock.setFixedTime(new Date("2026-10-18T12:55:00-05:00"));
+  const at = (iso) => Date.parse(iso) / 1000;
+  const [dal, hou, tex, mavs] = FAVS;
+  await reset(request, { ...FAV_DEFAULTS, mode: 4, shown: 2, locked: true, next: [
+    { slot: 1, t: dal, id: "1", s: "PRE", kick: at("2026-10-18T15:25:00-05:00"), oi: 21, oa: "PHI",
       ts: 0, os: 0, tv: "FOX", detail: "" },
-    { slot: 2, t: t("HOU", "Houston Texans", 34), id: "5", s: "IN", kick: 1792520000, oi: 30, oa: "JAX",
+    { slot: 2, t: hou, id: "5", s: "IN", kick: at("2026-10-18T12:00:00-05:00"), oi: 30, oa: "JAX",
       ts: 14, os: 10, tv: "CBS", detail: "8:12 - 2nd" },
+    { slot: 3, t: tex, id: "7", s: "POST", kick: at("2026-10-17T14:30:00-05:00"), oi: 8, oa: "ARK",
+      ts: 31, os: 24, tv: "ABC", detail: "Final" },
+    { slot: 4, t: mavs, id: "9", s: "PRE", kick: at("2026-10-21T19:30:00-05:00"), oi: 24, oa: "SA",
+      ts: 0, os: 0, tv: "ESPN", detail: "" },
   ] });
   await page.reload();
   await expect(page.locator("#modes button.on")).toHaveText("Favorite teams");
   await expect(page.locator("#favName")).toHaveText("Locked on Houston Texans");
-  await expect(page.locator("#upnextList .un.fav")).toHaveCount(2);
+  await expect(page.locator("#collide")).toHaveValue("1");
+  await expect(page.locator("#upnextList .un.fav")).toHaveCount(4);
   await shot(page, testInfo, "modes-favorite-teams", [modes, page.locator("#favbar"), page.locator("#upnext")]);
 });
 
 test("quick settings", async ({ page, request }, testInfo) => {
   await reset(request);
+  await narrow(page, testInfo);
   await open(page);
   await expect(page.locator("#idleCtls")).toBeVisible();
   await shot(page, testInfo, "quick-settings", page.locator("#quick"));
@@ -200,10 +243,7 @@ test("quick settings", async ({ page, request }, testInfo) => {
 });
 
 test("favorites card", async ({ page, request }, testInfo) => {
-  await reset(request, { favs: [
-    { l: "nfl", id: 6, abbr: "DAL", name: "Dallas Cowboys" }, { l: "nba", id: 6, abbr: "DAL", name: "Dallas Mavericks" },
-    { l: "ncaa", id: 251, abbr: "TEX", name: "Texas Longhorns" }, { l: "mlb", id: 13, abbr: "TEX", name: "Texas Rangers" },
-  ] });
+  await reset(request, FAV_DEFAULTS);
   await open(page);
   await expect(page.locator("#favCtls .ctl.fav")).toHaveCount(4);
   await shot(page, testInfo, "favorites", page.locator("#favCard"));
@@ -278,29 +318,34 @@ test("stocks and crypto card", async ({ page, request }, testInfo) => {
 });
 
 test("device card with an update ready", async ({ page, request }, testInfo) => {
-  await reset(request, { health: HEALTHY });
-  const fw = { id: "update/Firmware", domain: "update", name: "Firmware", state: "UPDATE AVAILABLE",
-               value: "1.5.5", current_version: "1.5.4", summary: "", release_url: "" };
-  await page.route("**/update/Firmware*", (route) => route.fulfill({ json: fw }));
+  await page.clock.setFixedTime(FW_NOW);
+  await reset(request, { health: HEALTHY }, { wifi: WIFI });
+  await firmware(page, { state: "UPDATE AVAILABLE", value: NEXT, summary: NOTES.join(" | ") });
   await open(page);
-  await expect(page.locator("#updBar")).toContainText("Update available: v1.5.5");
-  await expect(page.locator("#fwText")).toHaveText("Update available: v1.5.5");
+  await expect(page.locator("#updBar")).toContainText("Update available: v" + NEXT);
+  await expect(page.locator("#fwText")).toHaveText("Update available: v" + NEXT);
+  await expect(page.locator("#fw ul.notes li")).toHaveCount(NOTES.length);
   await shot(page, testInfo, "update-bar", page.locator("#updBar"));
   await shot(page, testInfo, "firmware-update", [page.locator("#fw"), page.locator("#betaRow")]);
   await shot(page, testInfo, "device", page.locator("#deviceCard"));
 });
 
 test("wi-fi networks", async ({ page, request }, testInfo) => {
-  await reset(request, { health: HEALTHY });
+  await page.clock.setFixedTime(FW_NOW);
+  await reset(request, { health: HEALTHY }, { wifi: WIFI });
+  await firmware(page);
   await open(page);
-  await expect(page.locator("#nets .ctl")).toHaveCount(2);
+  await expect(page.locator("#nets .ctl")).toHaveCount(WIFI.length);
   await shot(page, testInfo, "wifi-networks", page.locator("#netsCard"));
 });
 
 test("diagnostics", async ({ page, request }, testInfo) => {
-  await reset(request, { health: HEALTHY });
+  await page.clock.setFixedTime(FW_NOW);
+  await reset(request, { health: HEALTHY }, { wifi: WIFI });
+  await firmware(page);
   await open(page);
   await expect(page.locator("#health")).toBeVisible();
+  await expect(page.locator("#hFw")).toContainText(VERSION);
   await expect(page.locator("#wifiSparkBox")).toBeVisible();
   const title = page.locator("#deviceCard .sub", { hasText: "Diagnostics" });
   await shot(page, testInfo, "diagnostics", [title, page.locator("#espnData").locator("..")]);

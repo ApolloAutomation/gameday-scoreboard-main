@@ -483,15 +483,19 @@ inline int render_wide_views(const std::string &dir, const ReviewFonts &fonts) {
   const int64_t t0 = 1794457500;
   // Three planes 20 to 45 miles out
   auto feed = [](int64_t at) {
-    static const double kAt[][3] = {{0.30, 0.10, 45}, {-0.20, -0.45, 300}, {0.55, -0.35, 200}};
+    // Offset, track, feet, knots: light-plane numbers
+    static const double kAt[][5] = {{0.30, 0.10, 45, 5500, 112}, {-0.20, -0.45, 300, 1500, 95},
+                                    {0.55, -0.35, 200, 7500, 118}};
+    // Private planes fly under their registration
+    static const char *const kReg[] = {"N123AB", "N44HX", "N7215C"};
     std::string out = "{\"full_count\":3,\"version\":4";
     for (int k = 0; k < 3; k++) {
       char one[200];
       snprintf(one, sizeof one,
-               ",\"f%d\":[\"a%05d\",%.4f,%.4f,%d,%d,380,\"1200\",\"\",\"%s\",\"N%dAB\",%lld,\"\",\"\",\"\",0,0,"
+               ",\"f%d\":[\"a%05d\",%.4f,%.4f,%d,%d,%d,\"1200\",\"\",\"%s\",\"%s\",%lld,\"\",\"\",\"\",0,0,"
                "\"%s\",0,\"\"]",
-               k, k, 40.71 + kAt[k][0], -74.01 + kAt[k][1], (int) kAt[k][2], 9000 + 4000 * k,
-               k == 1 ? "R44" : "C172", k, (long long) at, k == 0 ? "N123AB" : k == 1 ? "N44HX" : "");
+               k, k, 40.71 + kAt[k][0], -74.01 + kAt[k][1], (int) kAt[k][2], (int) kAt[k][3], (int) kAt[k][4],
+               k == 1 ? "R44" : "C172", kReg[k], (long long) at, kReg[k]);
       out += one;
     }
     return out + "}";
