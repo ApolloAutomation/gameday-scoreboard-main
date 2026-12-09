@@ -1,6 +1,6 @@
 # Architecture
 
-How Game Day Scoreboard is put together: the builds, the components, the
+How Apollo Automation Pulse is put together: the builds, the components, the
 path a score takes from ESPN (or for minor league baseball, the MLB Stats
 API, and for the AHL and the ECHL, HockeyTech's feed) to the panel and the
 device page, the update channels, and the sites,
@@ -76,7 +76,8 @@ caches. CI builds with the ESPHome version pinned as `ESPHOME_VERSION` in
   panel's open hotspot, shown only once the hotspot is up; on Wi-Fi it is the
   device page's `http://<ip>/` (`components/gameday/setup_qr.h`). `boot_view`
   sets it with `lv_qrcode_update`, only when the text changes. The overlay
-  wears the Apollo Pulse brand: navy, APOLLO PULSE, a green-on-blue bar and
+  wears the Apollo Automation Pulse brand (APOLLO PULSE on the panel):
+  navy, the words APOLLO PULSE, a green-on-blue bar and
   Apollo the dog, a 64x64 canvas (`boot_dog.cpp`) painted from Apollo
   Automation's logo, scaled to 64 rows by `scripts/build_apollo.py` from
   `firmware/art/apollo/apollo.png` into `apollo_logo.h`. `boot_brand.h`

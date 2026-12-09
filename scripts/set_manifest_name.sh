@@ -12,7 +12,7 @@
 #        scripts/set_manifest_name.sh --selftest
 set -euo pipefail
 
-name="Game Day Scoreboard"
+name="Apollo Automation Pulse"
 
 one() {
   local m=$1 dir v p n h
@@ -75,7 +75,7 @@ EOF
   bash "$0" "$t" > /dev/null
   bash "$0" "$t" > /dev/null
   got=$(jq -c '[.name, .builds[0].ota.path, .builds[0].parts[0].path]' "$t/a/manifest.json")
-  want="[\"Game Day Scoreboard\",\"gameday-esp32s3-2026.11.7-beta.191-$ha.ota.bin\",\"gameday-esp32s3.factory.bin\"]"
+  want="[\"Apollo Automation Pulse\",\"gameday-esp32s3-2026.11.7-beta.191-$ha.ota.bin\",\"gameday-esp32s3.factory.bin\"]"
   [ "$got" = "$want" ] || { echo "FAIL: beta manifest is $got"; exit 1; }
   [ "$(cat "$t/a/gameday-esp32s3-2026.11.7-beta.191-$ha.ota.bin")" = one ] || { echo "FAIL: beta OTA not renamed"; exit 1; }
   [ ! -e "$t/a/gameday-esp32s3.ota.bin" ] || { echo "FAIL: old OTA name left behind"; exit 1; }

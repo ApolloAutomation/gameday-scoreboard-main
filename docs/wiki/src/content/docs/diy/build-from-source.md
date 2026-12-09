@@ -1,6 +1,6 @@
 ---
 title: "Build it yourself"
-description: "Compile the Apollo Pulse firmware from its YAML with ESPHome, flash it over USB, and run the host tests."
+description: "Compile the Apollo Automation Pulse firmware from its YAML with ESPHome, flash it over USB, and run the host tests."
 sidebar:
   order: 5
 ---

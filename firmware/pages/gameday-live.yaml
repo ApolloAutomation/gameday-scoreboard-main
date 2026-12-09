@@ -1,4 +1,4 @@
-# Game Day Scoreboard page (LVGL). Adapted from hub75-studio's Team Tracker
+# Apollo Automation Pulse scoreboard page (LVGL). Adapted from hub75-studio's Team Tracker
 # Live page (MIT, Stuart Parmenter). One file for every panel arrangement: on
 # a 64-wide display it stacks logos over scores; at 128 wide and up it spreads
 # logos to the edges with big scores, records, and timeout pips in the middle.

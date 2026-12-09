@@ -1,6 +1,6 @@
 ---
 title: "Troubleshooting"
-description: "Fixes for the common Apollo Pulse problems, each starting from what you see on the panel, the app or the device page."
+description: "Fixes for the common Apollo Automation Pulse problems, each starting from what you see on the panel, the app or the device page."
 sidebar:
   order: 2
 ---

@@ -436,7 +436,12 @@ test.describe("a phone", () => {
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", "width=device-width, initial-scale=1");
     expect(await page.evaluate(() => [innerWidth, matchMedia("(max-width: 560px)").matches])).toEqual([375, true]);
     await expect(page).toHaveTitle("Apollo Pulse 2f6a70");
-    await expect(page.locator(".brand h1")).toContainText("Apollo Pulse");
+    // The heading's own text, on one line at phone width
+    expect(await page.locator(".brand h1").evaluate((h) => {
+      const r = document.createRange();
+      r.selectNodeContents(h.firstChild);
+      return [h.firstChild.textContent, r.getClientRects().length];
+    })).toEqual(["Apollo Automation Pulse", 1]);
     await expect(page.locator(".brand .mark")).toHaveText("AP");
     await expect(page.locator(".brand .mark")).toHaveCSS("background-color", "rgb(67, 121, 170)");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");

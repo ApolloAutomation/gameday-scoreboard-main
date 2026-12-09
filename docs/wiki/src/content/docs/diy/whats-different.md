@@ -1,6 +1,6 @@
 ---
 title: "What's different from a ready-made panel"
-description: "What you take on yourself when you run the Apollo Pulse firmware on your own board, and where to get help."
+description: "What you take on yourself when you run the Apollo Automation Pulse firmware on your own board, and where to get help."
 sidebar:
   order: 6
 ---
