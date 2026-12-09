@@ -36,6 +36,13 @@ While the **Idle display** setting **Off or dim** has the panel dark or dimmed, 
 
 Buttons 1 to 4 are the first four teams in your favorites list, in order. The device page marks them in the Favorites card. Each button also turns on a panel that is off.
 
+<figure class="page-shot">
+
+![The Favorites list](../../../assets/page/page-favorites.png)
+
+<figcaption>The Favorites card, with a remote button for each of the first four. The team logos are left out here.</figcaption>
+</figure>
+
 - In **Favorite teams**, a button jumps to that favorite. If its game is on, the panel stays on it; otherwise its card shows for a moment and the playlist carries on.
 - In **My team** or **Live games**, a button switches the panel to My team, following that favorite.
 - A button for an empty slot does nothing.

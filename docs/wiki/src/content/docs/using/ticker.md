@@ -16,6 +16,13 @@ The ticker is the line that scrolls along the bottom of the panel. It carries wh
 | At a break | Halftime in football, the hits and errors between half innings in baseball, the series or records in basketball and hockey, and the goals, cards and stats at half time in soccer. |
 | After the final | "Final" with the records, or the sport's result line, like hits and errors in baseball or the goals in soccer. |
 
+<figure class="panel-shot" data-panel="128x64">
+
+![The ticker scrolling under a live board](../../../assets/panel/ticker-128x64.gif)
+
+<figcaption>The ticker under a live game, 128x64. Badges stand in for the team logos.</figcaption>
+</figure>
+
 A golf tour's ticker has the tournament's days and course before it, the round and the top 10 during it, and the winner and the next event after it. A racing series' ticker has the next session and when it starts, then the track, before a race weekend; the session and the top 10 with their gaps during it, and what's next between sessions; and the winner and the next race after it.
 
 During the game, a stat line for each of your favorite players that ESPN lists among the game's leaders, like **ALLEN 21/34, 241 YDS, 2 TD** or **EDWARDS 19 PTS, 7 AST**, comes after the game's own parts. A player has a line only while they lead a category, and football, basketball and baseball are the sports that have leaders. See [Favorite players](/using/favorite-players/#the-stat-line).
@@ -62,6 +69,13 @@ The Ticker card on the device page has a switch for each part. All of them start
 
 These three, Down and distance, Count and at-bat and Match stats, are the game situation for their sport. Hockey, basketball, golf and racing have no situation line, so they have no switch of their own, and golf and racing have no last play either. The card only shows the switches for sports your panel follows, from your team, your favorites and the leagues you picked for Live games, so turning off football's line leaves baseball's count alone.
 
+<figure class="page-shot">
+
+![The Ticker card](../../../assets/page/page-ticker.png)
+
+<figcaption>The Ticker card on the device page</figcaption>
+</figure>
+
 With every switch off during play, or in hockey and basketball with **Last play** off, the ticker shows the game's name, a playoff series, the venue and the TV channel, like **Hilton Coliseum | NBA TV**, so it never repeats the clock row. Only when ESPN sends none of those does it show ESPN's short status for the game, the same as the clock row, holding still when it fits.
 
 During play the ticker never repeats what the board already shows, and it usually has more to scroll.
@@ -103,17 +117,63 @@ For the messages that take over the whole board, see [Panel messages](/help/pane
 
 With **Weather warnings in the ticker** on in the device page's Weather card, the National Weather Service's warnings and watches for your home lead the main board's ticker, in red for a warning and orange for a watch, like **Winter Storm Warning until 10a Sat**, whatever the board shows. It's off to start, and needs a home in the US. See [Weather](/using/weather/#warnings-in-the-ticker).
 
+<figure class="panel-shot" data-panel="128x64">
+
+![A weather warning page](../../../assets/panel/weather-warning-128x64.png)
+
+<figcaption>The Weather display's warning page with the warning in red in the ticker, 128x64. The forecast is a sample.</figcaption>
+</figure>
+
 ## The second area's ticker
 
 On two rows of two, the board's ticker runs along the bottom of the top half, and the bottom half, the [second area](/using/panel-sizes/#the-second-area), has a ticker of its own, in bigger letters under its clock. The **Too warm, dimming** or **Check power supply** line goes along the bottom edge.
+
+<figure class="panel-shot" data-panel="128x128">
+
+![Clock and date under the game on a 2x2 panel](../../../assets/panel/second-area-clock-128x128.png)
+
+<figcaption>The second area's ticker under its clock, two rows of two, 128x128. Badges stand in for the team logos.</figcaption>
+</figure>
 
 The second area's ticker, on two rows of two or three or four panels in a row, never repeats the board's: under its clock, your next games, leaving out the game on the board; under today's scores, its own card's line; under a second team's game, that game's line with its bets and your favorite players' stat lines; under the rotation, the other live games' scores. It says **not updating** when its own reads keep failing, and asks for a team on the device page while **A second team's game** has none.
 
 On three or four panels in a row, the two tickers share the bottom line, so they are kept apart. The board's ticker stops a few dots short of the second area, and a dim divider two dots wide stands in the gap between them. Only the board's ticker scrolls. The second area's ticker holds still and shows one thing at a time in small letters, at either text size, changing every few seconds. A long one is split over a few turns, keeping a team and its score, or a number and its unit, together; each later turn starts with three small dots instead of the mark, so you can tell it carries on, and a very long one is cut short. Its words are in a softer, tinted color than the board's white, and each one starts with a small mark for what the area shows: a plane for the Flight Tracker, a cloud for Weather, a rising chart for Stocks & Crypto, a checkered flag for F1, the team's abbreviation for a second team's game, Game Day or **Game details**, and a ball for today's scores and the live games. Bets and player props there keep their green, red and gold. Under the area's clock, and on two rows of two, the second area's ticker scrolls, with no mark, and the board's ticker runs its full width.
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="256x64">
+
+![Today's scores beside the game on four panels](../../../assets/panel/second-area-scores-256x64.png)
+
+<figcaption>A ball for today's scores</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![A second team's game beside the first](../../../assets/panel/second-area-team-256x64.png)
+
+<figcaption>The team's abbreviation for a second team's game</figcaption>
+</figure>
+<figcaption>The two tickers on four panels, 256x64. Badges stand in for the team logos.</figcaption>
+</figure>
+
 ## Text size
 
 **Text size** in the Panel card on the device page sets the ticker's letters: **Normal**, where a panel starts, or **Large**, half again as tall. With **Large** the ticker sits four rows higher, with room for the tails of letters like y, p and q, and the row above it moves up a little to make room: down and distance, the count, the bases and the outs, a goal or a series on a 128x64 board or wider, and the scores on a single 64x64 panel. On two rows of two, a game's ticker in the [second area](/using/panel-sizes/#the-second-area) grows the same way; on three or four panels in a row it keeps the small letters. A golf or racing leaderboard keeps the small letters, since its sixth row leaves no room, and the second area's ticker under its clock is in big letters at either size. **Too warm, dimming** and **Check power supply** cover the bigger ticker the same way. A change shows at once, with no restart. **Clock size**, next to it, sets the clock; see [Clock size and text size](/using/brightness-and-clock/#clock-size-and-text-size).
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![Field view on a 128x64 panel](../../../assets/panel/field-view-128x64.png)
+
+<figcaption>Normal</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Field view with Large text](../../../assets/panel/field-view-large-text-128x64.png)
+
+<figcaption>Large</figcaption>
+</figure>
+<figcaption>Text size in the Field view, 128x64, in the Try it sample</figcaption>
+</figure>
 
 ## Ticker speed
 

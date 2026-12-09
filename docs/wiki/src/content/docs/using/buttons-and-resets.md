@@ -19,6 +19,13 @@ Nothing resets while you hold the button. The screen says what letting go will d
 | 20 to 30 seconds | **Release to / erase all / Hold 10s to / cancel**, counting down | the panel says **Erasing all / restarting** and does a factory reset. See [Factory reset](#factory-reset). |
 | Past 30 seconds | **Release to / cancel** | nothing is reset. |
 
+<figure class="panel-shot" data-panel="128x64">
+
+![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
+
+<figcaption>The address after a short hold, 128x64</figcaption>
+</figure>
+
 Holding the button on a panel that is off turns it on, so you can see the countdown.
 
 The address hold is the quickest way to find the panel again. See [Wi-Fi](/using/wifi/).
@@ -29,7 +36,21 @@ Reset Wi-Fi is for a new router, a new Wi-Fi password, or moving the panel to an
 
 The panel keeps the Wi-Fi networks it has saved and restarts into setup for 15 minutes. It starts its own hotspot and shows **SETUP / Scan to / join Wi-Fi** with the hotspot's QR code. Scan it with your phone's camera to join the hotspot and pick the new network; see [Set up your panel](/get-started/setup/). The new network goes to the top of the saved list.
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+
+<figcaption>The setup screen with the hotspot's QR code, 128x64</figcaption>
+</figure>
+
 The setup screen also takes a turn saying **Unplug it to / rejoin / saved Wi-Fi**. Unplug the panel and plug it back in, and it goes back to the networks it already knows. It does that by itself after the 15 minutes too, or up to 10 minutes later if you're still on its hotspot or setting it up from the Game Day app.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Unplug it to rejoin saved Wi-Fi](../../../assets/panel/unplug-rejoin-128x64.png)
+
+<figcaption>The setup screen's turn to say Unplug it to rejoin saved Wi-Fi, 128x64</figcaption>
+</figure>
 
 Your team, favorites and every other setting stay as they were. To clear the saved networks, use [Factory reset](#factory-reset). To drop one network, use **Forget** on the device page; see [Wi-Fi](/using/wifi/#saved-networks).
 
