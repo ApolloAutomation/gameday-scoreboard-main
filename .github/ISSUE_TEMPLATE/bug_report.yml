@@ -36,7 +36,7 @@ body:
     attributes:
       label: Controller
       options:
-        - Game Day Scoreboard (bought it)
+        - Apollo Automation Pulse, formerly Game Day Scoreboard (bought it)
         - scoreboard75 controller board, built it myself
         - Apollo M-1 LED Matrix (Rev6)
         - MoonHub75 or another ESP32-S3 HUB75 board, built it myself

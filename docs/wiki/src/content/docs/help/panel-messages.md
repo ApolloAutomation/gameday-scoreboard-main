@@ -9,7 +9,7 @@ The panel says what's going on in words on the screen, or in the ticker along th
 
 ## While it starts and sets up
 
-These show on the start-up screen, under **APOLLO PULSE** in light blue on black, with Apollo, the Apollo Automation dog, beside the words, and a green bar under the name while the panel is busy. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse. Your phone's camera reads every QR code here, so none of them needs an app: off Wi-Fi the code joins the panel's own hotspot, and on Wi-Fi it opens the panel's device page.
+These show on the start-up screen, under **APOLLO PULSE** in light blue on black, with Apollo, the Apollo Automation dog, beside the words, and a green bar under the name while the panel is busy. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Your phone's camera reads every QR code here, so none of them needs an app: off Wi-Fi the code joins the panel's own hotspot, and on Wi-Fi it opens the panel's device page.
 
 On a single 64x64 panel the words and the QR code take turns, and the screens that come before any QR code take turns with Apollo, about 4 seconds each: **Starting**, **Connecting**, **Looking up scores**, **JOINING**, **SETUP / Starting / hotspot**, **Wi-Fi / lost / reconnecting** and **Can't join / retrying**. Once a QR code is part of the screen, its word turns never show Apollo: **SETUP / Scan to / join Wi-Fi**, **Join Wi-Fi / Apollo Pulse / 2f6a70**, **Unplug it to / rejoin / saved Wi-Fi**, **Wi-Fi / lost / scan to fix** and **Can't join / scan to fix**. With three lines of words or fewer, the name is in two lines above them.
 

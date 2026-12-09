@@ -9,7 +9,7 @@ You need a phone or computer with a web browser, and your Wi-Fi password. It tak
 
 ## Plug it in
 
-Connect the power supply that came with the panel. The panel lights up with its start-up screen: black, with **APOLLO PULSE** in light blue and Apollo, the Apollo Automation dog, beside the words. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse. While the panel is busy, a green bar runs under the name, and under that the panel says what it's doing, starting with **Starting**. On a single 64x64 panel, Apollo and the words take turns, about 4 seconds each, with the bar as the ledge under his paws.
+Connect the power supply that came with the panel. The panel lights up with its start-up screen: black, with **APOLLO PULSE** in light blue and Apollo, the Apollo Automation dog, beside the words. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. While the panel is busy, a green bar runs under the name, and under that the panel says what it's doing, starting with **Starting**. On a single 64x64 panel, Apollo and the words take turns, about 4 seconds each, with the bar as the ledge under his paws.
 
 Apollo shows only while no QR code is up. On the setup screen the QR code takes his place and keeps its words as below: on the 128x64 panel the code has the left half, and the name sits beside it in two lines, **APOLLO / PULSE**, above the words. On a single 64x64 panel the code and the words take turns with no Apollo, and the name is in two lines above the words there too.
 

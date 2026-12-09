@@ -5,7 +5,11 @@ sidebar:
   order: 4
 ---
 
-An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Apollo Automation Pulse (Rev6 only)**, then **Connect & Install**. See [Install the firmware](/get-started/install-firmware/).
+An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Game Day Scoreboard (Rev6 only)**, then **Connect & Install**. See [Install the firmware](/get-started/install-firmware/).
+
+:::note[Coming in the next release]
+The M-1 installer lists the firmware as **Apollo Automation Pulse (Rev6 only)**.
+:::
 
 For another board on the MoonHub75 pinout, the [Apollo M-1 and MoonHub75 installer](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/) flashes the prebuilt firmware for the MoonHub75 pinout, which the Apollo M-1 (Rev6) shares, from your browser. You don't need ESPHome or any other software.
 
@@ -31,7 +35,7 @@ The two pictures install two builds of the same firmware. The 64x64 choice insta
 
 ## If you skip the Wi-Fi dialog
 
-If you close the dialog, the panel starts a hotspot named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, and shows a QR code that joins it. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse. Scan the code with your phone's camera, or join the hotspot from any phone or laptop, and a setup page opens. The panel only joins 2.4 GHz networks.
+If you close the dialog, the panel starts a hotspot named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, and shows a QR code that joins it. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Scan the code with your phone's camera, or join the hotspot from any phone or laptop, and a setup page opens. The panel only joins 2.4 GHz networks.
 
 ## Set it up
 

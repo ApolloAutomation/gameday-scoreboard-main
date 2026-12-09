@@ -11,7 +11,7 @@ It follows golf and racing too. Pick the PGA Tour or the LPGA Tour and the panel
 
 It isn't only for games. Under **Showing** on the device page, the panel can show [Weather](/using/weather/) at your home, the [Flight Tracker](/using/flights/) with the planes flying nearby, [Stocks & Crypto](/using/markets/) with up to eight prices, or the [F1](/using/f1/) display, in place of the Game Day board. On three or four panels in a row or two rows of two, one of them can sit in a [second area](/using/panel-sizes/#the-second-area) beside it. See [Showing](/using/brightness-and-clock/#showing-the-scoreboard-the-clock-or-another-display).
 
-Apollo Automation Pulse used to be called Game Day Scoreboard. The panel's address is still `gameday-xxxxxx.local`, with its six characters, and Home Assistant lists it as **Game Day Scoreboard** and those six characters.
+Apollo Automation Pulse used to be called Game Day Scoreboard. The panel's address is still `gameday-xxxxxx.local`, with your panel's six characters, and Home Assistant lists it as **Game Day Scoreboard** and those six characters.
 
 :::note[Coming in the next release]
 When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working. A panel on older firmware still shows the old name.
@@ -27,11 +27,11 @@ Built your own on a MoonHub75 board or another ESP32-S3 board, or putting the fi
 
 ## From the box to your team
 
-1. **Plug it in.** Connect the power supply. After a few seconds the panel shows **SETUP** and a QR code that joins its own **Apollo Pulse** hotspot. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse. See [Set up your panel](/get-started/setup/).
+1. **Plug it in.** Connect the power supply. After a few seconds the panel shows **SETUP** and a QR code that joins its own **Apollo Pulse** hotspot. See [Set up your panel](/get-started/setup/).
 2. **Put it on your Wi-Fi.** Point your phone's camera at the QR code to join the hotspot, or join it from any phone or laptop, and pick your network on the page that opens. Right after an install, the installer's Wi-Fi dialog does it too. Both are on [Set up your panel](/get-started/setup/).
 3. **Pick your team.** Once the panel is on your Wi-Fi, its QR code opens its own web page, the device page. Choose your team there, or from [Home Assistant](/using/home-assistant/). See [Pick your team](/get-started/pick-your-team/).
 
-The hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`. The panel's start-up and setup screens say **APOLLO PULSE**, and the device page's heading and browser tab say **Apollo Pulse**.
+The panel, its hotspot and the device page shorten the name to Apollo Pulse: the hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, the start-up and setup screens say **APOLLO PULSE**, and the device page's heading and browser tab say **Apollo Pulse**.
 
 :::note[Coming in the next release]
 The device page's heading says **Apollo Automation Pulse**.
