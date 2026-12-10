@@ -32,7 +32,7 @@ tableOfContents:
   maxHeadingLevel: 2
 ---
 
-Release notes for every firmware version. Your panel shows its version on its device page.
+Release notes for every Apollo Automation release. Your panel shows its version on its device page.
 
 ${releases}
 `;

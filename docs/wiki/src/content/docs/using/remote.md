@@ -9,7 +9,7 @@ The panel works with a WiZ WizMote, the small battery remote sold for WiZ smart 
 
 ## Pairing
 
-1. Open the device page, or the Remote section in the Game Day app, and find the **Remote** card. On the device page it starts folded: tap **Remote** to open it.
+1. Open the device page and find the **Remote** card. It starts folded: tap **Remote** to open it.
 2. Turn on **Discovery**. The status line says **Discovery on: press any button on the remote**.
 3. Press any button on the WizMote.
 
@@ -28,7 +28,7 @@ The panel pairs with one remote at a time. Pairing another one replaces the firs
 | **NIGHT** | Dims the panel right down to a night level, about 8% of full. On a panel that is off, it turns the panel on at that level. |
 | **1** to **4** | Your first four favorite teams. See below. |
 
-The brightness buttons move the same **Brightness** setting as the device page and the app.
+The brightness buttons move the same **Brightness** setting as the device page and Home Assistant.
 
 While the **Idle display** setting **Off or dim** has the panel dark or dimmed, the brighter and dimmer buttons do nothing, and **ON** doesn't light it. **NIGHT** still sets the Brightness to the night level. See [Brightness, panel on and off, and the clock](/using/brightness-and-clock/#turning-the-panel-off-and-on).
 
@@ -47,4 +47,4 @@ Buttons 1 to 4 are the first four teams in your favorites list, in order. The de
 - In **My team** or **Live games**, a button switches the panel to My team, following that favorite.
 - A button for an empty slot does nothing.
 
-To change what a button does, reorder your favorites on the device page or in the app. See [Favorite teams](/using/favorites/).
+To change what a button does, reorder your favorites on the device page. See [Favorite teams](/using/favorites/).

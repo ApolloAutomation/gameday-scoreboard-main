@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting it. Issues here are public, so leave out Wi-Fi passwords and anything else private.
-        Bought a scoreboard and need help with it? The [support page](https://apolloautomation.github.io/gameday-scoreboard-main/support/) has the common fixes. If none of them helps, carry on with this form.
+        Need help with your panel? The [support page](https://apolloautomation.github.io/gameday-scoreboard-main/support/) has the common fixes. If none of them helps, carry on with this form.
   - type: textarea
     id: what-happened
     attributes:
@@ -36,9 +36,8 @@ body:
     attributes:
       label: Controller
       options:
-        - Apollo Automation Pulse, formerly Game Day Scoreboard (bought it)
-        - scoreboard75 controller board, built it myself
         - Apollo M-1 LED Matrix (Rev6)
+        - scoreboard75 controller board
         - MoonHub75 or another ESP32-S3 HUB75 board, built it myself
         - Not sure
     validations:

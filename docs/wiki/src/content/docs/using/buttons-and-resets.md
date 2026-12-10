@@ -5,7 +5,7 @@ sidebar:
   order: 14
 ---
 
-The controller has one button, the boot button. A quick press turns the panel on or off. Holding it shows the panel's address, resets its Wi-Fi or erases everything, so you can get back in without the app or the device page.
+The controller has one button, the boot button. A quick press turns the panel on or off. Holding it shows the panel's address, resets its Wi-Fi or erases everything, so you can get back in without the device page.
 
 ## Presses and holds
 
@@ -43,7 +43,7 @@ The panel keeps the Wi-Fi networks it has saved and restarts into setup for 15 m
 <figcaption>The setup screen with the hotspot's QR code, 128x64</figcaption>
 </figure>
 
-The setup screen also takes a turn saying **Unplug it to / rejoin / saved Wi-Fi**. Unplug the panel and plug it back in, and it goes back to the networks it already knows. It does that by itself after the 15 minutes too, or up to 10 minutes later if you're still on its hotspot or setting it up from the Game Day app.
+The setup screen also takes a turn saying **Unplug it to / rejoin / saved Wi-Fi**. Unplug the panel and plug it back in, and it goes back to the networks it already knows. It does that by itself after the 15 minutes too, or up to 10 minutes later if you're still on its hotspot.
 
 <figure class="panel-shot" data-panel="128x64">
 

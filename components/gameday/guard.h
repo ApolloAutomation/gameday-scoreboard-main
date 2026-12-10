@@ -10,7 +10,7 @@
 // Power: a brownout restart (the supply dipped below what the chip needs) is
 // counted in flash. Two in a row, with no settled run in between, means the
 // brick can't carry the panel, so the brightness stays capped at kPowerCap
-// until the owner clears it from the device page or the app.
+// until the owner clears it from the device page.
 #pragma once
 
 #include <cmath>

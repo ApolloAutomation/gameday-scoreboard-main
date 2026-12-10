@@ -1,7 +1,7 @@
 #pragma once
 
 // Keeps more than one Wi-Fi network for the panel. ESPHome itself remembers
-// one: the hotspot page and the app's Bluetooth setup each write one slot
+// one: the hotspot page and Bluetooth setup each write one slot
 // (SavedWifiSettings), and at boot WiFiComponent::start() hands that slot to
 // set_sta(), which replaces the whole list. So a panel set up on a phone
 // hotspot at a bar forgot its home network.
@@ -28,8 +28,8 @@
 // that one boot is in setup and any later one, after an unplug or after the
 // 15 minutes in gameday-common.yaml run out, is back on the saved networks.
 //
-// Within a boot the list is only saved, never re-applied: a setup from the
-// app narrows the live list to the new network the way ESPHome always did,
+// Within a boot the list is only saved, never re-applied: a Bluetooth setup
+// narrows the live list to the new network the way ESPHome always did,
 // and the one-minute offline restart in gameday-common.yaml brings the full
 // list back. Forgetting a network takes it out of flash at once. Rewriting
 // the slot with save_wifi_sta() also makes the new front network the only

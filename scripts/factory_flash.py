@@ -17,10 +17,10 @@ label for a unit that passed. --print-cmd sends each label to a printer.
 
 Run it with the ESPHome venv's python, which has esptool and pyserial:
 
-    python scripts/factory_flash.py --release v1.5.5
+    python scripts/factory_flash.py --release v2026.11.15
     python scripts/factory_flash.py --image path/to/firmware.factory.bin
-    python scripts/factory_flash.py --release v1.5.5 --dry-run
-    python scripts/factory_flash.py --release v1.5.5 --print-cmd "lp {label}"
+    python scripts/factory_flash.py --release v2026.11.15 --dry-run
+    python scripts/factory_flash.py --release v2026.11.15 --print-cmd "lp {label}"
     python scripts/factory_flash.py --selftest
 
 --release downloads the factory image from the GitHub release once and keeps
@@ -52,7 +52,7 @@ ESPRESSIF_VID = 0x303A
 LOG_FIELDS = ["time", "name", "mac", "variant", "version", "image", "sha256", "result", "boot_log"]
 LABEL_W_MM = 50
 LABEL_H_MM = 25
-# ESPHome logs this at boot: "Project ApolloAutomation.gameday-scoreboard version 1.5.5"
+# ESPHome logs this at boot: "Project ApolloAutomation.gameday-scoreboard version 2026.11.15"
 BOOT_VERSION_RE = re.compile(r"gameday-scoreboard version (\d+\.\d+\.\d+)")
 # And this as the flag starts QC mode (firmware/pages/qc.yaml)
 BOOT_QC_RE = re.compile(r"QC mode on \(factory flag\)")
@@ -402,9 +402,9 @@ def selftest():
     assert parse_mac("MAC: 34:85:18:2F:6A:70") == "34:85:18:2f:6a:70"
     assert panel_name("34:85:18:2f:6a:70") == "gameday-2f6a70"
 
-    assert release_asset("v1.5.5", "scoreboard75") == "gameday-scoreboard-v1.5.5-scoreboard75.factory.bin"
-    assert release_asset("v1.5.5", "moonhub75") == "gameday-scoreboard-v1.5.5.factory.bin"
-    assert version_from("gameday-scoreboard-v1.5.5-scoreboard75.factory.bin") == "1.5.5"
+    assert release_asset("v2026.11.15", "scoreboard75") == "gameday-scoreboard-v2026.11.15-scoreboard75.factory.bin"
+    assert release_asset("v2026.11.15", "moonhub75") == "gameday-scoreboard-v2026.11.15.factory.bin"
+    assert version_from("gameday-scoreboard-v2026.11.15-scoreboard75.factory.bin") == "2026.11.15"
     assert version_from("firmware.factory.bin") == ""
 
     good = bytearray(b"\xff" * 0x20000)
@@ -418,8 +418,8 @@ def selftest():
     assert "too small" in check_image(b"\xe9")
 
     built = bytes(good) + (b"https://apolloautomation.github.io/gameday-scoreboard-main/firmware/scoreboard75/manifest.json\x00"
-                           b"Project ApolloAutomation.gameday-scoreboard version 1.5.5\x00")
-    assert image_info(built) == ("scoreboard75", "1.5.5")
+                           b"Project ApolloAutomation.gameday-scoreboard version 2026.11.15\x00")
+    assert image_info(built) == ("scoreboard75", "2026.11.15")
     assert image_info(bytes(good)) == ("", "")
 
     table = bytearray(good)
@@ -470,17 +470,17 @@ def selftest():
     fake.SerialException = OSError
     real_serial = sys.modules.get("serial")
     sys.modules["serial"] = fake
-    boot = ["[I][app:100]: Project ApolloAutomation.gameday-scoreboard version 1.5.5\n",
+    boot = ["[I][app:100]: Project ApolloAutomation.gameday-scoreboard version 2026.11.15\n",
             "[I][qc:066]: QC mode on (factory flag)\n"]
     try:
         FakeSerial.script = boot + ["[I][qc:189]: Button OK\n[I][qc:193]: Factory flag cleared\n"]
-        assert watch_boot("COM7", 5, True, press_wait=5) == ("1.5.5", True, True)
+        assert watch_boot("COM7", 5, True, press_wait=5) == ("2026.11.15", True, True)
         FakeSerial.script = list(boot)
-        assert watch_boot("COM7", 5, True) == ("1.5.5", True, False)
+        assert watch_boot("COM7", 5, True) == ("2026.11.15", True, False)
         FakeSerial.script = list(boot)
-        assert watch_boot("COM7", 5, True, press_wait=1) == ("1.5.5", True, False)
+        assert watch_boot("COM7", 5, True, press_wait=1) == ("2026.11.15", True, False)
         FakeSerial.script = boot[:1] + ["[I][qc:193]: Factory flag cleared\n"]
-        assert watch_boot("COM7", 1, True, press_wait=5) == ("1.5.5", False, False)
+        assert watch_boot("COM7", 1, True, press_wait=5) == ("2026.11.15", False, False)
     finally:
         if real_serial is None:
             del sys.modules["serial"]
@@ -504,14 +504,14 @@ def selftest():
         builtins.input = real_input
     assert len(attempts) == 2
 
-    svg = label_svg("gameday-2f6a70", "34:85:18:2f:6a:70", "1.5.5")
-    assert ">gameday-2f6a70<" in svg and "v1.5.5" in svg and 'width="50mm"' in svg
+    svg = label_svg("gameday-2f6a70", "34:85:18:2f:6a:70", "2026.11.15")
+    assert ">gameday-2f6a70<" in svg and "v2026.11.15" in svg and 'width="50mm"' in svg
     assert ">Apollo Automation Pulse<" in svg
     assert "v" not in label_svg("gameday-2f6a70", "34:85:18:2f:6a:70", "").split("MAC")[1].split("<")[0]
 
-    assert BOOT_VERSION_RE.search("[I][app:100]: Project ApolloAutomation.gameday-scoreboard version 1.5.5").group(1) == "1.5.5"
-    # Images built under the earlier project name still match.
-    assert BOOT_VERSION_RE.search("[I][app:100]: Project bharvey88.gameday-scoreboard version 2026.10.0").group(1) == "2026.10.0"
+    assert BOOT_VERSION_RE.search("[I][app:100]: Project ApolloAutomation.gameday-scoreboard version 2026.11.15").group(1) == "2026.11.15"
+    # Any project prefix still matches.
+    assert BOOT_VERSION_RE.search("[I][app:100]: Project example.gameday-scoreboard version 2026.10.0").group(1) == "2026.10.0"
 
     with tempfile.TemporaryDirectory() as d:
         log = Path(d) / "log.csv"
@@ -531,7 +531,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     src = ap.add_mutually_exclusive_group()
-    src.add_argument("--release", help="release tag to download the factory image from, e.g. v1.5.5")
+    src.add_argument("--release", help="release tag to download the factory image from, e.g. v2026.11.15")
     src.add_argument("--image", type=Path, help="local .factory.bin to flash")
     ap.add_argument("--variant", default="scoreboard75", choices=["scoreboard75", "moonhub75"])
     ap.add_argument("--port", help="serial port, for one board only (default: find the Espressif USB device "

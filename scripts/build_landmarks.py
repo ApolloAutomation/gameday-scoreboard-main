@@ -90,7 +90,7 @@ REACH_KM = 250
 # ---- Sources ---------------------------------------------------------------
 
 def fetch(url, path):
-    req = urllib.request.Request(url, headers={"User-Agent": "GameDayScoreboard/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "ApolloPulse/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r, open(str(path) + ".part", "wb") as fh:
         while True:
             chunk = r.read(1 << 20)

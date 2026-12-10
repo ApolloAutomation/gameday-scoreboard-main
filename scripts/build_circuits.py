@@ -45,7 +45,7 @@ STOP = {
 
 def get(url, raw=False):
     # ESPN answers curl-like agents; the others take any agent.
-    agent = "curl/8.0 gameday-scoreboard" if "espn.com" in url else "GameDayScoreboard/1.0"
+    agent = "curl/8.0 gameday-scoreboard" if "espn.com" in url else "ApolloPulse/1.0"
     req = urllib.request.Request(url, headers={"User-Agent": agent})
     with urllib.request.urlopen(req, timeout=30) as r:
         body = r.read()

@@ -93,8 +93,6 @@ Game Status changes when a game starts, when someone scores and when it ends, no
 - Switch **Team** or **Mode** for the evening's game.
 - Install updates on your own schedule with the **Firmware** entity.
 
-If you want room lighting to celebrate with the score, the separate [gameday-matrix](https://github.com/bharvey88/gameday-matrix) project does the same game tracking through a Home Assistant blueprint, using the same splash rules.
-
 ## On your network
 
-The panel treats your home network as trusted: Home Assistant, the app and the device page all connect without a password. Anyone on your Wi-Fi can change its settings. Don't expose it to the internet.
+The panel treats your home network as trusted: Home Assistant and the device page both connect without a password. Anyone on your Wi-Fi can change its settings. Don't expose it to the internet.

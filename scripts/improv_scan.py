@@ -10,7 +10,7 @@ ESPHome venv's python, which has bleak:
     ~/development/tools/esphome-venv/bin/python scripts/improv_scan.py --selftest
 
 The panel only advertises Improv while it has no Wi-Fi (setup mode, or 90s
-into a Wi-Fi outage). Close the Game Day app first: a panel takes one
+into a Wi-Fi outage). Close any other Bluetooth setup first: a panel takes one
 Bluetooth connection at a time.
 """
 
@@ -85,7 +85,7 @@ def verdict(networks):
 
 
 def selftest():
-    # The request the app sends, and the two shapes of answer the panel sends.
+    # The request a setup client sends, and the two shapes of answer the panel sends.
     assert build_command(GET_WIFI_NETWORKS) == bytes([0x04, 0x00, 0x04])
     net = bytes([0x04, 0x0D, 0x04]) + b"Home" + bytes([0x03]) + b"-52" + bytes([0x03]) + b"YES"
     net += bytes([checksum(net)])

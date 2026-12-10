@@ -117,16 +117,6 @@ If you run Home Assistant, it finds the panel as a new ESPHome device, and picki
 A panel on the next release shows up in Home Assistant as **Apollo Automation Pulse** and its six characters, like `Apollo Automation Pulse 2f6a70`. A panel on older firmware still shows the old name.
 :::
 
-## The Game Day app
-
-The Game Day app is a separate phone app that Apollo Automation does not maintain. The panel doesn't show a QR code for it or send you to it, and you don't need it. It may not find panels running this firmware, so use the steps above if it doesn't. Where it does find a new panel, you can set it up over Bluetooth, except on a panel set up for three or four panels, which keeps Bluetooth off to leave the panels the memory they need. The app lists it as a new panel nearby:
-
-1. Tap the panel to set it up.
-2. Pick your Wi-Fi network from the list. The list comes from the panel itself, strongest network first, so it shows what the panel can actually reach.
-3. Enter the password.
-
-While the panel joins, it shows **JOINING** and the name of the network the app sent it. If that's the wrong network, you can see it right there. Once the panel is on your Wi-Fi, the app lets you pick your team.
-
 ## Use 2.4 GHz Wi-Fi
 
 The panel only joins 2.4 GHz networks. If your router has separate names for 2.4 GHz and 5 GHz, pick the 2.4 GHz one.
@@ -217,9 +207,7 @@ For a new router or password, use the panel's **Apollo Pulse** hotspot. It comes
 <figcaption>Wi-Fi lost, with the hotspot's code, 128x64</figcaption>
 </figure>
 
-If you use the Game Day app: about 30 seconds into the outage the panel turns Bluetooth back on, so the app can find it (with three or four panels it stays off), and you give it the new network or password the same way as the first time. If the app hands the panel a wrong password while it's in an outage, the panel goes back to the network it had.
-
-A panel that can't get back on its Wi-Fi restarts itself once, a minute into the outage. It never does that while you're connected to it from the app.
+A panel that can't get back on its Wi-Fi restarts itself once, a minute into the outage. It waits while Home Assistant is setting it up over Bluetooth.
 
 ## The panel remembers up to five networks
 

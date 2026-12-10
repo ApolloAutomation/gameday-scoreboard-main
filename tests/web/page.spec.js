@@ -1272,14 +1272,22 @@ test("a screen reader gets each control's name, role and state", async ({ page, 
 });
 
 test("bar build: no switch, a bar beta note and an email with the panel's name", async ({ page, request }) => {
-  await reset(request, { autoupd: null, bar: { report: "support@gameday-scoreboard.com" } });
+  await reset(request, { autoupd: null, bar: { report: "support@example.com" } });
   await page.goto("/");
   await expect(page.locator("#hostname")).not.toBeEmpty();
   await expect(page.locator("#autoupdRow")).toBeHidden();
   await expect(page.locator("#barRow")).toBeVisible();
+  await expect(page.locator("#barReport")).toBeVisible();
   const href = await page.locator("#barReport").getAttribute("href");
-  expect(href).toMatch(/^mailto:support@gameday-scoreboard\.com\?subject=Bar%20panel%20gameday-2f6a70&body=/);
+  expect(href).toMatch(/^mailto:support@example\.com\?subject=Bar%20panel%20gameday-2f6a70&body=/);
   expect(decodeURIComponent(href.split("body=")[1])).toContain("Panel: gameday-2f6a70");
+
+  // No report address: the note stays, the button goes.
+  await reset(request, { autoupd: null, bar: {} });
+  await page.goto("/");
+  await expect(page.locator("#hostname")).not.toBeEmpty();
+  await expect(page.locator("#barRow")).toBeVisible();
+  await expect(page.locator("#barReport")).toBeHidden();
 
   await reset(request);
   await page.goto("/");
@@ -1680,7 +1688,7 @@ test("Follow this game shows what the panel has, turns off on an open page when 
   await page.clock.fastForward(16000);
   await expect(bar).toBeHidden();
 
-  // Panel let go mid-game, as from the app: switch off
+  // Panel let go mid-game, as over the API: switch off
   await reset(request, { mode: 5, game: { ...g, ...LIVE }, follow: true });
   await page.clock.fastForward(16000);
   await expect(sw).toBeChecked();

@@ -173,7 +173,7 @@ external_components:
   - source:
       type: local
       path: ../components
-    # improv_ble is ESPHome 2026.10's own, plus answering the app's "which
+    # improv_ble is ESPHome 2026.10's own, plus answering Bluetooth setup's "which
     # Wi-Fi networks can you see" request and going back to the saved network
     # when a handover fails (components/improv_ble). saved_networks keeps up
     # to five Wi-Fi networks where ESPHome keeps one. crash_report keeps the
@@ -269,7 +269,7 @@ ota:
     id: gd_ota_http
 
 # The panel remembers up to five networks (home, a phone hotspot, a friend's
-# house) and tries the last one that worked first. Setup from the app or the
+# house) and tries the last one that worked first. Setup over Bluetooth or the
 # hotspot page adds to the list; Factory Reset empties it. "Reset Wi-Fi"
 # keeps it: the panel restarts into setup for 15 minutes (gd_setup_window),
 # and an unplug or the end of the 15 minutes brings it back.
@@ -291,7 +291,7 @@ wifi:
   ap: {}
   # Bluetooth (improv_ble) is only needed to hand the panel Wi-Fi
   # credentials, but Bluedroid's buffers keep starving internal RAM for the
-  # ESPN/update HTTPS fetches even after moving BT and TLS to PSRAM (v1.3.4),
+  # ESPN/update HTTPS fetches even after moving BT and TLS to PSRAM (in an earlier release),
   # causing mbedtls_ssl_setup to fail and the panel to reboot. Once Wi-Fi is
   # up there's nothing left for Bluetooth to do, so tear the BLE stack down
   # and give that memory back. on_boot turns Bluetooth on for a panel with no
@@ -315,8 +315,8 @@ wifi:
         id(gd_networks).note_connected(wifi::global_wifi_component->get_sta());
         ESP_LOGI("wifi", "Connected. Internal heap free: %u bytes",
                  (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
-  # Wi-Fi is gone. Turn Bluetooth back on so a Bluetooth setup (the Game Day
-  # app, Home Assistant's Improv via BLE) can find the panel and hand it new
+  # Wi-Fi is gone. Turn Bluetooth back on so a Bluetooth setup (Home
+  # Assistant's Improv via BLE) can find the panel and hand it new
   # credentials, a changed router password being the common case; the
   # fallback hotspot, which the screen's QR code joins once it is up, is the
   # way back in with nothing but a phone. Say so on the screen instead of
@@ -388,7 +388,7 @@ script:
 
   # Bluetooth back on, but not for every two second blip. Bringing Bluedroid
   # up and down is a large internal-RAM alloc and free each time, and that
-  # churn is the v1.3.4 territory this release is stepping back into, so do
+  # churn is what ran internal RAM out in an earlier release, so do
   # it once the panel is properly off the network instead of on every flap.
   # ble.enable alone does not advertise. improv_ble starts once the panel
   # has been offline for its wifi_timeout, set to match this delay below.
@@ -421,7 +421,7 @@ script:
   # that comes back from the restart is a panel that has not connected this
   # boot.
   #
-  # Hold off while a Bluetooth setup (the Game Day app, Home Assistant) is
+  # Hold off while a Bluetooth setup (Home Assistant's Improv via BLE) is
   # connected, and start the minute over once it leaves, so a restart never
   # cuts off an owner who is picking a network or typing a password.
   #
@@ -455,12 +455,12 @@ script:
                     improv_ble::global_improv_component != nullptr &&
                     improv_ble::global_improv_component->get_improv_state() ==
                         improv::STATE_PROVISIONING;
-                const bool app_connected =
+                const bool ble_client =
                     esp32_ble_server::global_ble_server != nullptr &&
                     esp32_ble_server::global_ble_server->get_connected_client_count() > 0;
-                if (provisioning || app_connected) {
+                if (provisioning || ble_client) {
                   if (id(gd_offline_seconds) > 0)
-                    ESP_LOGI("wifi", "App connected, holding the offline restart");
+                    ESP_LOGI("wifi", "Bluetooth setup connected, holding the offline restart");
                   id(gd_offline_seconds) = 0;
                   return;
                 }
@@ -473,8 +473,8 @@ script:
                 }
 
   # "Reset Wi-Fi" restarts the panel into setup mode with its saved networks
-  # kept (components/saved_networks). Fifteen minutes is time to find the app
-  # or the hotspot and finish; then restart, and the next boot is a normal one
+  # kept (components/saved_networks). Fifteen minutes is time to use Bluetooth
+  # setup or the hotspot and finish; then restart, and the next boot is a normal one
   # back on the saved networks, the same as unplugging it, which the setup
   # screen offers. on_connect stops this, so finishing setup on a network ends
   # it. Someone still at it over Bluetooth or on the hotspot at 15 minutes
@@ -485,14 +485,14 @@ script:
       - while:
           condition:
             lambda: |-
-              const bool app =
+              const bool ble_client =
                   (esp32_ble_server::global_ble_server != nullptr &&
                    esp32_ble_server::global_ble_server->get_connected_client_count() > 0) ||
                   (improv_ble::global_improv_component != nullptr &&
                    improv_ble::global_improv_component->get_improv_state() == improv::STATE_PROVISIONING);
               wifi_sta_list_t hotspot{};
               const bool on_hotspot = esp_wifi_ap_get_sta_list(&hotspot) == ESP_OK && hotspot.num > 0;
-              return (app || on_hotspot) && millis() < 25 * 60 * 1000;
+              return (ble_client || on_hotspot) && millis() < 25 * 60 * 1000;
           then:
             - delay: 10s
       - lambda: |-
@@ -511,7 +511,7 @@ esp32_ble:
 improv_ble:
   authorizer: none
   # Ready when Bluetooth comes on (gd_ble_grace) and well before the offline
-  # restart, so the app can reach a panel early in an outage.
+  # restart, so Bluetooth setup can reach a panel early in an outage.
   wifi_timeout: 30s
 
 web_server:
@@ -977,7 +977,7 @@ sensor:
       #include "esp_heap_caps.h"
       return (float) heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024;
     disabled_by_default: true
-  # Internal RAM is what ran out in v1.3.4, and Bluetooth coming back on a
+  # Internal RAM is what ran out in an earlier release, and Bluetooth coming back on a
   # Wi-Fi drop is what can run it out again.
   - platform: template
     name: "Free Heap (internal)"

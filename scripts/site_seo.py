@@ -7,7 +7,8 @@ Twitter card tags, a share image that exists in the site, and JSON-LD that
 parses. An install button has no manifest until a board is picked, each
 board choice names a known build, and the home page offers both boards.
 The docs under docs/ (built from docs/wiki) need a title, a description, a
-canonical URL where they live and a share image on this site. CI runs it on
+canonical URL where they live and a share image on this site; a moved
+page's redirect only has to land on a docs page. CI runs it on
 docs/site, and docs.yml on the built docs copied into a site's docs/.
 
 build <dir>: check, then add the FAQPage JSON-LD to support/ from the page's
@@ -48,6 +49,7 @@ class Head(HTMLParser):
         self.title = ""
         self.meta = {}
         self.canonical = None
+        self.refresh = None
         self.ld = []
         self.preset = 0
         self.picks = []
@@ -62,7 +64,9 @@ class Head(HTMLParser):
             self._in = "title"
         elif tag == "meta":
             key = a.get("property") or a.get("name")
-            if key:
+            if (a.get("http-equiv") or "").lower() == "refresh":
+                self.refresh = a.get("content", "")
+            elif key:
                 self.meta[key] = a.get("content", "")
         elif tag == "link" and a.get("rel") == "canonical":
             self.canonical = a.get("href")
@@ -197,6 +201,17 @@ def check_docs(site):
         with open(os.path.join(site, rel), encoding="utf-8") as f:
             head = Head()
             head.feed(f.read())
+        if head.refresh is not None:
+            # A moved page's redirect needs only its target
+            m = re.search(r"url\s*=\s*['\"]?([^'\"\s]+)", head.refresh, re.I)
+            target = m.group(1) if m else ""
+            path = urlsplit(target).path
+            prefix = urlsplit(BASE).path.rstrip("/") + f"/{DOCS}/"
+            if not path.startswith(prefix) or not os.path.isfile(
+                os.path.join(site, DOCS, path[len(prefix):], "index.html")
+            ):
+                errors.append(f"{rel}: redirects to {target or 'nothing'}, which isn't a docs page")
+            continue
         if not squash(head.title):
             errors.append(f"{rel}: no <title>")
         for key in REQUIRED_NAMES + REQUIRED_PROPS:
@@ -329,6 +344,21 @@ def selftest():
         errors = "\n".join(check(site))
         assert "docs/help/index.html: canonical is" in errors and "gone.jpg isn't a file" in errors, errors
         docs_page("help/index.html", f"{BASE}/docs/help/", f"{BASE}/docs/og.jpg")
+
+        # A redirect passes when it lands on a docs page.
+        def redirect(to):
+            os.makedirs(os.path.join(site, "docs/old"), exist_ok=True)
+            with open(os.path.join(site, "docs/old/index.html"), "w", encoding="utf-8") as f:
+                f.write(f'<!doctype html><title>Redirecting to: {to}</title>'
+                        f'<meta http-equiv="refresh" content="0;url={to}">')
+            return "\n".join(check(site))
+
+        path = urlsplit(BASE).path
+        assert redirect(f"{path}/docs/help/") == "", redirect(f"{path}/docs/help/")
+        assert "isn't a docs page" in redirect(f"{path}/docs/gone/")
+        assert "isn't a docs page" in redirect("/help/")
+        os.remove(os.path.join(site, "docs/old/index.html"))
+        assert check(site) == [], check(site)
 
         # A copied page, a wrong canonical, a missing image and broken JSON-LD all fail.
         with open(os.path.join(site, "install/diy/index.html"), "w", encoding="utf-8") as f:

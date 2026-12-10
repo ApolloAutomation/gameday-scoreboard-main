@@ -64,7 +64,7 @@ When the panel updates to the next release, Home Assistant renames the device fr
 
 ## What you need
 
-- A panel running Apollo Automation Pulse: the scoreboard75 controller board with its 128x64 LED panel and 5 V power supply, or an [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) (Rev6).
+- A panel running Apollo Automation Pulse: an [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) (Rev6), a scoreboard75 controller board with its panel and power supply, or a board you built.
 - A 2.4 GHz Wi-Fi network and its password. The panel can't join a 5 GHz network.
 - A phone or laptop with a web browser.
 

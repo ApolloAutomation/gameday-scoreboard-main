@@ -43,7 +43,7 @@ constexpr size_t kDefaultTimezone = 1;  // US Central
 
 // Index of the zone a tz= value names: a display name ("US Central"), an IANA
 // name ("America/Chicago") or a position in this list ("1"). -1 if nothing
-// matches. Positions move when the list changes, so the app sends a name.
+// matches. Positions move when the list changes, so callers send a name.
 inline int timezone_index(const char *value) {
   if (value == nullptr || *value == '\0')
     return -1;

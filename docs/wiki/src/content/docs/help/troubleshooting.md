@@ -1,19 +1,15 @@
 ---
 title: "Troubleshooting"
-description: "Fixes for the common Apollo Automation Pulse problems, each starting from what you see on the panel, the app or the device page."
+description: "Fixes for the common Apollo Automation Pulse problems, each starting from what you see on the panel or the device page."
 sidebar:
   order: 2
 ---
 
 Find what you're seeing, then try the fix. Each entry ends with why it happens, in case the fix doesn't take.
 
-## The app can't find my panel
+## The device page won't open
 
-The Game Day app is a separate project that Apollo Automation does not maintain, and it may not find panels running this firmware. Everything it sets is on the panel's own [device page](/using/device-page/), and its hotspot sets up Wi-Fi (see [Set up your panel](/get-started/setup/)).
-
-You don't need the app to get started. Point your phone's camera at the QR code on the panel: during setup it joins the panel's hotspot, and once the panel is on your Wi-Fi it opens the device page by IP address, which works on phones that won't open `.local` names.
-
-To try the app anyway, check that your phone is on the same Wi-Fi network as the panel. Then add the panel by address: tap the add button in the app and enter the panel's name, like `gameday-2f6a70.local`, or its IP address. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.
+Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi. It opens the device page by IP address, which works on phones that won't open `.local` names. Your phone has to be on the same Wi-Fi network as the panel. Or type the panel's name, like `gameday-2f6a70.local`, or its IP address into a browser. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -22,9 +18,9 @@ To try the app anyway, check that your phone is on the same Wi-Fi network as the
 <figcaption>The address after holding the button, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
-A panel that isn't set up yet shows **SETUP**. The app finds that one over Bluetooth, so keep Bluetooth on and the phone near the panel.
+A panel that shows **SETUP** isn't on your Wi-Fi yet. Join its hotspot first. See [Set up your panel](/get-started/setup/).
 
-**Why:** where the app works with this firmware, it finds a new panel over Bluetooth and a panel that's already set up over your Wi-Fi. A guest network, or a phone on mobile data, can keep the phone and the panel apart. Some phones won't open `.local` names, and the IP address works there.
+**Why:** a guest network, or a phone on mobile data, can keep the phone and the panel apart. Some phones won't open `.local` names, and the IP address works there.
 
 ## The setup page doesn't open
 
@@ -45,7 +41,7 @@ You joined the panel's **Apollo Pulse** hotspot and no page opened.
 - Check the password.
 - Use your main network, not a guest network.
 
-While it joins a network from the Game Day app, the hotspot's setup page or the installer, the panel shows **JOINING** and the network's name, so a wrong pick shows up there. After about 30 seconds without getting on, a new panel says **Can't join** and the name, with the hotspot's QR code: check the name and the password, then scan the code and give them again.
+While it joins a network from the hotspot's setup page or the installer, the panel shows **JOINING** and the network's name, so a wrong pick shows up there. After about 30 seconds without getting on, a new panel says **Can't join** and the name, with the hotspot's QR code: check the name and the password, then scan the code and give them again.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -76,7 +72,7 @@ The panel says **Wi-Fi / lost / reconnecting** while it tries to get back on. If
 <figcaption>Wi-Fi lost, 128x64</figcaption>
 </figure>
 
-If you changed your router or your Wi-Fi password, wait for the panel's **Apollo Pulse** hotspot to come up, within a few minutes. The panel then says **Wi-Fi / lost / scan to fix**: scan that QR code with your phone's camera to join the hotspot, and give the panel the new network or password on the page that opens. The Game Day app can do the same where it finds the panel. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password).
+If you changed your router or your Wi-Fi password, wait for the panel's **Apollo Pulse** hotspot to come up, within a few minutes. The panel then says **Wi-Fi / lost / scan to fix**: scan that QR code with your phone's camera to join the hotspot, and give the panel the new network or password on the page that opens. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password).
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -85,7 +81,7 @@ If you changed your router or your Wi-Fi password, wait for the panel's **Apollo
 <figcaption>Wi-Fi lost, with the hotspot's code, 128x64</figcaption>
 </figure>
 
-**Why:** the panel says so when it has been off its network for more than about 10 seconds. It turns Bluetooth back on so the app can reach it, except with three or four panels, and restarts itself once, a minute into the outage.
+**Why:** the panel says so when it has been off its network for more than about 10 seconds. It restarts itself once, a minute into the outage.
 
 ## The panel says Can't reach ESPN
 
@@ -107,7 +103,7 @@ Open the device page and find **Matrix** in the Setup card (tap **Setup** if it'
 
 | Your panel | Pick |
 | --- | --- |
-| The 128x64 panel that comes with the scoreboard75 controller board, or two 64x64 panels side by side | **One 128x64 panel** |
+| One 128x64 panel, or two 64x64 panels side by side | **One 128x64 panel** |
 | A single 64x64 panel | **One 64x64 panel** |
 | Three or four 64x64 panels side by side | **Three wide** or **Four wide** |
 | Four 64x64 panels in two rows of two | **Two rows of two** |
@@ -125,7 +121,7 @@ The page asks before it restarts the panel with the new layout. For more panels,
 
 ## Lines on the panel, or the wrong colors
 
-1. Unplug the panel's power for 10 seconds and plug it back in. **Reboot** on the device page or in the app doesn't cut the power, so it won't clear this.
+1. Unplug the panel's power for 10 seconds and plug it back in. **Reboot** on the device page doesn't cut the power, so it won't clear this.
 2. If the lines or colors come back, unplug the power and reseat the connection between the controller and the panel's input: the ribbon cable, or the controller itself where it plugs onto the panel. Push it in firmly and straight, then plug the power back in.
 3. If they still come back, [open an issue on GitHub](/help/support/).
 
@@ -166,7 +162,7 @@ Holding the button on a panel that's switched off turns it on, so you can see th
 
 Use **Factory reset** in the Device card on the device page. It erases everything: Wi-Fi, team, favorites and settings. The panel restarts into setup the way it came out of the box. Do this before you sell or give the panel away.
 
-No app and no device page? Hold the button on the controller. At 20 seconds the panel says **Release to erase all**. Let go then for a factory reset. Changed your mind? Keep holding to 30 seconds, until it says **Release to cancel**, and let go.
+No device page? Hold the button on the controller. At 20 seconds the panel says **Release to erase all**. Let go then for a factory reset. Changed your mind? Keep holding to 30 seconds, until it says **Release to cancel**, and let go.
 
 A [USB install](/get-started/install-firmware/) erases everything too.
 

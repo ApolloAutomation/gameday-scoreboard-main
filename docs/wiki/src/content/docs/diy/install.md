@@ -50,7 +50,7 @@ From here a board you built works like any Apollo Automation Pulse panel. Follow
 
 ## How updates work
 
-A DIY board gets every release, built for its pinout, from the same release feed as a ready-made panel. It checks for a new release every 6 hours. When one is out, an Install button appears on the device page and the update goes over Wi-Fi. Turn on **Install updates automatically** and the panel installs a new release on its own between 3 and 5 AM, never while a game it follows is live. It's off unless you turn it on. See [Updates](/using/updates/).
+A DIY board gets every release, built for its pinout, from the same release feed as an Apollo M-1. It checks for a new release every 6 hours. When one is out, an Install button appears on the device page and the update goes over Wi-Fi. Turn on **Install updates automatically** and the panel installs a new release on its own between 3 and 5 AM, never while a game it follows is live. It's off unless you turn it on. See [Updates](/using/updates/).
 
 A **Follow beta** switch in the Device card gets test versions of the next release before everyone else. They can have bugs. A beta is named for a coming release, plus a build number, like `2026.11.12-beta.20`. With **Follow beta** on, the panel is offered each newer beta, to take with **Install**, or overnight with **Install updates automatically** on. Turn it on while the panel runs a release and it waits for a beta of the next release; until one is out, the Firmware box says **You're ahead of the latest beta**. Turn it off while the panel runs a beta and it waits for the next release. Once that release ships, the Firmware box offers it with **Install**, and the panel installs it overnight with **Install updates automatically** on.
 

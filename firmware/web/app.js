@@ -1292,7 +1292,7 @@
   // whole list (favs=) so the device always sees one ordered list.
   let favKeys = [];
   // Each favorite's slot on the panel, which is its WizMote button for the
-  // first four. A slot emptied on its own (fav1=none, as the app can post)
+  // first four. A slot emptied on its own (fav1=none, as a POST can set)
   // leaves a gap the list skips.
   let favSlots = [];
   const favMax = () => (S && S.favmax) || 4;
@@ -1422,7 +1422,8 @@
     if (!fwChecking && fwInputs() !== fwDrawn && ents[byName["Firmware"]]) renderUpdate(ents[byName["Firmware"]]);
     // The bar build: a note, and an email to us with the panel's name in it.
     $("#barRow").hidden = !S.bar;
-    if (S.bar) {
+    $("#barReport").hidden = !(S.bar && S.bar.report);
+    if (S.bar && S.bar.report) {
       const who = S.name || "this panel";
       $("#barReport").href = "mailto:" + S.bar.report + "?subject=" + encodeURIComponent("Bar panel " + who) +
         "&body=" + encodeURIComponent("Panel: " + who + "\nWhat's wrong:\n");

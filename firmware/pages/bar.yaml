@@ -1,4 +1,4 @@
-# The bar build: the real scoreboard firmware for the free panels in bars,
+# The bar build: the real scoreboard firmware for panels in bars,
 # plus the beta channel. Included only by the *-bar.yaml top-level files,
 # which point the updater at firmware/beta/<variant>/ on the project's site
 # (site_base in gameday-common.yaml), published from the beta branch (see
@@ -15,6 +15,10 @@ esphome:
   comment: "v${version} bar beta"
   # Its own build folder, so a bar compile never throws away the release cache.
   build_path: build/gameday-${variant}-bar
+
+# The report button's address. Empty hides the button.
+substitutions:
+  bar_report_email: ""
 
 gameday:
   bar:
