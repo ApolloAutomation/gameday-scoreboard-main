@@ -95,13 +95,12 @@
 # change asks again (board_pending in gameday-common.yaml), so the new team's
 # scores load behind this screen instead of on a half-empty board.
 #
-# improv_ble (Bluetooth setup, which the Game Day app and Home Assistant's
-# Improv via BLE integration both use) also draws the setup or lost lines
+# improv_ble (Bluetooth setup, which Home Assistant's Improv via BLE
+# integration uses) also draws the setup or lost lines
 # when it starts advertising, so they are up before the next poll, and
-# JOINING / <network> once one of them hands over credentials, which both
-# off-Wi-Fi states keep up until the panel connects. The screen never sends
-# anyone to an app; Bluetooth setup simply keeps working for those who use
-# it. See the improv_ble block below.
+# JOINING / <network> once a client hands over credentials, which both
+# off-Wi-Fi states keep up until the panel connects. See the improv_ble
+# block below.
 
 globals:
   - id: boot_ip_shown_ms
@@ -976,12 +975,12 @@ interval:
 
 # Bluetooth setup (improv_ble, configured in gameday-common.yaml) starts
 # advertising about a second after a boot with no saved network, alongside
-# the hotspot, for the Game Day app and Home Assistant's Improv via BLE
-# integration. Put the setup lines up on the overlay instead of leaving it on
-# "Connecting" (or blank, before boot_check's first 500ms tick) while it
-# waits. boot_check keeps polling the whole time, so once WiFi actually
-# connects it overwrites these lines with the device page's QR code on its
-# own; on_stop needs no action here for that reason.
+# the hotspot, for Home Assistant's Improv via BLE integration. Put the
+# setup lines up on the overlay instead of leaving it on "Connecting" (or
+# blank, before boot_check's first 500ms tick) while it waits. boot_check
+# keeps polling the whole time, so once WiFi actually connects it overwrites
+# these lines with the device page's QR code on its own; on_stop needs no
+# action here for that reason.
 improv_ble:
   on_start:
     # The overlay may already be hidden and boot_check/boot_anim suspended
@@ -995,7 +994,7 @@ improv_ble:
         id: boot_overlay
         hidden: false
     # Draw the current state now rather than on the next poll. Improv also
-    # starts 90 s into an outage, and this way that panel keeps saying
+    # starts 30 s into an outage, and this way that panel keeps saying
     # Wi-Fi lost instead of flashing SETUP.
     - script.execute:
         id: boot_refresh

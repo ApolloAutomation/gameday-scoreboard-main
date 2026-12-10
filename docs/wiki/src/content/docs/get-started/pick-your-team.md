@@ -57,10 +57,6 @@ Lost the address? Hold the button on the controller for about 1.5 seconds and th
 
 The **Team** and **Mode** entities change the same settings. See [Home Assistant](/using/home-assistant/).
 
-## From the Game Day app
-
-The Game Day app is a separate project that Apollo Automation does not maintain, and it may not find panels running this firmware. Where it does, it can pick the team too. See [The Game Day app](/get-started/the-app/).
-
 ## The leagues
 
 | League | Teams you can pick |

@@ -3,7 +3,7 @@
 ESPHome firmware for a standalone sports scoreboard (NFL, college football,
 MLB, NBA, WNBA, men's college basketball, NHL, MLS, the Premier League,
 golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series) on an
-ESP32-S3 HUB75 controller. Apollo Automation maintains this fork, at
+ESP32-S3 HUB75 controller. Apollo Automation maintains this project, at
 github.com/ApolloAutomation/gameday-scoreboard-main; the product name is
 "Apollo Automation Pulse" (formerly "Game Day Scoreboard"), shortened to
 "Apollo Pulse" on the panel itself. One top-level YAML per pinout: gameday.yaml

@@ -60,7 +60,7 @@ Two rows of two, and three or four in a row, can show something else beside the 
 
 With three or four panels:
 
-- **Wi-Fi setup is through the hotspot only.** Bluetooth setup, which the Game Day app uses, stays off to leave the panels the memory they need. Scan the setup screen's QR code with your phone's camera to join the panel's hotspot. See [Set up your panel](/get-started/setup/).
+- **Wi-Fi setup is through the hotspot only.** [Bluetooth setup from Home Assistant](/using/wifi/#adding-a-network) stays off to leave the panels the memory they need. Scan the setup screen's QR code with your phone's camera to join the panel's hotspot. See [Set up your panel](/get-started/setup/).
 - **Size the power supply for all the panels together.** Four panels at full brightness draw about four times what one does.
 
 ## Chain the panels
@@ -117,4 +117,4 @@ If the panel restarts twice in a row because its power dipped, as on a phone cha
 
 If part of the panel is dark or shows the wrong colors, reseat the ribbon cable at both ends first. R1, G1 and B1 carry the top half of the panel and R2, G2 and B2 the bottom half, so a problem in one half points at those three wires. If the whole panel flickers or the colors are off, try 5 V level shifters (see [Boards](/diy/boards/)).
 
-To check every pixel, run the test screen described in [What's different](/diy/whats-different/#no-factory-check). For other symptoms, see [Troubleshooting](/help/troubleshooting/).
+To check every pixel, run the test screen described in [What you take on with your own board](/diy/whats-different/#check-every-pixel). For other symptoms, see [Troubleshooting](/help/troubleshooting/).

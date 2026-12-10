@@ -991,7 +991,7 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool ever_polled_good_() const { return this->last_good_ms_ != 0; }
   // Seconds since the last good poll. With nothing ever polled, report the
   // time since boot rather than 0: the board has had no update for its whole
-  // uptime, and 0 would read to the app as "fresh". Callers that need to
+  // uptime, and 0 would read as "fresh". Callers that need to
   // phrase it for a person test ever_polled_good_() first.
   uint32_t stale_seconds_() const {
     if (this->last_good_ms_ == 0)
@@ -1482,7 +1482,7 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   // has, an empty board after a failed read means ESPN could not be reached.
   bool no_game_confirmed_{false};
   // What an empty board says in place of "No upcoming game" (no_game_text),
-  // for the board and for the page and the app. Empty when the board shows
+  // for the board and for the page. Empty when the board shows
   // a game, or its default or a live mode's words.
   std::string no_game_why_() const;
   // Empty means show the record.

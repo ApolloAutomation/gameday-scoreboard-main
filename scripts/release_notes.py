@@ -112,6 +112,13 @@ def release_dates(path: str | None, extra: list[str]) -> dict[str, date]:
     return dates
 
 
+def inline(text: str) -> str:
+    """Escaped HTML, with **bold** and `code` as tags."""
+    out = html.escape(text, quote=False)
+    out = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", out)
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+
+
 def render(dates: dict[str, date]) -> str:
     parts = []
     for i, (version, body) in enumerate(releases()):
@@ -121,10 +128,10 @@ def render(dates: dict[str, date]) -> str:
         meta = f'<p class="when">{when:%B} {when.day}, {when.year}</p>' if when else ""
         card = [f'<section class="card" id="{version}">',
                 f'  <h2><a href="#{version}">{version}</a></h2>{meta}',
-                f'  <p class="sum">{html.escape(line, quote=False)}</p>']
+                f'  <p class="sum">{inline(line)}</p>']
         if bullets and bullets != [line]:
             n = len(bullets)
-            items = "\n".join(f"      <li>{html.escape(b, quote=False)}</li>" for b in bullets)
+            items = "\n".join(f"      <li>{inline(b)}</li>" for b in bullets)
             card += [f'  <details{" open" if i == 0 else ""}>',
                      f'    <summary>{"The change" if n == 1 else f"All {n} changes"}</summary>',
                      f"    <ul>\n{items}\n    </ul>",
@@ -176,6 +183,8 @@ def selftest() -> None:
     assert summary("- " + "word, " * 60).endswith("word..."), summary("- " + "word, " * 60)
     assert headline("A lead line.\n\n- A bullet. More.\n") == "A lead line."
     assert headline("- First sentence. Second one.\n") == "First sentence."
+    assert inline("Say **Ball on UK 40** & `a<b`") == "Say <strong>Ball on UK 40</strong> &amp; <code>a&lt;b</code>"
+    assert inline("A lone ** stays") == "A lone ** stays"
     print("selftest ok")
 
 

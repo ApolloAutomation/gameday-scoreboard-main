@@ -3,7 +3,7 @@
 ## Credits and thanks
 
 - **Brandon Harvey ([@bharvey88](https://github.com/bharvey88))** started Game Day Scoreboard. Thank you, Brandon, for all the work that went into it, and for releasing it under the MIT license, so everyone can use, change and share it (see [LICENSE](LICENSE)).
-- Apollo Automation maintains this fork of the project.
+- Apollo Automation maintains the project.
 - It is built on [hub75-studio](https://github.com/pavlov-net/hub75-studio)'s LVGL pages and controller packages, and on the attribute model of the [ha-teamtracker](https://github.com/vasqued2/ha-teamtracker) integration. Thanks to both projects.
 
 <p align="center"><img src="docs/wiki/src/assets/panel/touchdown-128x64.gif" width="512" alt="A touchdown: the run play, then the splash"></p>
@@ -19,8 +19,6 @@
 Apollo Automation Pulse, formerly Game Day Scoreboard, is a standalone scoreboard for HUB75 LED matrix panels. The panel and its hotspot shorten the name to Apollo Pulse. Install it from your browser, join it to WiFi, pick your team on the panel's own web page, and it follows the game from ESPN by itself. Nothing else to run. It covers the NFL, college football, MLB, minor league baseball (Triple-A to Single-A, read from MLB's own stats API, since ESPN doesn't carry it), the NBA, the WNBA, men's college basketball, the NHL, the AHL and the ECHL (read from HockeyTech, the stats service those leagues use), MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series.
 
 Watch the [full demo](https://apolloautomation.github.io/gameday-scoreboard-main/) on the installer page. The docs cover setup, every setting, each sport's board, troubleshooting and running the firmware on your own board. They're published at [the site's /docs/](https://apolloautomation.github.io/gameday-scoreboard-main/docs/), and their source is [in this repo](docs/wiki/src/content/docs/).
-
-If you already use Home Assistant and want room lighting to celebrate too, [gameday-matrix](https://github.com/bharvey88/gameday-matrix) does the same thing through a blueprint.
 
 ## What it does
 
@@ -47,7 +45,7 @@ If you already use Home Assistant and want room lighting to celebrate too, [game
 
 ## Hardware
 
-Building your own? [Runs on your own panel](https://apolloautomation.github.io/gameday-scoreboard-main/diy/) lists the boards and panels it runs on, how to wire a bare ESP32-S3, and what differs from a ready-made Apollo Automation Pulse.
+Building your own? [Runs on your own panel](https://apolloautomation.github.io/gameday-scoreboard-main/diy/) lists the boards and panels it runs on, how to wire a bare ESP32-S3, and what you take on yourself.
 
 - The [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) (Rev6), or any ESP32-S3 HUB75 controller on the [MoonHub75](https://github.com/MoonModules/Hardware/tree/main/MOONHUB75) pinout, with 16MB flash, octal PSRAM, and a button on GPIO0 (build `gameday.yaml`). The M-1 Rev6 uses the MoonHub75 pinout, microphone and button pins; the M-1 Rev4 uses other pins and needs its own build
 - The scoreboard75 controller board (build `gameday-scoreboard75.yaml`)
@@ -67,7 +65,7 @@ The MoonHub75 pinout, which the M-1 Rev6 shares, under the names ESPHome uses (t
 
 From the first Apollo Automation release on, the project's site at that address has the installers and the demo, the DIY, support and changelog pages, and the update feed the panels read, and the [docs](https://apolloautomation.github.io/gameday-scoreboard-main/docs/) under it at `/docs/`.
 
-A phone's camera and browser are enough to set a panel up. The QR code is the hotspot's Wi-Fi code whenever the panel is off WiFi and its hotspot is up, during setup and a few minutes into an outage, so a new router or password is fixed the same way. None of it needs the Game Day app, a separate project that Apollo Automation does not maintain, which may not find panels running this firmware; the hotspot and the device page do everything it does.
+A phone's camera and browser are enough to set a panel up. The QR code is the hotspot's Wi-Fi code whenever the panel is off WiFi and its hotspot is up, during setup and a few minutes into an outage, so a new router or password is fixed the same way.
 
 Team changes take effect immediately and survive reboots. Wrong panel size? Click the matching picture in the Setup card. Nothing needs reflashing to change teams or layouts.
 

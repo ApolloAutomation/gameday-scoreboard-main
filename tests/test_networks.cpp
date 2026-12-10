@@ -150,7 +150,7 @@ static void test_valid_rejects_bad_flash() {
   CHECK(!valid(l));
 }
 
-// ESPHome's one slot, as the app's setup, the hotspot page and Reset Wi-Fi
+// ESPHome's one slot, as Bluetooth setup, the hotspot page and Reset Wi-Fi
 // in older firmware write it and as the component rewrites it after a forget.
 struct Slot {
   std::string ssid, password;
@@ -180,7 +180,7 @@ static void test_slot_hash() {
 }
 
 static void test_migration_from_one_network() {
-  // A panel updating from 1.5.5: no list in flash, home in ESPHome's slot.
+  // A panel updating from firmware before the saved list: no list in flash, home in ESPHome's slot.
   NetworkList l;
   clear(l);
   Slot slot{"Home", "pw-home"};
@@ -202,7 +202,7 @@ static void test_changed_slot_is_added() {
   clear(l);
   Slot slot{"Home", "pw-home"};
   boot(l, slot);
-  // The app sets the panel up on a phone hotspot, and the panel restarts
+  // Bluetooth setup puts the panel on a phone hotspot, and the panel restarts
   // before it connects: the slot is new, so it goes first.
   slot = Slot{"iPhone", "pw-phone"};
   CHECK(boot(l, slot));
@@ -217,7 +217,7 @@ static void test_changed_slot_is_added() {
   clear(l);
   slot = Slot{"Home", "pw-home"};
   boot(l, slot);
-  slot = Slot{"iPhone", "pw-phone"};    // the app's setup writes the slot
+  slot = Slot{"iPhone", "pw-phone"};    // Bluetooth setup writes the slot
   put_front(l, "iPhone", "pw-phone");  // wifi: on_connect
   put_front(l, "Home", "pw-home");     // back home
   CHECK(boot(l, slot));

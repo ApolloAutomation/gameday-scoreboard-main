@@ -2486,7 +2486,7 @@ static void test_boot_hold() {
 }
 
 static void test_rotate_minutes() {
-  // 1 minute is a real choice on the device page and in the app. Treating it
+  // 1 minute is a real choice on the device page. Treating it
   // as corrupt at boot reset the mode to My team.
   CHECK(espn::rotate_minutes_valid(1));
   CHECK(espn::rotate_minutes_valid(30));
@@ -4349,7 +4349,7 @@ static void test_json_allocator() {
 }
 
 static void test_timezone_index() {
-  // Names first: the app sends one, so a reordered list can't pick a wrong zone.
+  // Names first: callers send one, so a reordered list can't pick a wrong zone.
   CHECK_EQ(espn::timezone_index("US Central"), 1);
   CHECK_EQ(espn::timezone_index("America/Chicago"), 1);
   CHECK_EQ(espn::timezone_index("Australia Eastern"), 12);
@@ -5014,9 +5014,9 @@ static void test_short_game_name() {
   CHECK_EQ(short_game_name("Kickoff 7 PM ET"), std::string(""));
 }
 
-// The abbreviation badge's colors (badge.h), the app's rules.
+// The abbreviation badge's colors (badge.h).
 static void test_badge() {
-  // Luminance: black, white, and the app's 0.6 text threshold.
+  // Luminance: black, white, and the 0.6 text threshold.
   CHECK_EQ(badge_luminance(0x000000), 0);
   CHECK_EQ(badge_luminance(0xFFFFFF), 1000);
   CHECK(badge_luminance(0xF2A900) > kBadgeDarkTextLum);   // gold: black text
@@ -5043,7 +5043,7 @@ static void test_badge() {
 }
 
 // The badge thresholds to the step, on grays: black text only above 600, the
-// gray ring only below 120, as in the app.
+// gray ring only below 120.
 static void test_badge_thresholds() {
   CHECK_EQ(badge_luminance(0x999999), kBadgeDarkTextLum);
   CHECK(!badge_style(0x999999, 0x999999).dark_text);
@@ -6571,7 +6571,7 @@ static void test_boot_log() {
 }
 
 // Every reset reason the chip can give lands somewhere, and the keys are the
-// ones the device page and the app name (RESTARTS in app.js).
+// ones the device page names (RESTARTS in app.js).
 static void test_restart_reasons() {
   CHECK(classify_restart(kResetUnknown, false, false) == Restart::OTHER);
   CHECK(classify_restart(kResetSdio, false, false) == Restart::OTHER);

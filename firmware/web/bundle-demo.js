@@ -1244,7 +1244,8 @@ $("#autoupdRow").hidden = S.autoupd === undefined;
 $("#betaRow").hidden = S.beta === undefined;
 if (!fwChecking && fwInputs() !== fwDrawn && ents[byName["Firmware"]]) renderUpdate(ents[byName["Firmware"]]);
 $("#barRow").hidden = !S.bar;
-if (S.bar) {
+$("#barReport").hidden = !(S.bar && S.bar.report);
+if (S.bar && S.bar.report) {
 const who = S.name || "this panel";
 $("#barReport").href = "mailto:" + S.bar.report + "?subject=" + encodeURIComponent("Bar panel " + who) +
 "&body=" + encodeURIComponent("Panel: " + who + "\nWhat's wrong:\n");

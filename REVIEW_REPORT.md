@@ -1,8 +1,8 @@
 # Review report
 
-Apollo Automation started maintaining this fork of Game Day Scoreboard in
-October 2026 and then reviewed the whole repository. This report covers
-both: the changes that set up the fork, every change the review made and
+Apollo Automation reviewed the whole repository of Apollo Automation Pulse
+(then called Game Day Scoreboard) in October 2026. This report covers the
+changes that set up the project, every change the review made and
 why, what it left alone on purpose, and what to do next. It describes `dev`
 as of the review's merge.
 
@@ -13,10 +13,7 @@ as of the review's merge.
   with the `dev`, `beta` and `main` branches CI enforces. Every update
   channel, the site and the project's GitHub, docs and support links point at
   this repository and its GitHub Pages address,
-  https://apolloautomation.github.io/gameday-scoreboard-main. The panel's
-  setup QR code, the store links and the bar builds' report email still point
-  at the earlier project's addresses (see "Decisions made during the
-  review").
+  https://apolloautomation.github.io/gameday-scoreboard-main.
 - The review made 114 commits across ten areas and two follow-up passes. 39
   are correctness fixes (two of them only make the host tests read settings
   the way the panel already did), from
@@ -44,7 +41,7 @@ as of the review's merge.
 | Check | Import commit (before) | After the review |
 |---|---|---|
 | `esphome compile`, seven builds (ESPHome 2026.10.0b3) | All pass | All pass |
-| Update hosts in the firmware images | Another project's site and mirror | Only the Pages address; no mirror |
+| Update hosts in the firmware images | An earlier update host | Only the Pages address; no mirror |
 | `make -C tests` | 8,850 checks, 0 failures | 10,534 checks, 0 failures |
 | Saved networks host test | 130 checks | 130 checks |
 | `make -C tests fuzz` (UBSan) | Passes by chance; the fuzzer can reach two undefined behaviors (over/under, soccer record) and score overflows | Clean over long runs |
@@ -60,14 +57,14 @@ under the undefined behavior sanitizer alone (CI runs both on Ubuntu); and
 the local Node was older than the docs build needs, so CI's "Build docs" job
 is the docs check.
 
-## Setting up the fork
+## Setting up the project
 
 Merged into `dev` as
 [#1](https://github.com/ApolloAutomation/gameday-scoreboard-main/pull/1).
 
 - **Credits.** A "Credits and thanks" section at the top of the README
-  credits Brandon Harvey, who started Game Day Scoreboard, and the hub75-studio
-  and ha-teamtracker projects it builds on. LICENSE keeps its existing line
+  credits the person who started the project and the hub75-studio and
+  ha-teamtracker projects it builds on. LICENSE keeps its existing line
   and adds one for Apollo Automation.
 - **Maintainers.** Code owners of the project's own components are
   `@ApolloAutomation`. CLAUDE.md and AGENTS.md name Apollo Automation as the
@@ -191,7 +188,7 @@ changed for the owner or the builder; the area and the effect follow.
 - Keep a draft GitHub release from stopping the site deploy, which crashed rendering the changelog page on the draft's empty publish date. (CI and scripts) Impact: release_dates() skips entries with no real publish date (year-1 zero time or empty/null).
 - Fail the size budget when a figure it caps is no longer measured, instead of passing it unchecked. (CI and scripts) Impact: Each budget metric with no measured figure is now an error ('budget.json has firmware.a.static_ram but nothing measured it').
 - Read a site page's title without the title of an inline SVG icon, so the search tag check compares the real titles. (CI and scripts) Impact: <title> inside <svg> (any depth, self-closing svg handled) is ignored for the page title.
-- Name the project's own site, not the old gamedayscoreboard.app address, in the update mirror's warning when no mirror is set up. (CI and scripts) Impact: The warning now names ${SITE_URL:-the site}; SITE_URL is set at workflow level in both build.yml and site.yml.
+- Name the project's own site, not an old address, in the update mirror's warning when no mirror is set up. (CI and scripts) Impact: The warning now names ${SITE_URL:-the site}; SITE_URL is set at workflow level in both build.yml and site.yml.
 - Check size growth against the newest dev build that has every figure, instead of a cancelled one that uploaded only some and left the rest unchecked. (CI and scripts) Impact: Each candidate is downloaded into `try` and counted against this run's figure sets (ls sizes).
 - Fail a site republish started by a beta publish when its deploy carries no beta channel, instead of reporting success while the bar panels lose their manifest. (CI and scripts) Impact: For from_beta runs only, a deploy with no bar beta manifest is now an ::error:: and the step fails.
 - Warn when a site deploy leaves out the beta channel because GitHub failed to answer, instead of saying there is no beta yet. (CI and scripts) Impact: Only gh's 'release not found' prints the old message.
@@ -291,7 +288,7 @@ conservative reasonable option:
   and the linker map now shows the restart log alone at the start of RTC
   memory again. The comment next to it says to keep it the only RTC
   variable.
-- **The fork setup merged with a known, pre-existing fuzz finding.** A local
+- **The project setup merged with a known, pre-existing fuzz finding.** A local
   fuzz run found the over/under overflow on the setup branch; it reproduced
   on the import commit, so it was not a regression of the setup, and
   the audit fixed it.
@@ -300,10 +297,8 @@ conservative reasonable option:
   uses the DIY installer. Which build the main installer offers is a product
   decision.
 - **Support routes to GitHub issues**, since the project has no support
-  email of its own. Two places still name the earlier project's email: the
-  privacy page's store card and the bar builds' report button.
-- **Store links, the panel's setup QR code and the bar builds' report email
-  were left as they were**, since there is no replacement yet.
+  email of its own. The bar builds carry no report address, so their
+  report button stays hidden until one is set.
 - **The docs build's npm advisory was not fixed.** It is one moderate advisory
   (postcss-selector-parser below 7.1.6, a build-time tool), and npm's only fix
   is a major downgrade of Starlight.
@@ -459,8 +454,8 @@ Recommendations follow each.
   site.
 - **A by-hand site run** deploys even while a release is pending, which can
   turn the next tag's deploy into a no-op.
-- **The update mirror script's defaults** name another project's host and
-  project; remove them before anyone sets mirror secrets.
+- **The update mirror** needs a MIRROR_HOST repository variable, passed to
+  both publish steps, before anyone sets the Cloudflare secrets.
 - **Smaller:** `docs.yml` uses `actions/setup-node@v5` while `build.yml` uses
   `@v7`; `timezones_parsed.h`'s generator should include `<cstddef>`;
   `build_web.py` would drop a team name containing a quote; `tests/web`
@@ -476,10 +471,6 @@ Recommendations follow each.
   uses, and says "no crash reporting" while the panel keeps its own last
   crash. It carries an effective date, so a maintainer should make the edit
   and move the date.
-- **The site's Twitter handle** (`@GameDayScore`) points outside this
-  repository; point it at Apollo Automation's own or remove it.
-- **A leftover file in `docs/site/.well-known/`** has no effect under the
-  Pages project path; remove it unless a future domain needs it.
 - **The variant table** in the DIY install page lists `moonhub75-2panel` as
   a variant; it is the build and installer folder name, while the YAML keeps
   `moonhub75`.
@@ -584,7 +575,7 @@ release with Follow beta on take them.
 
 ## End state
 
-- **Merged into `dev`:** the fork setup
+- **Merged into `dev`:** the project setup
   ([#1](https://github.com/ApolloAutomation/gameday-scoreboard-main/pull/1))
   and this review
   ([#2](https://github.com/ApolloAutomation/gameday-scoreboard-main/pull/2)).
@@ -611,22 +602,19 @@ In priority order:
 4. **A home for the docs.** Publish `docs/wiki` (for example under the Pages
    site with a base path) so its links between pages work, and point the
    README and the site at it.
-5. **A domain and a setup QR code of the project's own.** The panel's setup
-   QR code still opens another project's page; a short address would let the
-   64 pixel code point at Apollo's setup page. Test the new code on a panel.
-6. **List Game Day Scoreboard on the Apollo wiki's M-1 "Choose your firmware"
+5. **List Game Day Scoreboard on the Apollo wiki's M-1 "Choose your firmware"
    page**, with the DIY installer as the M-1's install path. Written; it goes
    live with that wiki's next publish, after the first release.
-7. **The protected-area recommendations** above, starting with the Live games
+6. **The protected-area recommendations** above, starting with the Live games
    scan refusal handling, the per-job fetch task, the short waits after Reset
    Wi-Fi, and the Follow beta and rollback edges.
-8. **GitHub Discussions** with a "Show and tell" category, and the site's
+7. **GitHub Discussions** with a "Show and tell" category, and the site's
    card for it.
-9. **Negative config fixtures in CI**, then the dropped validation commits,
+8. **Negative config fixtures in CI**, then the dropped validation commits,
    and a check on the linker map that the restart log stays the only RTC
    variable.
-10. **Cleanups:** the dead select plumbing, the Pages ELFs, `bun.lock`, the
-    `setup-node` version in `docs.yml`.
+9. **Cleanups:** the dead select plumbing, the Pages ELFs, `bun.lock`, the
+   `setup-node` version in `docs.yml`.
 
 ## Final results
 
@@ -636,7 +624,7 @@ compared with the import commit:
 | Check | Import commit | Final |
 |---|---|---|
 | `esphome compile`, seven builds | 7 pass | 7 pass |
-| Image check (update URLs in every `.bin`) | 5 fail (another project's hosts), 2 pass (demo builds have no update entity) | 7 pass, only the Pages address |
+| Image check (update URLs in every `.bin`) | 5 fail (old update hosts), 2 pass (demo builds have no update entity) | 7 pass, only the Pages address |
 | `make -C tests` | 8,850 + 130 checks, 0 failures | 10,534 + 130 checks, 0 failures |
 | `make -C tests replay` | Builds | Builds |
 | `make -C tests fuzz`, UBSan only (local) | Passed that run; the over/under overflow reproduces on demand | Clean (fuzz_espn about 375,000 runs, fuzz_set about 15 million) |

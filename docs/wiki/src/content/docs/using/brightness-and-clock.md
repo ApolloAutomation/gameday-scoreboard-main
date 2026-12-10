@@ -5,7 +5,7 @@ sidebar:
   order: 17
 ---
 
-**Panel on** and **Brightness** are in the Quick settings card at the top of the device page, right under the board. The Panel card under it holds the rest of the settings for the screen itself: **Ticker speed**, **Showing**, **Clock size**, **Text size**, **Game board** with its **Try it** (see [Field view](/using/football/#field-view)), **Standing next to pro teams** (see [Ranks and standings](/using/ticker/#ranks-and-standings)) and **Night hours**. The Game Day app and Home Assistant have **Panel on**, **Brightness** and **Ticker speed** too, and **Showing**'s choice between the scoreboard and the clock page, but not the other displays; see [Showing](#showing-the-scoreboard-the-clock-or-another-display). See [Settings](/using/device-page/#settings).
+**Panel on** and **Brightness** are in the Quick settings card at the top of the device page, right under the board. The Panel card under it holds the rest of the settings for the screen itself: **Ticker speed**, **Showing**, **Clock size**, **Text size**, **Game board** with its **Try it** (see [Field view](/using/football/#field-view)), **Standing next to pro teams** (see [Ranks and standings](/using/ticker/#ranks-and-standings)) and **Night hours**. Home Assistant has **Panel on**, **Brightness** and **Ticker speed** too, as **Power**, **Brightness** and **Scroll Speed**, and **Showing**'s choice between the scoreboard and the clock page, but not the other displays. See [Showing](#showing-the-scoreboard-the-clock-or-another-display). See [Settings](/using/device-page/#settings).
 
 ## Brightness
 
@@ -30,7 +30,7 @@ You can also turn it off and on with:
 - **ON** and **OFF** on a WizMote
 - **Power** in Home Assistant
 
-A few things turn a dark panel back on by themselves, since they mean someone wants to look at it: picking a team or a mode in the app, on the device page or in Home Assistant, a numbered button or **NIGHT** on the remote, and the brighter button on the remote, which brings back the brightness the panel had.
+A few things turn a dark panel back on by themselves, since they mean someone wants to look at it: picking a team or a mode on the device page or in Home Assistant, a numbered button or **NIGHT** on the remote, and the brighter button on the remote, which brings back the brightness the panel had.
 
 The panel always comes back on after a restart or a power cut.
 

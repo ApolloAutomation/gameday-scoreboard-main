@@ -8,7 +8,7 @@ NASCAR Cup Series, each followed like a team. It
 follows games by itself, from ESPN's public site API, for minor league
 baseball MLB's public stats API (statsapi.mlb.com), and for the AHL and the
 ECHL HockeyTech's feed (lscluster.hockeytech.com), and serves its own
-settings page. Apollo Automation maintains this fork of it at
+settings page. Apollo Automation maintains this project at
 github.com/ApolloAutomation/gameday-scoreboard-main. CONTRIBUTING.md has
 the same ground for people; this file is the short version.
 
@@ -24,7 +24,7 @@ the same ground for people; this file is the short version.
   add the scripted demo (`firmware/pages/demo.yaml`) for test builds; they
   are never released.
 - `firmware/gameday-bar.yaml` and `firmware/gameday-scoreboard75-bar.yaml`
-  are the bar builds, for the free panels in bars: the same firmware plus
+  are the bar builds, for panels in bars: the same firmware plus
   `firmware/pages/bar.yaml`, which reads the beta channel
   (`firmware/beta/<variant>/` on the project's site, the `site_base`
   substitution in `firmware/gameday-common.yaml`) and installs from it on

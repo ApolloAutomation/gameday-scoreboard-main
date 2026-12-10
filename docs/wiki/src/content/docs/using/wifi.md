@@ -37,7 +37,7 @@ The Device card on the device page lists the saved networks under **Wi-Fi networ
 
 When the list is full, adding a sixth network drops the one at the bottom. The panel always keeps one network to join, so forgetting the last one doesn't take it off Wi-Fi: the panel keeps joining that network and puts it back on the list the next time it connects. Only [Factory reset](/using/buttons-and-resets/#factory-reset) clears them all.
 
-[Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) keeps the saved networks. The panel restarts into setup for 15 minutes so you can add a network, and takes a turn saying **Unplug it to / rejoin / saved Wi-Fi**. Unplug it and plug it back in, or let the 15 minutes run out, and it goes back to the saved networks. If you're still connected to its hotspot or the app when the time is up, it waits a little longer.
+[Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) keeps the saved networks. The panel restarts into setup for 15 minutes so you can add a network, and takes a turn saying **Unplug it to / rejoin / saved Wi-Fi**. Unplug it and plug it back in, or let the 15 minutes run out, and it goes back to the saved networks. If you're still connected to its hotspot when the time is up, it waits a little longer.
 
 ## Adding a network
 
@@ -45,7 +45,7 @@ Every network you set the panel up on is added to the top of the list. There are
 
 - **The panel's hotspot.** While it shows **SETUP**, the panel starts its own Wi-Fi network named **Apollo Pulse** and six letters and numbers, like **Apollo Pulse 2f6a70**. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Once the hotspot is up, the screen says **SETUP / Scan to / join Wi-Fi** with a QR code, the hotspot's Wi-Fi code: point your phone's camera at it and tap to join, instead of looking for the network in your phone's list. The screen also takes turns showing the hotspot's name, so you can join it from any phone or laptop. A setup page opens. Pick your Wi-Fi network, enter the password and save. While it joins, the panel says **JOINING** and the network's name. If it isn't on after about 30 seconds, it says **Can't join**, the network's name and **scan to fix**, with the hotspot's QR code, taking turns with **Join Wi-Fi / Apollo Pulse** and its six characters, and it keeps trying that network: scan the code and give it the network again if the password was wrong.
 - **The installer.** Right after you install the firmware from your browser, the installer offers to put the panel on your Wi-Fi. Enter your network name and password there. The panel says **JOINING** and, if it isn't on after about 30 seconds, **Can't join**, the same way. See [Set up your panel](/get-started/setup/#put-it-on-wi-fi-from-the-installer).
-- **The Game Day app**, a separate project that may not find panels running this firmware, finds the panel over Bluetooth where it works and hands it the network and password. While the panel joins, it shows **JOINING** and the network's name. See [The Game Day app](/get-started/the-app/).
+- **Bluetooth, from Home Assistant.** While the panel shows **SETUP**, or about 30 seconds after it loses Wi-Fi, Home Assistant's Improv via BLE integration finds it nearby and asks for the network and password. The panel says **JOINING** and the network's name while it joins. With three or four panels, Bluetooth setup is off, so use the hotspot.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -85,8 +85,7 @@ A short drop, like a mesh system moving the panel to another access point, doesn
 </figure>
 
 - Within a few minutes the panel's **Apollo Pulse** hotspot comes up, and the screen says **Wi-Fi / lost / scan to fix** with the hotspot's QR code, taking turns with the hotspot's name. Scan the code with your phone's camera to join the hotspot, or join it by name, and give the panel the new network or password. A changed router password is the common case.
-- After 30 seconds, the panel turns Bluetooth back on so the Game Day app can reach it, where the app works with this firmware.
-- After a minute without its network, a panel that was on it earlier restarts itself once, to recover. It never restarts while the app is connected to it.
+- After a minute without its network, a panel that was on it earlier restarts itself once, to recover. It waits while Home Assistant is setting it up over Bluetooth.
 
 <figure class="panel-shot" data-panel="128x64">
 

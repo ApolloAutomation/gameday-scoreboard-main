@@ -41,9 +41,14 @@ const docsBaseLinks = {
 	},
 };
 
+// The share image's description.
+const ALT = 'An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Live scores and more, on your wall.';
+
 export default defineConfig({
 	site: site.origin,
 	base,
+	// Old links to a removed page land on setup.
+	redirects: { '/get-started/the-app/': `${base}/get-started/setup/` },
 	// Keeps GIFs animated and LED pixels exact.
 	image: { service: passthroughImageService() },
 	integrations: [
@@ -71,9 +76,10 @@ export default defineConfig({
 				{ tag: 'meta', attrs: { property: 'og:site_name', content: 'Apollo Automation Pulse' } },
 				{ tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
 				{ tag: 'meta', attrs: { property: 'og:image', content: `${DOCS_URL}/og.jpg` } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: ALT } },
 				{ tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
 				{ tag: 'meta', attrs: { name: 'twitter:image', content: `${DOCS_URL}/og.jpg` } },
-				{ tag: 'meta', attrs: { name: 'twitter:site', content: '@GameDayScore' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image:alt', content: ALT } },
 			],
 			customCss: ['./src/styles/custom.css'],
 			sidebar: [

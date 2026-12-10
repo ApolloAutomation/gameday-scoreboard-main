@@ -72,7 +72,7 @@ int unnamed = 0;
 void count_agent(const espn::AppRequest &req) {
   bool named = false;
   for (const espn::AppHeader &h : req.headers)
-    named = named || (h.name == "User-Agent" && h.value.find("GameDayScoreboard/") == 0);
+    named = named || (h.name == "User-Agent" && h.value.find("ApolloPulse/") == 0);
   unnamed += named ? 0 : 1;
 }
 
@@ -473,7 +473,7 @@ void test_app() {
   WCHECK(a->request(kNow, alerts) && alerts.url.find("api.weather.gov") != std::string::npos, "then alerts");
   bool ua = false, geo = false;
   for (const espn::AppHeader &h : alerts.headers) {
-    ua = ua || (h.name == "User-Agent" && h.value == "GameDayScoreboard/2026.11.6 "
+    ua = ua || (h.name == "User-Agent" && h.value == "ApolloPulse/2026.11.6 "
                                                       "(+https://github.com/ApolloAutomation/gameday-scoreboard-main)");
     geo = geo || (h.name == "Accept" && h.value == "application/geo+json");
   }
@@ -677,7 +677,7 @@ void test_failover() {
   now = std::max(now, at);
   espn::AppRequest req;
   WCHECK(a->request(now, req) && req.url.find("api.met.no") != std::string::npos && !req.headers.empty() &&
-             req.headers[0].value.find("GameDayScoreboard/") == 0,
+             req.headers[0].value.find("ApolloPulse/") == 0,
          "MET Norway with the User-Agent: %s", req.url.c_str());
   {
     JsonDocument filter, doc;

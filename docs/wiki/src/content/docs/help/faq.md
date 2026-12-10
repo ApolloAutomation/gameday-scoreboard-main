@@ -49,9 +49,9 @@ Yes. Between seasons it shows the clock above, with your team's next game when E
 
 The panel is made for indoor use. Keep it, its controller and its power supply out of rain and damp. On a covered patio, put it somewhere out of the wind. It's light, and a gust can knock it over.
 
-## I don't have an iPhone. Can I still set it up?
+## Do I need an app to set it up?
 
-Yes. Any phone's camera does it, and you don't need an app. While the panel shows **SETUP**, point the camera at the QR code and tap to join the panel's own hotspot, then pick your Wi-Fi network on the setup page that opens, enter the password and save. If no page opens, open `192.168.4.1` in a browser. You can also join the hotspot from any phone or laptop by the name the panel shows, like `Apollo Pulse 2f6a70`.
+No. Any phone's camera does it. While the panel shows **SETUP**, point the camera at the QR code and tap to join the panel's own hotspot, then pick your Wi-Fi network on the setup page that opens, enter the password and save. If no page opens, open `192.168.4.1` in a browser. You can also join the hotspot from any phone or laptop by the name the panel shows, like `Apollo Pulse 2f6a70`.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -93,7 +93,7 @@ A golf tour or a racing series can't be a favorite yet. Follow it in **My team**
 
 ## Can I use a remote?
 
-Yes, a WiZ WizMote, the small battery remote sold for WiZ smart bulbs. It talks to the panel directly, with no hub. To pair it, open the Remote card on the device page or in the app, turn on **Discovery**, then press any button on the remote.
+Yes, a WiZ WizMote, the small battery remote sold for WiZ smart bulbs. It talks to the panel directly, with no hub. To pair it, open the Remote card on the device page, turn on **Discovery**, then press any button on the remote.
 
 - **ON** and **OFF** turn the panel on and off.
 - The brightness buttons make it brighter or dimmer, and the night button dims it right down.

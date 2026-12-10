@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Support - Apollo Automation Pulse</title>
-  <meta name="description" content="Fixes for Wi-Fi, an app that can't find the panel, a half-blank board, resets and firmware updates, and how to open an issue on GitHub.">
+  <meta name="description" content="Fixes for Wi-Fi, a panel page that won't open, a half-blank board, resets and firmware updates, and how to open an issue on GitHub.">
   <link rel="canonical" href="https://apolloautomation.github.io/gameday-scoreboard-main/support/">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <meta property="og:site_name" content="Apollo Automation Pulse">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Support - Apollo Automation Pulse">
-  <meta property="og:description" content="Fixes for Wi-Fi, an app that can't find the panel, a half-blank board, resets and firmware updates, and how to open an issue on GitHub.">
+  <meta property="og:description" content="Fixes for Wi-Fi, a panel page that won't open, a half-blank board, resets and firmware updates, and how to open an issue on GitHub.">
   <meta property="og:url" content="https://apolloautomation.github.io/gameday-scoreboard-main/support/">
   <meta property="og:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="An Apollo Automation Pulse LED panel showing a final score, HBR 24, IRN 10, and HBR WINS!">
+  <meta property="og:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:site" content="@GameDayScore">
   <meta name="twitter:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
-  <meta name="twitter:image:alt" content="An Apollo Automation Pulse LED panel showing a final score, HBR 24, IRN 10, and HBR WINS!">
+  <meta name="twitter:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <!-- The FAQPage JSON-LD for these cards is added at deploy (scripts/site_seo.py). -->
   <style>
     :root { color-scheme: dark; }
@@ -41,33 +41,32 @@
   <p class="sub">Common fixes, and how to reach us for anything else.</p>
 
   <div class="card">
-    <h2>The app can't find my panel</h2>
-    <p>You don't need the app. Point your phone's camera at the QR code on the panel: during setup it joins the panel's hotspot, and once the panel is on your Wi-Fi it opens the panel's own page, which has everything the app sets.</p>
-    <p>The Game Day app is a separate project that Apollo Automation does not maintain, and it may not find panels running this firmware. To try the app anyway, add the panel by address. Use the panel's name, like <code>gameday-xxxxxx.local</code>, or its IP address if your phone can't resolve <code>.local</code> names, and enter that in the app. Hold the button on the controller for 1.5 seconds and the panel shows both.</p>
+    <h2>The panel's page won't open</h2>
+    <p>Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi. It opens the panel's page by IP address, which works on phones that won't open <code>.local</code> names. Your phone has to be on the same Wi-Fi network as the panel. Or type the panel's name, like <code>gameday-xxxxxx.local</code>, or its IP address into a browser. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.</p>
+    <p class="note">A guest network, or a phone on mobile data, can keep the phone and the panel apart.</p>
   </div>
 
   <div class="card">
     <h2>The panel won't join my Wi-Fi</h2>
     <p>The panel only joins 2.4 GHz networks. If your router has separate names for 2.4 GHz and 5 GHz, pick the 2.4 GHz one, and check the password. Use your main network: a guest network can let the panel join but keep your phone from reaching it.</p>
     <p>If it joins and then says <strong>Wi-Fi needs sign-in, use home or a hotspot</strong>, the network wants a sign-in on a web page, like many bar, hotel and dorm networks. The panel can't sign in to those pages, so set it up on a home network or a phone hotspot. To put it back into setup, scan the panel's QR code with a phone on the same Wi-Fi to open the panel's page, then tap <strong>Reset Wi-Fi</strong> there. If the page won't open, hold the button on the controller and let go at <strong>Release to reset Wi-Fi</strong> (see below).</p>
-    <p class="note">No iPhone? See <a href="#no-iphone">I don't have an iPhone</a> below.</p>
   </div>
 
-  <div class="card" id="no-iphone">
-    <h2>I don't have an iPhone</h2>
+  <div class="card" id="any-phone">
+    <h2>Setting it up from any phone or laptop</h2>
     <p>Any phone works, and so does a laptop. While the panel shows SETUP, scan its QR code with your phone's camera to join the panel's own hotspot, or join the Wi-Fi network it names, <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code> (<code>Game Day 2f6a70</code> on older firmware), from any phone or laptop. A setup page opens. Pick your Wi-Fi network, enter the password and save.</p>
-    <p>Once it's on your Wi-Fi, scan the panel's QR code again, or open the address it shows in a browser, to pick your team and everything else the app would set.</p>
+    <p>Once it's on your Wi-Fi, scan the panel's QR code again, or open the address it shows in a browser, to pick your team and change its settings.</p>
     <p class="note">More on the hotspot in <a href="../setup/">Setup</a>.</p>
   </div>
 
   <div class="card">
     <h2>Half the board is blank, or the picture shows twice</h2>
-    <p>The panel layout doesn't match your panel. Open the panel's page, find <strong>Setup</strong> and click the picture that matches yours: <strong>One 128x64 panel</strong> for the panel we ship (or two 64x64 panels side by side), <strong>One 64x64 panel</strong> for a single small one, and <strong>Three wide</strong>, <strong>Four wide</strong> or <strong>Two rows of two</strong> for more. The panel restarts with the new layout.</p>
+    <p>The panel layout doesn't match your panel. Open the panel's page, find <strong>Setup</strong> and click the picture that matches yours: <strong>One 128x64 panel</strong> for a single 128x64 panel (or two 64x64 panels side by side), <strong>One 64x64 panel</strong> for a single small one, and <strong>Three wide</strong>, <strong>Four wide</strong> or <strong>Two rows of two</strong> for more. The panel restarts with the new layout.</p>
   </div>
 
   <div class="card">
     <h2>Lines on the panel, or the wrong colors</h2>
-    <p>Unplug the panel for 10 seconds and plug it back in. Reboot from the app or the page doesn't cut the power, so it won't clear this. If the lines or the colors come back, <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main/issues">open an issue on GitHub</a>.</p>
+    <p>Unplug the panel for 10 seconds and plug it back in. Reboot on the page doesn't cut the power, so it won't clear this. If the lines or the colors come back, <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main/issues">open an issue on GitHub</a>.</p>
   </div>
 
   <div class="card">
@@ -79,7 +78,7 @@
   <div class="card">
     <h2>Start over from scratch</h2>
     <p><strong>Factory reset</strong> on the panel's page erases everything: Wi-Fi, team, favorites and settings. The panel restarts into setup the way it came out of the box. Do this before you sell or give the panel away.</p>
-    <p>No app and no page? Hold the button on the controller. The screen counts down past <strong>Release to reset Wi-Fi</strong>, and at 20 seconds it says <strong>Release to erase all</strong>. Let go then for the factory reset. Changed your mind? Keep holding: at 30 seconds it says <strong>Release to cancel</strong>, and letting go then erases nothing.</p>
+    <p>No page? Hold the button on the controller. The screen counts down past <strong>Release to reset Wi-Fi</strong>, and at 20 seconds it says <strong>Release to erase all</strong>. Let go then for the factory reset. Changed your mind? Keep holding: at 30 seconds it says <strong>Release to cancel</strong>, and letting go then erases nothing.</p>
   </div>
 
   <div class="card">

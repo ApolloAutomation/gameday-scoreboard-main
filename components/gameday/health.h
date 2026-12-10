@@ -46,7 +46,7 @@ enum class Restart : uint8_t {
   OTHER,
 };
 
-// The key the page and the app read.
+// The key the page reads.
 inline const char *restart_key(Restart r) {
   switch (r) {
     case Restart::NONE:

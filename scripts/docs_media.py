@@ -273,7 +273,7 @@ MEDIA = [
       [SET + "#The panel remembers up to five networks", PM + "#While it starts and sets up"], "boot"),
     R("boot_page_128x64.png", "device-page-qr-128x64", "Code for the device page: scan to pick your team",
       "The device page's QR code beside APOLLO PULSE, Scan to pick your team.",
-      [ONLINE, "get-started/the-app.md#The QR code on the panel", "get-started/index.md#From the box to your team"],
+      [ONLINE, "get-started/index.md#From the box to your team"],
       "boot", hero=True),
     R("boot_page_address_128x64.png", "device-page-address-128x64", "The device page's address",
       "Open gameday-2f6a70.local beside Apollo.", [ONLINE, "using/wifi.md#The panel's address"], "boot"),
