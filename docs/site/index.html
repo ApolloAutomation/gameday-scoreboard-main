@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Apollo Automation Pulse: your team's live score on an LED panel</title>
-  <meta name="description" content="Install Apollo Automation Pulse from your browser. It shows your team's live score, game clock and next game on a HUB75 LED panel over Wi-Fi.">
+  <meta name="description" content="Install Apollo Automation Pulse (formerly Game Day Scoreboard) on your Apollo M-1 LED Matrix: your team's live score, game clock and next game, over Wi-Fi.">
   <link rel="canonical" href="https://apolloautomation.github.io/gameday-scoreboard-main/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <meta property="og:site_name" content="Apollo Automation Pulse">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Apollo Automation Pulse: your team's live score on an LED panel">
-  <meta property="og:description" content="Install Apollo Automation Pulse from your browser. It shows your team's live score, game clock and next game on a HUB75 LED panel over Wi-Fi.">
+  <meta property="og:description" content="Install Apollo Automation Pulse (formerly Game Day Scoreboard) on your Apollo M-1 LED Matrix: your team's live score, game clock and next game, over Wi-Fi.">
   <meta property="og:url" content="https://apolloautomation.github.io/gameday-scoreboard-main/">
   <meta property="og:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -44,6 +44,12 @@
     .panelpick svg { width: 100%; max-width: 160px; height: auto; }
     .panelpick svg rect { fill: #1d2532; stroke: #5a6678; stroke-width: 2; }
     .panelpick[aria-pressed="true"] svg rect { fill: #3a3210; stroke: #f2b632; }
+    .card.primary { border-color: #f2b632; box-shadow: 0 0 0 1px #f2b632 inset; }
+    .card.primary h2 { font-size: 1.45rem; }
+    .cta { display: inline-block; background: #f2b632; color: #0b0f14; font-weight: 700; font-size: 1.15rem; text-decoration: none; padding: 14px 26px; border-radius: 10px; margin: 4px 0 12px; }
+    .cta:hover { background: #ffc94d; }
+    .pick { margin: 0 0 14px; color: #e6edf3; }
+    .card.secondary h2 { color: #c3ccd6; font-size: 1.05rem; }
     .panelpick small { color: #9da7b3; font-size: 0.8rem; margin-top: -4px; }
   </style>
   <!-- Pinned with an integrity hash. To move versions: fetch the new file, compute
@@ -55,60 +61,25 @@
 <body>
 <main>
   <h1>Apollo Automation Pulse</h1>
-  <p class="sub">Live scoreboard for HUB75 LED matrix panels: NFL, college football, MLB, minor league baseball, NBA, WNBA, men's college basketball, NHL, AHL, ECHL, MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series. Formerly Game Day Scoreboard. Version __VERSION__.</p>
+  <p class="sub">Your team's live score on the wall. Apollo Automation Pulse (formerly Game Day Scoreboard) is firmware made for the <a href="https://apolloautomation.com/products/m-1-led-matrix">Apollo M-1 LED Matrix</a>. It follows the NFL, college football, MLB, minor league baseball, the NBA, the WNBA, men's college basketball, the NHL, the AHL, the ECHL, MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series. It can also run on <a href="diy/">boards you build yourself</a>. Version __VERSION__.</p>
+
+  <div class="card primary" id="m1">
+    <h2>1. Install on your Apollo M-1</h2>
+    <p>A new Apollo M-1 comes with WLED. Installing Apollo Automation Pulse replaces it, once, and the panel updates itself over Wi-Fi after that. You need Chrome or Edge on a computer and a USB-C cable that carries data.</p>
+    <a class="cta" id="m1-install" href="https://install.apolloautomation.com/#/m-1">Install on your Apollo M-1</a>
+    <p class="pick">Pick <strong>Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)</strong>, then <strong>Connect &amp; Install</strong>.</p>
+    <p class="help"><strong>Need help?</strong> Follow the <a href="docs/get-started/install-firmware/">step-by-step install guide</a>, or see <a href="docs/help/troubleshooting/">Troubleshooting</a> if the installer can't find the controller or the panel stays dark.</p>
+    <p class="note">Apollo Automation Pulse runs on the Rev6 M-1, with Rev6 printed on the back of the controller. A Rev4 controller can't run it.</p>
+    <p class="note">Installing erases whatever firmware was on the controller. Your Wi-Fi details and team choice are asked for afterwards.</p>
+    <p class="note">Want WLED back later? Install it again from the same <a href="https://install.apolloautomation.com/#/m-1">Apollo installer</a>: pick the WLED firmware marked <strong>(Rev6 only)</strong>, like <strong>WLED 16.0.1 (Rev6 only)</strong>, and install it over USB, ticking <strong>Erase device</strong> when asked. See <a href="docs/get-started/back-to-wled/">Going back to WLED</a>.</p>
+  </div>
 
   <video class="demo" src="media/demo.mp4" poster="media/demo-poster.png" width="1280" height="640" autoplay muted loop playsinline preload="metadata" aria-label="The panel's screens in turn: a live football game, a touchdown, a live baseball game, a home run, the Flight Tracker, Weather, F1 and starting up"></video>
   <p class="note demo-note">What it looks like, drawn by the panel's own software rather than filmed: a live football game and a touchdown, a baseball game and a home run, the Flight Tracker, Weather, F1 and starting up. Badges with each team's letters stand in for team logos, the touchdown's fireworks are left out, and the games, plane and forecast are samples.</p>
 
-  <div class="card">
-    <h2>1. Install</h2>
-    <p>A new Apollo M-1 comes with WLED. Installing Apollo Automation Pulse replaces it, once, and the panel updates itself over Wi-Fi after that. You need Chrome or Edge on a computer and a USB-C cable that carries data.</p>
-    <p>Which controller do you have? Click it, then plug it into this computer over USB and click Install. Both Apollo M-1 choices install the same firmware: they only set the layout it starts with, and you can change it on the device page afterwards, including to three or four panels.</p>
-    <div class="panels" id="panels">
-      <button type="button" class="panelpick" data-manifest="firmware/moonhub75/manifest.json" data-label="Apollo M-1" aria-pressed="false">
-        <svg viewBox="0 0 96 48" aria-hidden="true"><rect x="30" y="6" width="36" height="36" rx="3"/></svg>
-        <span>Apollo M-1, one 64x64 panel</span>
-        <small>also for three or four panels</small>
-      </button>
-      <button type="button" class="panelpick" data-manifest="firmware/moonhub75-2panel/manifest.json" data-label="Apollo M-1" aria-pressed="false">
-        <svg viewBox="0 0 96 48" aria-hidden="true"><rect x="10" y="6" width="36" height="36" rx="3"/><rect x="50" y="6" width="36" height="36" rx="3"/></svg>
-        <span>Apollo M-1, 128x64</span>
-        <small>one 128x64 panel or two 64x64 side by side</small>
-      </button>
-      <button type="button" class="panelpick" data-manifest="firmware/scoreboard75/manifest.json" data-label="scoreboard75" aria-pressed="false">
-        <svg viewBox="0 0 96 48" aria-hidden="true"><rect x="10" y="6" width="76" height="36" rx="3"/></svg>
-        <span>scoreboard75 controller board</span>
-      </button>
-    </div>
-    <p id="install" hidden>
-      <esp-web-install-button>
-        <button slot="activate">Install</button>
-        <span slot="unsupported">Installing needs <strong>Chrome or Edge on a computer</strong>. Safari, Firefox and phone browsers can't reach the controller over USB. On a phone? A panel that already runs Apollo Automation Pulse sets up Wi-Fi from its own hotspot: see <a href="setup/">Setup</a>.</span>
-        <span slot="not-allowed">Open this page over HTTPS to install.</span>
-      </esp-web-install-button>
-    </p>
-    <p class="help"><strong>Need help?</strong> Follow the <a href="docs/get-started/install-firmware/">step-by-step install guide</a>, or see <a href="docs/help/troubleshooting/">Troubleshooting</a> if the installer can't find the controller or the panel stays dark.</p>
-    <script>
-      (() => {
-        const picks = document.querySelectorAll("#panels .panelpick");
-        const installer = document.querySelector("esp-web-install-button");
-        const activate = installer.querySelector('[slot="activate"]');
-        picks.forEach((b) => b.addEventListener("click", () => {
-          picks.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-          installer.setAttribute("manifest", b.dataset.manifest);
-          activate.textContent = "Install for " + b.dataset.label;
-          document.getElementById("install").hidden = false;
-        }));
-      })();
-    </script>
-    <p class="note">Not sure which you have? The Apollo M-1 is Apollo Automation's controller, with Rev6 printed on the back. Apollo Automation Pulse runs on the Rev6 M-1 only; a Rev4 controller can't run it. The scoreboard75 controller board has its own pins: pick it only if that's the board in your panel. Other boards on the MoonHub75 pinout use the Apollo M-1 choices; for any other board, see <a href="diy/">Runs on your own panel</a>.</p>
-    <p class="note">Installing erases whatever firmware was on the controller. Your WiFi details and team choice are asked for afterwards.</p>
-    <p class="note">Want WLED back later? Install it again from the <a href="https://install.apolloautomation.com/#/m-1">Apollo installer</a>: pick the WLED firmware marked <strong>(Rev6 only)</strong>, like <strong>WLED 16.0.1 (Rev6 only)</strong>, and install it over USB, ticking <strong>Erase device</strong> when asked. See <a href="docs/get-started/back-to-wled/">Going back to WLED</a>.</p>
-  </div>
-
   <div class="card" id="wifi">
     <h2>2. Join WiFi</h2>
-    <p>When the install finishes, click <strong>Next</strong> and the same dialog offers to connect the device to WiFi. Pick your network, enter its password and click <strong>Connect</strong>. When it says <strong>Device connected to the network!</strong>, click <strong>Visit Device</strong> to open the panel's device page. If you skip it, or the step doesn't appear, the panel starts a hotspot named <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code> (<code>Game Day 2f6a70</code> on older firmware), and shows its name and a QR code on screen. Point your phone's camera at the code to join it, no app needed, or join it by name from any phone or laptop, and a setup page opens.</p>
+    <p>When the install finishes, click <strong>Next</strong> and the same dialog offers to connect the device to WiFi. Pick your network, enter its password and click <strong>Connect</strong>. When it says <strong>Device connected to the network!</strong>, click <strong>Visit Device</strong> to open the panel's device page. If you skip it, or the step doesn't appear, the panel starts a hotspot named <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code>, and shows its name and a QR code on screen. Point your phone's camera at the code to join it, no app needed, or join it by name from any phone or laptop, and a setup page opens.</p>
     <p class="note">The panel joins 2.4 GHz Wi-Fi only. If your router has separate 2.4 GHz and 5 GHz names, pick the 2.4 GHz one; one name for both works too. Use your main network, not a guest network. With three or four panels, use the installer's Wi-Fi step or the hotspot: <a href="docs/using/wifi/#adding-a-network">Bluetooth setup from Home Assistant</a> is off for them. <a href="docs/get-started/setup/">More help joining Wi-Fi</a>.</p>
   </div>
 
@@ -125,8 +96,52 @@
     <p class="note"><a href="docs/get-started/pick-your-team/">More help picking a team</a>.</p>
   </div>
 
+  <div class="card secondary" id="other-boards">
+    <h2>Other boards you built</h2>
+    <p>The firmware also runs on boards you build yourself. This installer is for those boards only. For an Apollo M-1, use the <a href="https://install.apolloautomation.com/#/m-1">Apollo installer</a> above.</p>
+    <p>Which board do you have? Click it, then plug it into this computer over USB and click Install. Both MoonHub75 choices install the same firmware: they only set the layout it starts with, and you can change it on the device page afterwards, including to three or four panels.</p>
+    <div class="panels" id="panels">
+      <button type="button" class="panelpick" data-manifest="firmware/moonhub75/manifest.json" data-label="MoonHub75 pinout" aria-pressed="false">
+        <svg viewBox="0 0 96 48" aria-hidden="true"><rect x="30" y="6" width="36" height="36" rx="3"/></svg>
+        <span>A board on the MoonHub75 pinout, one 64x64 panel</span>
+        <small>also for three or four panels</small>
+      </button>
+      <button type="button" class="panelpick" data-manifest="firmware/moonhub75-2panel/manifest.json" data-label="MoonHub75 pinout" aria-pressed="false">
+        <svg viewBox="0 0 96 48" aria-hidden="true"><rect x="10" y="6" width="36" height="36" rx="3"/><rect x="50" y="6" width="36" height="36" rx="3"/></svg>
+        <span>A board on the MoonHub75 pinout, 128x64</span>
+        <small>one 128x64 panel or two 64x64 side by side</small>
+      </button>
+      <button type="button" class="panelpick" data-manifest="firmware/scoreboard75/manifest.json" data-label="scoreboard75" aria-pressed="false">
+        <svg viewBox="0 0 96 48" aria-hidden="true"><rect x="10" y="6" width="76" height="36" rx="3"/></svg>
+        <span>scoreboard75 controller board</span>
+      </button>
+    </div>
+    <p id="install" hidden>
+      <esp-web-install-button>
+        <button slot="activate">Install</button>
+        <span slot="unsupported">Installing needs <strong>Chrome or Edge on a computer</strong>. Safari, Firefox and phone browsers can't reach the controller over USB. On a phone? A panel that already runs Apollo Automation Pulse sets up Wi-Fi from its own hotspot: see <a href="setup/">Setup</a>.</span>
+        <span slot="not-allowed">Open this page over HTTPS to install.</span>
+      </esp-web-install-button>
+    </p>
+    <script>
+      (() => {
+        const picks = document.querySelectorAll("#panels .panelpick");
+        const installer = document.querySelector("esp-web-install-button");
+        const activate = installer.querySelector('[slot="activate"]');
+        picks.forEach((b) => b.addEventListener("click", () => {
+          picks.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          installer.setAttribute("manifest", b.dataset.manifest);
+          activate.textContent = "Install for " + b.dataset.label;
+          document.getElementById("install").hidden = false;
+        }));
+      })();
+    </script>
+    <p class="note">The scoreboard75 controller board has its own pins: pick it only if that's the board in your panel. Wiring a bare ESP32-S3, or any other board, is on <a href="diy/">Runs on your own panel</a>. The same MoonHub75 choices are also on the <a href="install/diy/">installer for boards on the MoonHub75 pinout</a>.</p>
+    <p class="note">Installing erases whatever firmware was on the board. Joining Wi-Fi and picking your team work the same as on an Apollo M-1: steps 2 and 3 above.</p>
+  </div>
+
   <footer>
-    Source, issues and the YAML for building it yourself: <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main">ApolloAutomation/gameday-scoreboard-main</a>.
+    Source code, issues and the YAML for building it yourself are <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main">on GitHub</a>.
     Built on <a href="https://github.com/pavlov-net/hub75-studio">hub75-studio</a> and ESPHome.
     <br>
     <a href="docs/help/">Help</a> &middot; <a href="setup/">Setup</a> &middot; <a href="docs/">Docs</a> &middot; <a href="changelog/">What's new</a> &middot; <a href="privacy/">Privacy</a> &middot; <a href="support/">Support</a>

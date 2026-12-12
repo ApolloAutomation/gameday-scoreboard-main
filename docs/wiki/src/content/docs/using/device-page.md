@@ -9,10 +9,6 @@ Every panel serves its own web page. Open it in a browser on any phone or comput
 
 The page's heading says **Apollo Automation Pulse**, with an **AP** mark, and the browser tab says **Apollo Pulse** and the panel's six characters, like `Apollo Pulse 2f6a70`, so two panels' tabs are easy to tell apart. Under the heading, in small type, is the panel's name, like `Apollo Automation Pulse 2f6a70`.
 
-:::note[Older panels]
-A panel that hasn't updated yet says **Apollo Pulse** in the heading and `Game Day Scoreboard 2f6a70` under it until it updates.
-:::
-
 <figure class="page-shot wide">
 
 ![The device page on a computer](../../../assets/page/page-home-desktop.png)

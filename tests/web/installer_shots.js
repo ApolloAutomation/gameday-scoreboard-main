@@ -79,7 +79,7 @@ async function main() {
   // Narrower, so the choices read at docs width
   await page.setViewportSize({ width: 900, height: 1000 });
   await page.goto(`${base}/#/m-1`);
-  await page.getByRole("button", { name: `${NAME} (Rev6 only)` }).click();
+  await page.getByRole("button", { name: `${NAME} (formerly Game Day Scoreboard, Rev6 only)` }).click();
   await page.locator(".release-notes").filter({ hasText: VERSION }).waitFor();
   const steps = page.locator("section.step");
   await shot(page, steps.nth(0), path.join(outDir, "installer-pick-firmware.png"), 12);

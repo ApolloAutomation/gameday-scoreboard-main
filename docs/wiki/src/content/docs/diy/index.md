@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-The Apollo Automation Pulse firmware, formerly Game Day Scoreboard, is open source under the MIT license. A panel running it still answers at `gameday-xxxxxx.local`, with its own six characters. If you have an ESP32-S3 HUB75 controller and a panel, you can run it for free, with every league, display and setting.
+Apollo Automation Pulse is made for the [Apollo M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix). The firmware is also open source under the MIT license, so if you build your own ESP32-S3 HUB75 controller and panel, you can run it for free, with every league, display and setting. A panel running it answers at `gameday-xxxxxx.local`, with its own six characters.
 
-These pages are for makers who build their own. If your panel came with the firmware installed, start at [Connect your panel to Wi-Fi](/get-started/setup/) instead.
+These pages are for people who build their own. Have an Apollo M-1? Start at [Install Apollo Pulse on your M-1](/get-started/install-firmware/) instead.
 
 ## What you need
 
@@ -22,7 +22,7 @@ These pages are for makers who build their own. If your panel came with the firm
 
 1. Choose a board. [Boards](/diy/boards/) covers the Apollo M-1 and the MoonHub75, a bare ESP32-S3 wired to the same pins, and other boards.
 2. Wire the panel and power it. [Panels and power](/diy/panels/) covers sizes, chaining panels and the supply.
-3. Install from the M-1 installer. [Install the firmware](/diy/install/) walks through it and explains how updates reach your board.
+3. Install from the installer for boards on the MoonHub75 pinout. [Install the firmware](/diy/install/) walks through it and explains how updates reach your board.
 4. Set it up like any owner. Joining Wi-Fi and picking a team work the same as on an Apollo M-1. Follow [Connect your panel to Wi-Fi](/get-started/setup/).
 
 ## More for builders

@@ -1,16 +1,16 @@
 ---
 title: "Install the firmware"
-description: "Flash the Apollo Automation Pulse firmware onto an Apollo M-1 or another MoonHub75-pinout board from your browser, and how updates reach it."
+description: "Flash the Apollo Automation Pulse firmware from your browser onto a board you built on the MoonHub75 pinout, and how updates reach it."
 sidebar:
   order: 4
 ---
 
-An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Apollo Automation Pulse (Rev6 only)**, then **Connect & Install**. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/).
+An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)**, then **Connect & Install**. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/).
 
-For another board on the MoonHub75 pinout, the [Apollo M-1 and MoonHub75 installer](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/) flashes the prebuilt firmware for the MoonHub75 pinout, which the Apollo M-1 (Rev6) shares, from your browser. You don't need ESPHome or any other software.
+For a board you built on the MoonHub75 pinout, the [installer for boards on the MoonHub75 pinout](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/) flashes the prebuilt firmware for that pinout from your browser. You don't need ESPHome or any other software.
 
 :::caution
-Installing erases whatever firmware was on the board. This installer is for boards on the MoonHub75 pinout only, the Apollo M-1 Rev6 among them. If you have a scoreboard75 controller board, pick it on the [installer on the home page](https://apolloautomation.github.io/gameday-scoreboard-main/) instead.
+Installing erases whatever firmware was on the board. This installer is for boards you built on the MoonHub75 pinout only. An Apollo M-1 uses the Apollo installer above. If you have a scoreboard75 controller board, pick it under [Other boards you built](https://apolloautomation.github.io/gameday-scoreboard-main/#other-boards) on the home page instead.
 :::
 
 ## Before you start
@@ -21,10 +21,10 @@ Installing erases whatever firmware was on the board. This installer is for boar
 
 ## Install
 
-1. Open the [Apollo M-1 and MoonHub75 installer](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/) in Chrome or Edge.
+1. Open the [installer for boards on the MoonHub75 pinout](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/) in Chrome or Edge.
 2. Click the picture that matches your panels: **One 64x64 panel**, or **One 128x64 panel** (or two 64x64 side by side). This sets the layout the panel starts with. The Install button appears once you pick.
 3. Plug the board into the computer over USB.
-4. Click **Install for Apollo M-1 / MoonHub75** and pick the board's port when the browser asks.
+4. Click **Install for MoonHub75 pinout** and pick the board's port when the browser asks.
 5. When the install finishes, enter your Wi-Fi details in the dialog that follows.
 
 Board not listed, or the install fails? Hold the board's BOOT button while you plug the cable in, then try again. See [Troubleshooting the install](/get-started/install-firmware/#troubleshooting-the-install).
@@ -56,8 +56,8 @@ Each build has a variant name, and the variant names the folder the panel reads 
 
 | Variant | Build | Used for | Updates from |
 | --- | --- | --- | --- |
-| `moonhub75` | `firmware/gameday.yaml` | M-1 installer, 64x64 choice | `moonhub75` |
-| `moonhub75-2panel` | `firmware/gameday-2panel.yaml` | M-1 installer, 128x64 choice | `moonhub75` |
+| `moonhub75` | `firmware/gameday.yaml` | Apollo M-1, and the MoonHub75 64x64 choice | `moonhub75` |
+| `moonhub75-2panel` | `firmware/gameday-2panel.yaml` | The MoonHub75 128x64 choice | `moonhub75` |
 | `scoreboard75` | `firmware/gameday-scoreboard75.yaml` | The scoreboard75 controller board only | `scoreboard75` |
 
 The 128x64 build reads its updates from the `moonhub75` folder too. The panel saves its layout the first time it starts, so that update keeps it two panels wide.

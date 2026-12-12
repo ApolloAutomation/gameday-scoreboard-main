@@ -39,7 +39,7 @@ SHOTS = [
 
 # (folder, file, caption, seconds)
 SCENES = [
-    (INSTALL, "installer-pick-firmware.png", "3. Pick Apollo Automation Pulse (Rev6 only)", 5),
+    (INSTALL, "installer-pick-firmware.png", "3. Pick Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)", 5),
     (INSTALL, "installer-connect-button.png", "4. Click Connect & Install, then pick the M-1", 5),
     (INSTALL, "installer-dashboard.png", "5. Click Install Apollo Automation Pulse", 4.5),
     (INSTALL, "installer-confirm.png", "6. Click Install", 4),

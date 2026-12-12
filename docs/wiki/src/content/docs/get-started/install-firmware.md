@@ -6,7 +6,7 @@ sidebar:
   label: "Install on your M-1"
 ---
 
-A new Apollo M-1 comes with WLED on it. To turn it into Apollo Automation Pulse, you install the firmware once from a web browser on your computer, over a USB-C cable. It takes about five minutes and needs no other software. Installing replaces WLED, and you can [go back to WLED](/get-started/back-to-wled/) any time. After this one install, the panel updates itself over Wi-Fi. Come back to this page too if the panel won't start, or if you want to start over with a clean install.
+A new Apollo M-1 comes with WLED on it. To turn it into Apollo Automation Pulse (formerly Game Day Scoreboard), you install the firmware once from a web browser on your computer, over a USB-C cable. It takes about five minutes and needs no other software. Installing replaces WLED, and you can [go back to WLED](/get-started/back-to-wled/) any time. After this one install, the panel updates itself over Wi-Fi. Come back to this page too if the panel won't start, or if you want to start over with a clean install.
 
 ## Before you start
 
@@ -25,12 +25,12 @@ A new Apollo M-1 comes with WLED on it. To turn it into Apollo Automation Pulse,
 
 1. **Plug the M-1 into the computer.** The M-1's controller has one USB-C port, for both power and data. Unplug it from its power supply and plug it into the computer with a USB-C cable that carries data, straight into the computer, not a hub, dock or monitor. The computer powers the panel while you install. On a build with more than one panel, the other panels' power can stay plugged in.
 2. **Open the installer.** In Chrome or Edge, open the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1).
-3. **Pick the firmware.** Under **Choose your firmware**, click **Apollo Automation Pulse (Rev6 only)**. WLED is picked when the page opens, so check that Apollo Automation Pulse is the highlighted choice.
+3. **Pick the firmware.** Under **Choose your firmware**, click **Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)**. WLED is picked when the page opens, so check that Apollo Automation Pulse is the highlighted choice.
    <figure class="page-shot">
 
-   ![The firmware choices with Apollo Automation Pulse (Rev6 only) picked](../../../assets/install/installer-pick-firmware.png)
+   ![The firmware choices with Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only) picked](../../../assets/install/installer-pick-firmware.png)
 
-   <figcaption>The installer's firmware choices with Apollo Automation Pulse (Rev6 only) picked</figcaption>
+   <figcaption>The installer's firmware choices with Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only) picked</figcaption>
    </figure>
 4. **Click Connect & Install.** The browser opens a list of the USB ports it can see. The M-1 usually has `usbmodem`, `COM` or **USB JTAG/serial** in its name. Pick it and click **Connect**. If you see more than one, unplug the M-1, note which one goes away, and plug it back in. Nothing listed? See [The installer can't find the controller](#the-installer-cant-find-the-controller).
    <figure class="page-shot">
@@ -175,9 +175,7 @@ If the browser doesn't list the controller or the install fails, the steps in [T
 
 The Apollo M-1 is Apollo Automation's controller, with its revision, Rev6, printed on the back. An older Rev4 controller wires the panel to different pins and can't run Apollo Automation Pulse. Keep WLED on it: in the same installer, pick **WLED-MM 14.5.1 (Rev4)**.
 
-The scoreboard75 is a different controller board with its own pins. Picking the wrong one installs firmware for other pins, and the panel stays dark. Install again with the right choice.
-
-A MoonHub75 board uses the Apollo M-1 choices. For your own ESP32-S3 board, see [Install on your own board](/diy/install/).
+A board you built yourself, on the MoonHub75 pinout or the scoreboard75 controller board, doesn't use the Apollo installer. See [Install on your own board](/diy/install/).
 
 ## Troubleshooting the install
 
@@ -213,7 +211,7 @@ The panel only sees 2.4 GHz networks. Turn on 2.4 GHz in your router's settings 
 
 ### The installer picked WLED, or I have a Rev4
 
-If the panel still shows WLED, the WLED choice was highlighted when you clicked **Connect & Install**. Run the install again with **Apollo Automation Pulse (Rev6 only)** picked. A Rev4 controller can't run Apollo Automation Pulse; see [Which controller do I have?](#which-controller-do-i-have)
+If the panel still shows WLED, the WLED choice was highlighted when you clicked **Connect & Install**. Run the install again with **Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)** picked. A Rev4 controller can't run Apollo Automation Pulse; see [Which controller do I have?](#which-controller-do-i-have)
 
 ### The installer says This browser can't flash over USB
 
