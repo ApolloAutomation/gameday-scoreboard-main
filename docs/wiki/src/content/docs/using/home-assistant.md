@@ -9,11 +9,13 @@ Nothing about the panel needs Home Assistant. It reads ESPN, runs its own device
 
 ## Adding it
 
-The panel joins Home Assistant through the ESPHome integration, which comes with Home Assistant. Put the panel on your Wi-Fi first (see [Set up your panel](/get-started/setup/)).
+The panel joins Home Assistant through the ESPHome integration, which comes with Home Assistant. Put the panel on your Wi-Fi first, from its hotspot or from Home Assistant over Bluetooth (see [Connect your panel to Wi-Fi](/get-started/setup/#or-set-it-up-from-home-assistant-over-bluetooth)).
 
 1. With Home Assistant on the same network, it discovers the panel as a new ESPHome device. A notification says a new device was discovered, and **Settings → Devices & services** lists it under **Discovered**.
 2. Press **Add** (or **Configure**) and confirm. The prebuilt firmware has no API encryption key, so there is no key to enter.
 3. Pick an area for the panel if you like, and finish.
+
+On the panel's device page in Home Assistant, **Visit** opens the panel's own device page, where you pick your team and change its settings.
 
 This button opens Home Assistant at **Settings → Devices & services**, where a discovered panel waits:
 

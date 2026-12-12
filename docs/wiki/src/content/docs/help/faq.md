@@ -1,9 +1,21 @@
 ---
 title: "FAQ"
-description: "Common questions about Apollo Automation Pulse: its old name, the offseason, using it outside, Home Assistant, how often it checks scores, running costs, favorites, the remote, updates and where to get support."
+description: "Common questions about Apollo Automation Pulse: replacing WLED and going back, its old name, the offseason, using it outside, Home Assistant, how often it checks scores, running costs, favorites, the remote, updates and where to get support."
 sidebar:
   order: 4
 ---
+
+## Does it replace WLED?
+
+Yes. Installing Apollo Automation Pulse on an Apollo M-1 replaces WLED and erases its presets and settings. It takes about five minutes from Chrome or Edge on a computer. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/).
+
+## Can I go back to WLED?
+
+Yes, any time, from the same Apollo installer over USB. Going back erases Apollo Automation Pulse and its settings, and you can switch to Apollo Pulse again the same way later. See [Going back to WLED](/get-started/back-to-wled/).
+
+## What does a USB install erase?
+
+Everything on the controller: the firmware that was on it and all of its settings, so you set the panel up again afterwards, with Wi-Fi, team and settings. A normal update over Wi-Fi is different and keeps your team, favorites, Wi-Fi and every other setting. See [Updates](/using/updates/).
 
 ## Is Apollo Automation Pulse the Game Day Scoreboard?
 
@@ -52,7 +64,7 @@ No. Any phone's camera does it. While the panel shows **SETUP**, point the camer
 <figcaption>The setup screen with the hotspot's code, 128x64</figcaption>
 </figure>
 
-Once the panel is on your Wi-Fi, its QR code opens the device page, where you pick your team and change every setting. You can also open the panel's address in a browser. See [Set up your panel](/get-started/setup/).
+Once the panel is on your Wi-Fi, its QR code opens the device page, where you pick your team and change every setting. You can also open the panel's address in a browser. See [Connect your panel to Wi-Fi](/get-started/setup/).
 
 ## Does it need Home Assistant?
 
@@ -108,4 +120,4 @@ Your team and settings stay through an update. See [Updates](/using/updates/).
 
 ## Where do I get support?
 
-Support is on GitHub: [open an issue](https://github.com/ApolloAutomation/gameday-scoreboard-main/issues). See [Get support](/help/support/) for what to include.
+For your Apollo M-1 itself, like a hardware fault, a missing part or an order, contact Apollo Automation: email support@apolloautomation.com, or ask in Apollo Automation's [Discord community](https://discord.apolloautomation.com/) or [forum](https://forum.apolloautomation.com/). For a bug in the firmware, [open an issue on GitHub](https://github.com/ApolloAutomation/gameday-scoreboard-main/issues). See [Get support](/help/support/) for what to include.

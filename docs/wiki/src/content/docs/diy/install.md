@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Apollo Automation Pulse (Rev6 only)**, then **Connect & Install**. See [Install the firmware](/get-started/install-firmware/).
+An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Apollo Automation Pulse (Rev6 only)**, then **Connect & Install**. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/).
 
 For another board on the MoonHub75 pinout, the [Apollo M-1 and MoonHub75 installer](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/) flashes the prebuilt firmware for the MoonHub75 pinout, which the Apollo M-1 (Rev6) shares, from your browser. You don't need ESPHome or any other software.
 
@@ -16,7 +16,7 @@ Installing erases whatever firmware was on the board. This installer is for boar
 ## Before you start
 
 - A desktop computer with Chrome or Edge. The installer talks to the board over USB, and the page tells you if your browser can't.
-- A USB cable from the computer to the board.
+- A USB cable that carries data, from the computer to the board. Many cables only charge.
 - Your panel wired to the board. [Panels and power](/diy/panels/) covers it.
 
 ## Install
@@ -26,6 +26,8 @@ Installing erases whatever firmware was on the board. This installer is for boar
 3. Plug the board into the computer over USB.
 4. Click **Install for Apollo M-1 / MoonHub75** and pick the board's port when the browser asks.
 5. When the install finishes, enter your Wi-Fi details in the dialog that follows.
+
+Board not listed, or the install fails? Hold the board's BOOT button while you plug the cable in, then try again. See [Troubleshooting the install](/get-started/install-firmware/#troubleshooting-the-install).
 
 The two pictures install two builds of the same firmware. The 64x64 choice installs the build from `firmware/gameday.yaml`. The 128x64 choice installs the build from `firmware/gameday-2panel.yaml`, which is the same firmware starting two panels wide. You can change the layout later on the device page either way. For three or four panels, pick **One 64x64 panel** here, then **Three wide**, **Four wide** or **Two rows of two** on the device page once the panel is on Wi-Fi. See [Panels and power](/diy/panels/#one-to-four-panels).
 
@@ -42,7 +44,7 @@ If you close the dialog, the panel starts a hotspot named **Apollo Pulse** plus 
 
 ## Set it up
 
-From here a board you built works like any Apollo Automation Pulse panel. Follow [Set up your panel](/get-started/setup/) to finish joining Wi-Fi, then [Pick your team](/get-started/pick-your-team/).
+From here a board you built works like any Apollo Automation Pulse panel. Follow [Connect your panel to Wi-Fi](/get-started/setup/) to finish joining Wi-Fi, then [Pick your team](/get-started/pick-your-team/).
 
 ## How updates work
 

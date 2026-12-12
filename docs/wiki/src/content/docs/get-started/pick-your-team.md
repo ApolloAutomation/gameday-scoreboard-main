@@ -2,14 +2,14 @@
 title: "Pick your team"
 description: "Choose the team your panel follows on the panel's device page or from Home Assistant, in any of the twelve leagues, or a golf tour or a racing series."
 sidebar:
-  order: 3
+  order: 4
 ---
 
 Pick your team on the panel's device page. Home Assistant can change the same setting.
 
 ## From the device page
 
-1. Open the device page on any phone or computer on the same Wi-Fi. On a phone, point the camera at the QR code the panel shows when it joins your Wi-Fi. It opens the page by IP address, so there's no `.local` name to type. Or open the panel's address in a browser: the `gameday-xxxxxx.local` name the panel shows when it starts, with your panel's own six characters, like `gameday-2f6a70.local`. If your phone won't open a `.local` address, use the IP address the panel shows instead.
+1. Open the device page on any phone or computer on the same Wi-Fi. On a phone, point the camera at the QR code the panel shows when it joins your Wi-Fi. It opens the page by IP address, so there's no `.local` name to type. Or type the panel's address into a browser with `http://` in front: the `gameday-xxxxxx.local` name the panel shows when it starts, with your panel's own six characters, like `http://gameday-2f6a70.local`. If your phone won't open a `.local` address, use the IP address the panel shows instead.
 2. Tap **Change team**.
 3. Pick a league tab and tap a logo, or type in **Search teams** to find a team in any league.
 
@@ -43,6 +43,8 @@ The page says **Now following the** and the team's name, and the panel switches.
 
 <figcaption>Looking up scores, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
+
+Picture showing twice, or half the board blank? Pick your panel size under **Matrix** in the Setup card. See [Panel sizes](/using/panel-sizes/).
 
 Lost the address? Hold the button on the controller for about 1.5 seconds and the panel shows it again, with the IP address, for 20 seconds.
 

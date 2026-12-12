@@ -41,33 +41,39 @@
   <p class="sub">You need a phone or computer with a web browser, and your Wi-Fi password. It takes a few minutes.</p>
 
   <div class="card">
+    <h2>First: a new Apollo M-1 needs the firmware</h2>
+    <p>A new Apollo M-1 comes with WLED. Install Apollo Automation Pulse on it once from the <a href="https://install.apolloautomation.com/#/m-1">Apollo installer</a>, with Chrome or Edge on a computer and a USB-C cable that carries data, and pick <strong>Apollo Automation Pulse (Rev6 only)</strong>. Step by step: <a href="../docs/get-started/install-firmware/">Install Apollo Pulse on your M-1</a>. Panel already shows <strong>SETUP</strong> or the <strong>APOLLO PULSE</strong> start-up screen? Go on to step 1.</p>
+  </div>
+
+  <div class="card">
     <h2>1. Plug it in</h2>
     <p>Plug in the panel. After a few seconds it shows <strong>SETUP</strong> and a QR code.</p>
   </div>
 
   <div class="card">
     <h2>2. Put it on Wi-Fi</h2>
-    <p>Just installed the firmware from your browser? The installer offers to put the panel on your Wi-Fi as soon as the install finishes. Enter your network name and password there.</p>
+    <p>Just installed the firmware from your browser? The installer offers to put the panel on your Wi-Fi as soon as the install finishes. Pick your network, enter its password and click <strong>Connect</strong>. When it says <strong>Device connected to the network!</strong>, click <strong>Visit Device</strong> to open the panel's page and pick your team.</p>
     <p>Otherwise use the panel's hotspot. While it shows SETUP, the panel also starts its own Wi-Fi network named <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code> (<code>Game Day 2f6a70</code> on older firmware). The QR code on the panel joins it: point the camera of any iPhone or Android phone at the code and tap to join. No app needed. The screen shows the network's name too, so you can also join it from the Wi-Fi list on any phone or laptop.</p>
     <p>A setup page opens. Pick your Wi-Fi network, enter the password and save.</p>
-    <p class="note">No setup page? Tap your phone's notification to sign in to the network, or open <code>192.168.4.1</code> in a browser. If your phone says the network has no internet, choose to stay connected.</p>
+    <p class="note">No setup page? Tap your phone's notification to sign in to the network, or open <code>192.168.4.1</code> in a browser. If your phone says the network has no internet, choose to stay connected. On Android, if the page still won't load, turn off mobile data while you set the panel up, then turn it back on.</p>
+    <p class="note">When the panel joins your Wi-Fi, its hotspot goes away. Make sure your phone is back on your home Wi-Fi, not mobile data, before you scan the next QR code.</p>
   </div>
 
   <div class="card">
     <h2>3. Pick your team</h2>
     <p>Once it's on your Wi-Fi, the panel's QR code opens its page. Scan it with your phone's camera, with the phone on the same Wi-Fi, and pick your team.</p>
-    <p>The panel also shows its address, like <code>gameday-2f6a70.local</code>, to open in any browser. If your phone won't open a <code>.local</code> address, scan the code instead, or hold the button on the controller for 1.5 seconds and the panel shows the number version too.</p>
+    <p>The panel also shows its address, like <code>gameday-2f6a70.local</code>. Type it into any browser with <code>http://</code> in front, like <code>http://gameday-2f6a70.local</code>. If your phone won't open a <code>.local</code> address, scan the code instead, or hold the button on the controller for 1.5 seconds and the panel shows the number version too.</p>
     <p>Home Assistant finds the panel as a new ESPHome device, and can pick the team too.</p>
   </div>
 
   <div class="card">
     <h2>Use 2.4 GHz Wi-Fi</h2>
-    <p>The panel only joins 2.4 GHz networks. If your router has separate names for 2.4 GHz and 5 GHz, pick the 2.4 GHz one. Use your main network, not a guest network: a guest network can keep your phone from reaching the panel afterwards.</p>
+    <p>The panel only joins 2.4 GHz networks. If your router has separate names for 2.4 GHz and 5 GHz, pick the 2.4 GHz one. One name for both bands works too: the panel uses the 2.4 GHz part. Use your main network, not a guest network: a guest network can keep your phone from reaching the panel afterwards.</p>
   </div>
 
   <div class="card">
     <h2>New router or Wi-Fi password?</h2>
-    <p>The panel says <strong>Wi-Fi lost, reconnecting</strong> while it tries to get back on. Within a few minutes it brings up its hotspot and says <strong>Wi-Fi lost, scan to fix</strong> with a QR code. Scan the code with your phone's camera to join the hotspot, and give the panel the new network or password on the setup page, as above.</p>
+    <p>The panel says <strong>Wi-Fi lost, reconnecting</strong> while it tries to get back on. About 3 minutes after the Wi-Fi goes away, restarting once along the way, it brings up its hotspot and says <strong>Wi-Fi lost, scan to fix</strong> with a QR code. Scan the code with your phone's camera to join the hotspot, and give the panel the new network or password on the setup page, as above.</p>
   </div>
 
   <div class="card" id="remote">
@@ -83,11 +89,11 @@
 
   <div class="card">
     <h2>Reinstalling the firmware</h2>
-    <p>You don't need this to set up a panel. The <a href="../">installer page</a> reinstalls the firmware from a desktop browser over USB and erases the panel's settings. Use it to bring back a panel that won't start. Pick your controller on the installer page: an Apollo M-1 (Rev6) or another MoonHub75 board takes an Apollo M-1 choice, the scoreboard75 controller board its own.</p>
+    <p>An Apollo M-1 needs this once, since it comes with WLED (see the top of this page). A panel that already runs Apollo Automation Pulse updates over Wi-Fi and doesn't need it. The <a href="../">installer page</a> reinstalls the firmware from a desktop browser over USB and erases the panel's settings. Use it to bring back a panel that won't start. Pick your controller on the installer page: an Apollo M-1 (Rev6) or another MoonHub75 board takes an Apollo M-1 choice, the scoreboard75 controller board its own.</p>
   </div>
 
   <footer>
-    Questions or something not working? See <a href="../support/">Support</a>. The full guide to every setting and each sport is in the <a href="../docs/">docs</a>.
+    Questions or something not working? See <a href="../docs/help/troubleshooting/">Troubleshooting</a> and <a href="../support/">Support</a>. The full guide to every setting and each sport is in the <a href="../docs/">docs</a>.
   </footer>
 </main>
 </body>

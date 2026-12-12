@@ -41,8 +41,14 @@
   <p class="sub">Common fixes, and how to reach us for anything else.</p>
 
   <div class="card">
+    <h2>The installer can't find the controller, or the install fails</h2>
+    <p>Installing needs Chrome or Edge on a computer. Use a USB-C cable that carries data, since many charging cables don't, and plug it straight into the computer, not a hub or monitor. Still not listed, or the install stops? Unplug the cable from the controller, hold the boot button on the controller (on an Apollo M-1, the left button), plug the cable back in while you hold it, let go and install again.</p>
+    <p class="note">Step by step: <a href="../docs/get-started/install-firmware/#troubleshooting-the-install">Troubleshooting the install</a>.</p>
+  </div>
+
+  <div class="card">
     <h2>The panel's page won't open</h2>
-    <p>Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi. It opens the panel's page by IP address, which works on phones that won't open <code>.local</code> names. Your phone has to be on the same Wi-Fi network as the panel. Or type the panel's name, like <code>gameday-xxxxxx.local</code>, or its IP address into a browser. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.</p>
+    <p>Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi. It opens the panel's page by IP address, which works on phones that won't open <code>.local</code> names. Your phone has to be on the same Wi-Fi network as the panel. Or type the panel's name into a browser with <code>http://</code> in front, like <code>http://gameday-2f6a70.local</code>, or its IP address. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.</p>
     <p class="note">A guest network, or a phone on mobile data, can keep the phone and the panel apart.</p>
   </div>
 
@@ -66,7 +72,7 @@
 
   <div class="card">
     <h2>Lines on the panel, or the wrong colors</h2>
-    <p>Unplug the panel for 10 seconds and plug it back in. Reboot on the page doesn't cut the power, so it won't clear this. If the lines or the colors come back, <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main/issues">open an issue on GitHub</a>.</p>
+    <p>Unplug the panel for 10 seconds and plug it back in. Reboot on the page doesn't cut the power, so it won't clear this. If the lines or the colors come back, unplug the power and reseat the connection between the controller and the panel. Still there on an Apollo M-1? That's the hardware: contact Apollo Automation support (below). On a board you built, <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main/issues">open an issue on GitHub</a>.</p>
   </div>
 
   <div class="card">
@@ -102,8 +108,13 @@
     <p>If it stays dark or keeps restarting, reinstall the firmware from the <a href="../">installer page</a>, where you pick your controller, with a USB cable and a desktop browser such as Chrome or Edge. That erases its settings, so set it up again afterwards.</p>
   </div>
 
+  <div class="card" id="apollo">
+    <h2>Hardware, orders and general help</h2>
+    <p>For your Apollo M-1 itself, like lines or dead pixels that a restart and reseating don't fix, a missing or damaged part, or an order, contact Apollo Automation: email <a href="mailto:support@apolloautomation.com">support@apolloautomation.com</a> or use their <a href="https://apolloautomation.com/pages/contact-us">contact page</a>. For general help and tips from other owners, Apollo Automation has a <a href="https://discord.apolloautomation.com/">Discord community</a> and a <a href="https://forum.apolloautomation.com/">forum</a>.</p>
+  </div>
+
   <div class="card">
-    <h2>Something else</h2>
+    <h2>Something else, or a bug in the firmware</h2>
     <p><a href="https://github.com/ApolloAutomation/gameday-scoreboard-main/issues">Open an issue on GitHub</a>. Say what the panel was doing, and include the firmware version from the panel's page if you can. Issues are public, so leave out Wi-Fi passwords.</p>
     <p class="note">The full guide to setup, every setting, each sport and more fixes is in the <a href="../docs/">docs</a>.</p>
   </div>
