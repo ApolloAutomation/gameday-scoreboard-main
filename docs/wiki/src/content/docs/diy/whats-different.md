@@ -48,4 +48,4 @@ For a panel you built, [open an issue on GitHub](https://github.com/ApolloAutoma
 
 ## Rather not build one?
 
-The [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) comes put together. Install this firmware on it once from your browser. See [Install the firmware](/get-started/install-firmware/).
+The [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) needs no wiring: if the controller came separately, press it onto the back of the panel. Install this firmware on it once from your browser. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/).

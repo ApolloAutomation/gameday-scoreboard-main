@@ -97,13 +97,14 @@ On Wi-Fi, the screens where the panel isn't busy, like the QR code after joining
 | --- | --- | --- |
 | **Starting** | The panel has power and is starting up. | Wait a few seconds. |
 | **SETUP / Starting / hotspot** | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot is starting. | Wait a moment. |
-| **SETUP / Scan to / join Wi-Fi**, with a QR code | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot is up. The QR code is the hotspot's Wi-Fi code. | Point your phone's camera at the QR code and tap to join, then pick your network on the setup page. If no page opens, open `192.168.4.1` in a browser. Or join the hotspot by name (the panel shows it in turn), or use the installer's Wi-Fi dialog. See [Set up your panel](/get-started/setup/). |
+| **SETUP / Scan to / join Wi-Fi**, with a QR code | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot is up. The QR code is the hotspot's Wi-Fi code. | Point your phone's camera at the QR code and tap to join, then pick your network on the setup page. If no page opens, open `192.168.4.1` in a browser. Or join the hotspot by name (the panel shows it in turn), or use the installer's Wi-Fi dialog. See [Connect your panel to Wi-Fi](/get-started/setup/). |
 | **Join Wi-Fi / Apollo Pulse / 2f6a70** | The panel's own hotspot is up, named `Apollo Pulse 2f6a70`. It takes turns with the hotspot's QR code. | Scan the code, or join that network from any phone or laptop to set it up. |
 | **Unplug it to / rejoin / saved Wi-Fi** | The panel is in setup after a Wi-Fi reset and still knows its saved networks. It takes turns with **SETUP**. | Set it up on a new network, or unplug it and plug it back in to go back to the networks it knows. It goes back by itself after 15 minutes, or up to 10 minutes later if you're still on its hotspot. See [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). |
 | **Connecting** and a network name (**Connecting to** on three or four panels, or two rows of two) | The panel is joining a network it already knows. | Wait. |
 | **JOINING** and a network name | The panel is joining a network you just gave it, from the hotspot's setup page, the installer or Home Assistant over Bluetooth. | Wait. If the name is wrong, give it the network again. |
+| **Can't join** and a network name, with **retrying** | The panel couldn't get on the network you gave it and is trying again. Its hotspot isn't up yet. | Wait a moment: the hotspot's QR code and **scan to fix** follow. Then check the password and give it the network again. |
 | A QR code, with **Scan to / pick your / team** beside it on the 128x64 panel | The panel joined your Wi-Fi. The QR code opens its device page by IP address. | Scan it with your phone's camera, on the same Wi-Fi, and pick your team. Or wait for the address. |
-| **Open gameday-2f6a70.local** | The panel's device page address. | Open it in a browser on the same Wi-Fi. |
+| **Open gameday-2f6a70.local** | The panel's device page address. | Type it into a browser on the same Wi-Fi with `http://` in front, like `http://gameday-2f6a70.local`. |
 | **Looking up scores** | The panel is loading its first scoreboard, at start-up or after you change the team. It shows for up to 10 seconds. | Wait. |
 
 <figure class="panel-row">
@@ -204,7 +205,7 @@ These show on the board or in the ticker.
 | **Postponed**, **Canceled** or **Suspended** | The game ended without being played out. A canceled or postponed golf tournament or race shows its name and **Canceled** or **Postponed**. | Nothing. |
 | **Sat TBD** | ESPN hasn't set the game's start time yet. | Nothing. The time shows once ESPN has it. |
 | **Today TBD** for a minor league team | Game 2 of a minor league doubleheader, which has no start time until it starts. | Nothing. See [Baseball: minor leagues](/using/minor-league-baseball/). |
-| **IP 192.168.1.50 \| gameday-2f6a70.local** at the start of the ticker | The panel just joined Wi-Fi, and these are its IP address and `.local` name. It goes after 30 seconds. It also runs under a message that fills the board, like **Getting ready** or **Can't reach ESPN**, which otherwise has no ticker. | To open the device page, open either one in a browser on the same Wi-Fi; use the IP address if your phone won't open the `.local` one. |
+| **IP 192.168.1.50 \| gameday-2f6a70.local** at the start of the ticker | The panel just joined Wi-Fi, and these are its IP address and `.local` name. It goes after 30 seconds. It also runs under a message that fills the board, like **Getting ready** or **Can't reach ESPN**, which otherwise has no ticker. | To open the device page, type either one into a browser on the same Wi-Fi, the `.local` one with `http://` in front; use the IP address if your phone won't open the `.local` one. |
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -231,6 +232,9 @@ These show on Weather, the Flight Tracker, Stocks & Crypto or F1, on the main bo
 | **Can't reach flight data** | Three reads in a row failed, and the panel has no planes from the last 3 minutes. | Check the internet connection. The panel keeps trying. |
 | **Can't reach Yahoo Finance**, or **Can't reach Yahoo Finance, Kraken or Nasdaq**, in the ticker | Stocks & Crypto has no prices yet, because its reads keep failing: from Yahoo Finance, or from its backups too. | Check the internet connection. The panel keeps trying. See [Stocks & Crypto](/using/markets/). |
 | **Can't reach the F1 schedule** in the ticker | F1 can't read the season's schedule, so it has nothing to show yet. | Check the internet connection. The panel keeps trying. See [F1](/using/f1/). |
+| **Loading weather** or **Loading radar** | Weather's first forecast or radar picture is on its way. | Wait. |
+| **No planes nearby**, with **Checked out to** and a distance | The Flight Tracker found nothing flying within that distance of your home. | Nothing. See [Flight Tracker](/using/flights/). |
+| **No F1 races scheduled** in the ticker | F1 read the schedule, and the next season isn't listed yet. | Nothing. See [F1](/using/f1/). |
 | **Pick the second team on the device page** in the second area | The second area is set to **A second team's game**, with no team picked. | Pick one under **Shows** in the Quick settings card. See [The second area](/using/panel-sizes/#the-second-area). |
 
 <figure class="panel-shot" data-panel="128x64">

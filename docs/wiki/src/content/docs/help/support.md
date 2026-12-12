@@ -1,15 +1,26 @@
 ---
 title: "Get support"
-description: "How to get help with Apollo Automation Pulse on GitHub, what to include in an issue, and where to find the crash report."
+description: "How to get help with Apollo Automation Pulse: Apollo Automation's support for the M-1, GitHub issues for firmware bugs, what to include, and where to find the crash report."
 sidebar:
   order: 5
 ---
 
 Try [Troubleshooting](/help/troubleshooting/) and [What the panel is telling you](/help/panel-messages/) first. Most problems have a fix there.
 
+## Bought an Apollo M-1?
+
+For anything about the hardware, like lines or dead pixels that a restart and reseating don't fix, a missing or damaged part, or an order, contact Apollo Automation:
+
+- **Email:** support@apolloautomation.com
+- **Contact page:** [apolloautomation.com/pages/contact-us](https://apolloautomation.com/pages/contact-us)
+- **Discord:** Apollo Automation's [Discord community](https://discord.apolloautomation.com/), for live help from the team and other owners
+- **Forum:** Apollo Automation's [forum](https://forum.apolloautomation.com/), for questions and tips
+
+General questions about using the panel are welcome there too. For a bug in the firmware, open an issue on GitHub, below.
+
 ## Open an issue on GitHub
 
-Support is on GitHub. [Open an issue](https://github.com/ApolloAutomation/gameday-scoreboard-main/issues) and pick the bug or feature form. Bug reports from any panel are welcome, whether it's an Apollo M-1, a scoreboard75 controller board or a board you built. Issues are public, so leave out Wi-Fi passwords.
+Firmware bugs and feature requests go on GitHub. [Open an issue](https://github.com/ApolloAutomation/gameday-scoreboard-main/issues) and pick the bug or feature form. Bug reports from any panel are welcome, whether it's an Apollo M-1, a scoreboard75 controller board or a board you built. Issues are public, so leave out Wi-Fi passwords.
 
 Include what you can of this:
 

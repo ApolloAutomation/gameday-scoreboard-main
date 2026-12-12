@@ -3,14 +3,17 @@ title: Apollo Automation Pulse
 description: "How to set up, use and build Apollo Automation Pulse, an LED panel that follows your team's games live and can show the weather, the planes overhead, your stocks and coins, or Formula 1."
 template: splash
 hero:
-  tagline: Set it up, pick your team, and let it follow the game.
+  tagline: Install it on your M-1, pick your team, and let it follow the game.
   image:
     file: ../../assets/panel/touchdown-128x64.gif
     alt: "A touchdown on the panel: the run play, then the splash"
   actions:
-    - text: Set up your panel
-      link: get-started/setup/
+    - text: Install on your M-1
+      link: get-started/install-firmware/
       icon: right-arrow
+    - text: Connect to Wi-Fi
+      link: get-started/setup/
+      variant: secondary
     - text: Browse the help
       link: help/troubleshooting/
       variant: minimal
@@ -18,16 +21,12 @@ hero:
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Apollo Automation Pulse follows your team's games live, and can show the weather, the planes flying nearby, your stocks and coins, or Formula 1 instead. It used to be called Game Day Scoreboard. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse, and the panel's address is still `gameday-xxxxxx.local`. Home Assistant lists the panel as Game Day Scoreboard and its six characters.
+Apollo Automation Pulse follows your team's games live, and can show the weather, the planes flying nearby, your stocks and coins, or Formula 1 instead. It used to be called Game Day Scoreboard. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse, and the panel's address is still `gameday-xxxxxx.local`. Home Assistant lists the panel as `Apollo Automation Pulse 2f6a70`, with your panel's six characters, and a panel that updates from the old name keeps its entity ids, so your automations and dashboards keep working. A panel that hasn't updated yet still shows `Game Day Scoreboard 2f6a70` until it updates.
 
 The pictures in these docs are drawn by the panel's own software, with a team's badge where your panel shows its logo and without the fireworks behind a splash.
 
-:::note[Coming in the next release]
-When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working. A panel on older firmware still shows the old name.
-:::
-
 <CardGrid>
-	<LinkCard title="Get started" description="Plug it in, join Wi-Fi and pick your team." href="get-started/" />
+	<LinkCard title="Get started" description="Install it on your M-1, join Wi-Fi and pick your team." href="get-started/" />
 	<LinkCard title="Using your panel" description="Settings, favorites, the other displays and Home Assistant." href="using/" />
 	<LinkCard title="Help" description="Fixes for the things that go wrong." href="help/" />
 	<LinkCard title="DIY, run it on your own board" description="Boards, panels and wiring for a build of your own." href="diy/" />

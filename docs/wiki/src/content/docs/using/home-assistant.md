@@ -9,11 +9,13 @@ Nothing about the panel needs Home Assistant. It reads ESPN, runs its own device
 
 ## Adding it
 
-The panel joins Home Assistant through the ESPHome integration, which comes with Home Assistant. Put the panel on your Wi-Fi first (see [Set up your panel](/get-started/setup/)).
+The panel joins Home Assistant through the ESPHome integration, which comes with Home Assistant. Put the panel on your Wi-Fi first, from its hotspot or from Home Assistant over Bluetooth (see [Connect your panel to Wi-Fi](/get-started/setup/#or-set-it-up-from-home-assistant-over-bluetooth)).
 
 1. With Home Assistant on the same network, it discovers the panel as a new ESPHome device. A notification says a new device was discovered, and **Settings → Devices & services** lists it under **Discovered**.
 2. Press **Add** (or **Configure**) and confirm. The prebuilt firmware has no API encryption key, so there is no key to enter.
 3. Pick an area for the panel if you like, and finish.
+
+On the panel's device page in Home Assistant, **Visit** opens the panel's own device page, where you pick your team and change its settings.
 
 This button opens Home Assistant at **Settings → Devices & services**, where a discovered panel waits:
 
@@ -27,11 +29,9 @@ Once it's added, the panel shows up as a device under the ESPHome integration, w
 
 [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=esphome)
 
-Home Assistant names the device **Game Day Scoreboard** and the panel's six characters, like `Game Day Scoreboard 2f6a70`, and its entities' names start with it, like **Game Day Scoreboard 2f6a70 Team**. That's the panel's name from before it was called Apollo Automation Pulse: it's the same panel, and you can rename the device in Home Assistant.
+Home Assistant names the device **Apollo Automation Pulse** and the panel's six characters, like `Apollo Automation Pulse 2f6a70`, and its entities' names start with it, like **Apollo Automation Pulse 2f6a70 Team**. A panel added under that name gets entity ids from it, like `select.apollo_automation_pulse_2f6a70_team`. You can rename the device in Home Assistant.
 
-:::note[Coming in the next release]
-When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entities' names follow, like **Apollo Automation Pulse 2f6a70 Team**, but their entity ids stay the same, so your automations and dashboards keep working. A panel you add after it's on the next release gets entity ids from the new name, like `select.apollo_automation_pulse_2f6a70_team`. A panel adopted in ESPHome Device Builder keeps the name Device Builder wrote into its configuration until you change `friendly_name` there. A panel on older firmware keeps the old device name, but its **Firmware** entity titles the update **Apollo Automation Pulse**.
-:::
+The product used to be called Game Day Scoreboard. When a panel added under that name updates, Home Assistant renames it to `Apollo Automation Pulse 2f6a70`, unless you renamed it yourself, and its entity ids stay the same, so your automations and dashboards keep working. A panel adopted in ESPHome Device Builder keeps the name Device Builder wrote into its configuration until you change `friendly_name` there. A panel that hasn't updated yet still shows `Game Day Scoreboard 2f6a70` until it updates.
 
 Picking a team or a mode from Home Assistant counts as setting the panel up, the same as the device page, so the ticker stops asking you to pick a team.
 

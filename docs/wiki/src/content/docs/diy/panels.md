@@ -60,7 +60,7 @@ Two rows of two, and three or four in a row, can show something else beside the 
 
 With three or four panels:
 
-- **Wi-Fi setup is through the hotspot only.** [Bluetooth setup from Home Assistant](/using/wifi/#adding-a-network) stays off to leave the panels the memory they need. Scan the setup screen's QR code with your phone's camera to join the panel's hotspot. See [Set up your panel](/get-started/setup/).
+- **Wi-Fi setup is through the hotspot only.** [Bluetooth setup from Home Assistant](/using/wifi/#adding-a-network) stays off to leave the panels the memory they need. Scan the setup screen's QR code with your phone's camera to join the panel's hotspot. See [Connect your panel to Wi-Fi](/get-started/setup/).
 - **Size the power supply for all the panels together.** Four panels at full brightness draw about four times what one does.
 
 ## Chain the panels

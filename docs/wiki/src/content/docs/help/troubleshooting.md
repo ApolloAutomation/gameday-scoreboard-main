@@ -7,9 +7,57 @@ sidebar:
 
 Find what you're seeing, then try the fix. Each entry ends with why it happens, in case the fix doesn't take.
 
+## The installer can't find the controller
+
+You clicked **Connect & Install** and the browser's list of ports is empty, or the M-1 isn't in it.
+
+1. Use Chrome or Edge on a computer. Safari, Firefox and phones can't install over USB.
+2. Try another USB-C cable. Many charging cables carry power only.
+3. Plug straight into the computer, not a hub, dock or monitor.
+4. Close any other tab with an installer open, then try again.
+5. On Linux, add your user to the `dialout` group with `sudo usermod -a -G dialout $USER`, then log out and back in.
+6. Still nothing? Start the controller in download mode: unplug the USB cable from the controller, hold the boot button on the controller (on an Apollo M-1, the left button), plug the cable back in while you hold it, then let go. Click **Connect & Install** again.
+
+After a download-mode install, the controller may not restart by itself. Unplug the cable and plug it back in, into the computer or the panel's own power supply, and it starts. See [Troubleshooting the install](/get-started/install-firmware/#troubleshooting-the-install).
+
+**Why:** a charge-only cable never shows the computer a port. A controller that's busy running its firmware doesn't always answer the installer until it starts in download mode.
+
+## The install fails or stops
+
+The installer says **Failed to initialize**, sits at **Preparing installation**, or ends with **Installation failed**.
+
+1. Close the installer's window, unplug the controller and plug it back in.
+2. Start it in download mode, as in [The installer can't find the controller](#the-installer-cant-find-the-controller), and install again.
+3. Keep the installer's tab in front while it works.
+
+A failed install doesn't harm the controller. Run it again until it says **Installation complete!**
+
+**Why:** the installer talks to the controller's chip directly over USB, and a busy controller, a loose cable or a tab in the background can break that conversation part way.
+
+## No Wi-Fi step after installing
+
+The install finished, but the installer never asked for your Wi-Fi.
+
+1. Close the installer.
+2. If the panel doesn't restart by itself, unplug the cable and plug it back in, into the computer or the panel's own power supply. The panel shows **SETUP** and a QR code.
+3. Put it on Wi-Fi from its hotspot. See [Use the panel's hotspot](/get-started/setup/#use-the-panels-hotspot).
+
+**Why:** the installer only offers Wi-Fi when the new firmware answers it in time after the install, which often doesn't happen after a download-mode install. The panel's own hotspot does the same job.
+
+## My phone won't join the panel's hotspot, or the QR code does nothing
+
+- On a single 64x64 panel the QR code takes turns with the words: wait for its 8 second turn.
+- On an iPhone, tap the banner the Camera shows when it reads the code. On Android, use the camera or the QR scanner in your quick settings.
+- Skip the code: open your phone's Wi-Fi settings and join the network named **Apollo Pulse** and your panel's six characters, the name the panel shows in turn. The hotspot has no password. Your phone may say it isn't secure or has no internet. That's expected, and it only runs while the panel is being set up.
+- Don't see the network? The hotspot only runs while the panel is off your Wi-Fi and shows **SETUP** or **scan to fix**. If it says **Wi-Fi / lost / reconnecting**, wait: the hotspot comes up by itself about 90 seconds after you plug the panel in, or about 3 minutes after it lost its Wi-Fi. To start it straight away, use [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi).
+
+Joined, but no page opened? See [The setup page doesn't open](#the-setup-page-doesnt-open).
+
+**Why:** the code is the hotspot's Wi-Fi code, and joining the network by name does exactly the same.
+
 ## The device page won't open
 
-Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi. It opens the device page by IP address, which works on phones that won't open `.local` names. Your phone has to be on the same Wi-Fi network as the panel. Or type the panel's name, like `gameday-2f6a70.local`, or its IP address into a browser. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.
+Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi. It opens the device page by IP address, which works on phones that won't open `.local` names. Your phone has to be on the same Wi-Fi network as the panel. Or type the panel's name into a browser with `http://` in front, like `http://gameday-2f6a70.local`, or its IP address, like `192.168.1.50`. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -18,7 +66,9 @@ Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi
 <figcaption>The address after holding the button, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
-A panel that shows **SETUP** isn't on your Wi-Fi yet. Join its hotspot first. See [Set up your panel](/get-started/setup/).
+Typed the name and got search results? Type `http://` in front of it. Still nothing? Use the IP address instead: some phones and computers can't open `.local` names at all.
+
+A panel that shows **SETUP** isn't on your Wi-Fi yet. Join its hotspot first. See [Connect your panel to Wi-Fi](/get-started/setup/).
 
 **Why:** a guest network, or a phone on mobile data, can keep the phone and the panel apart. Some phones won't open `.local` names, and the IP address works there.
 
@@ -37,7 +87,8 @@ You joined the panel's **Apollo Pulse** hotspot and no page opened.
 
 ## The panel won't join my Wi-Fi
 
-- Pick the 2.4 GHz network. If your router has separate names for 2.4 GHz and 5 GHz, the panel can only use the 2.4 GHz one.
+- Pick the 2.4 GHz network. If your router has separate names for 2.4 GHz and 5 GHz, the panel can only use the 2.4 GHz one. One name for both bands works too.
+- Your network isn't in the setup page's list? It may be 5 GHz only (turn on 2.4 GHz in your router's settings), or the panel may be too far from the router: move it closer for setup.
 - Check the password.
 - Use your main network, not a guest network.
 
@@ -50,7 +101,7 @@ While it joins a network from the hotspot's setup page or the installer, the pan
 <figcaption>Can't join, with the hotspot's code, 128x64</figcaption>
 </figure>
 
-If the panel joins but then says **Wi-Fi needs / sign-in / use home or / a hotspot**, with a QR code, the network wants you to sign in on a web page, like many bar, hotel and dorm networks. The panel can't sign in to those pages. Set it up on a home network or a phone hotspot instead: [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) puts it back into setup so you can. The QR code opens the panel's device page by IP address: from a phone on the same Wi-Fi, scan it and tap **Reset Wi-Fi** in the Device card. If the page won't open, the network keeps devices apart: use the button's Reset Wi-Fi. Once it's on the new network, you can forget the sign-in network under **Wi-Fi networks** on the device page so the panel doesn't go back to it. The message goes away by itself once scores come through.
+If the panel joins but then says **Wi-Fi needs / sign-in / use home or / a hotspot**, with a QR code, the network wants you to sign in on a web page, like many bar, hotel and dorm networks. The panel can't sign in to those pages. Set it up on a home network or a phone hotspot instead: [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) puts it back into setup so you can. The QR code opens the panel's device page by IP address: from a phone on the same Wi-Fi, scan it and tap **Reset Wi-Fi** in the Device card. If the page won't open, the network keeps devices apart: hold the boot button on the controller until the screen says **Release to / reset Wi-Fi**, about 10 seconds, then let go. Once it's on the new network, you can forget the sign-in network under **Wi-Fi networks** on the device page so the panel doesn't go back to it. The message goes away by itself once scores come through.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -72,7 +123,7 @@ The panel says **Wi-Fi / lost / reconnecting** while it tries to get back on. If
 <figcaption>Wi-Fi lost, 128x64</figcaption>
 </figure>
 
-If you changed your router or your Wi-Fi password, wait for the panel's **Apollo Pulse** hotspot to come up, within a few minutes. The panel then says **Wi-Fi / lost / scan to fix**: scan that QR code with your phone's camera to join the hotspot, and give the panel the new network or password on the page that opens. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password).
+If you changed your router or your Wi-Fi password, wait for the panel's **Apollo Pulse** hotspot to come up, about 3 minutes after the Wi-Fi went away. The panel then says **Wi-Fi / lost / scan to fix**: scan that QR code with your phone's camera to join the hotspot, and give the panel the new network or password on the page that opens. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password).
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -123,7 +174,7 @@ The page asks before it restarts the panel with the new layout. For more panels,
 
 1. Unplug the panel's power for 10 seconds and plug it back in. **Reboot** on the device page doesn't cut the power, so it won't clear this.
 2. If the lines or colors come back, unplug the power and reseat the connection between the controller and the panel's input: the ribbon cable, or the controller itself where it plugs onto the panel. Push it in firmly and straight, then plug the power back in.
-3. If they still come back, [open an issue on GitHub](/help/support/).
+3. If they still come back on an Apollo M-1, contact Apollo Automation support for the hardware. On a board you built, open an issue on GitHub. See [Get support](/help/support/).
 
 **Why:** this is almost always the connection between the controller and the panel, not the firmware. A HUB75 panel gets its top half and its bottom half over separate data lines. When a problem starts or stops exactly at the middle row, it follows that split. Colors tell you which line: text that should be white but shows purple is missing its green, since purple is red and blue without the green.
 
@@ -168,7 +219,7 @@ A [USB install](/get-started/install-firmware/) erases everything too.
 
 ## The panel won't start
 
-If it stays dark or keeps restarting, check that it's on the power supply that came with it. If that doesn't help, reinstall the firmware over USB from a desktop browser such as Chrome or Edge. See [Install or reinstall the firmware](/get-started/install-firmware/). That erases its settings, so set it up again afterwards.
+If it stays dark or keeps restarting, check that it's on the power supply that came with it. If that doesn't help, reinstall the firmware over USB from Chrome or Edge on a computer. That erases its settings, so set it up again afterwards. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). If the reinstall won't start, see [The installer can't find the controller](#the-installer-cant-find-the-controller).
 
 **Why:** a USB install replaces everything on the controller, so it brings back a panel that can't start the firmware it has.
 

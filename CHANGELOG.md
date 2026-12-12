@@ -15,6 +15,19 @@ bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there. It starts
 at v2026.10.1, the first release from Apollo Automation.
 
+## v2026.12.0
+
+The scoreboard is now called Apollo Automation Pulse: Home Assistant and the device page show the new name, and the docs have a step-by-step install guide for the M-1 and pictures of the panel's screens.
+
+- Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working.
+- The device page's heading says **Apollo Automation Pulse**. The panel's own screens, its setup hotspot and the browser tab keep the shorter **Apollo Pulse**. The link to the project on GitHub at the foot of the device page now says **Source code**.
+- The panel's address is still `gameday-2f6a70.local`, with your panel's six characters, and it updates the same way.
+- The heat and power warnings have new icons that stay readable over any team color.
+- The docs have a step-by-step guide for installing on an M-1 that comes with WLED, with its own troubleshooting and questions, a guide to connecting the panel to Wi-Fi, including over Bluetooth from Home Assistant, and a guide for going back to WLED. The installer pages have a **Need help?** link.
+- The docs show pictures and short clips of the panel's screens and the device page, drawn by the panel's own software.
+- On a panel in a bar, the device page no longer shows the **Something wrong?** button. The bar note stays.
+- Updating keeps your team, favorites and every other setting.
+
 ## v2026.11.15
 
 During a game the ticker stops repeating what the board already shows, and adds the game leaders, the chance to win and other live scores.

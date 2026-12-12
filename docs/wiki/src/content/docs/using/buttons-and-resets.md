@@ -5,7 +5,7 @@ sidebar:
   order: 14
 ---
 
-The controller has one button, the boot button. A quick press turns the panel on or off. Holding it shows the panel's address, resets its Wi-Fi or erases everything, so you can get back in without the device page.
+The controller's boot button (on an Apollo M-1, the left button) is the one this page is about. A quick press turns the panel on or off. Holding it shows the panel's address, resets its Wi-Fi or erases everything, so you can get back in without the device page.
 
 ## Presses and holds
 
@@ -34,7 +34,7 @@ The address hold is the quickest way to find the panel again. See [Wi-Fi](/using
 
 Reset Wi-Fi is for a new router, a new Wi-Fi password, or moving the panel to another network. Start it by letting go of the button between 10 and 20 seconds, or with **Reset Wi-Fi** in the Device card on the device page. The page asks you to confirm first.
 
-The panel keeps the Wi-Fi networks it has saved and restarts into setup for 15 minutes. It starts its own hotspot and shows **SETUP / Scan to / join Wi-Fi** with the hotspot's QR code. Scan it with your phone's camera to join the hotspot and pick the new network; see [Set up your panel](/get-started/setup/). The new network goes to the top of the saved list.
+The panel keeps the Wi-Fi networks it has saved and restarts into setup for 15 minutes. It starts its own hotspot and shows **SETUP / Scan to / join Wi-Fi** with the hotspot's QR code. Scan it with your phone's camera to join the hotspot and pick the new network; see [Connect your panel to Wi-Fi](/get-started/setup/). The new network goes to the top of the saved list.
 
 <figure class="panel-shot" data-panel="128x64">
 

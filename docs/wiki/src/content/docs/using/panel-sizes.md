@@ -328,7 +328,7 @@ The logo is the one the panel already has for the board. If it hasn't downloaded
 <figcaption>Matrix in the Setup card on the device page</figcaption>
 </figure>
 
-For **Two rows of two**, a **How the rows are mounted** choice appears under the pictures once the panel is back: **Bottom row upside down** (folded under, where a new panel starts), **All upright** or **Top row upside down**. Changing it restarts the panel too. See [Panels and power](/diy/panels/#chain-the-panels) for the wiring.
+For **Two rows of two**, a **How the rows are mounted** choice appears under the pictures once the panel is back: **Bottom row upside down** (folded under, where a new panel starts), **Top row upside down** or **All upright**. Changing it restarts the panel too. See [Panels and power](/diy/panels/#chain-the-panels) for the wiring.
 
 Your team and settings stay as they were. A [factory reset](/using/buttons-and-resets/) puts the layout back to the one the firmware starts on: 128x64 on the scoreboard75 controller board, and 64x64 on an Apollo M-1 or a board you built on its pinout. An M-1 installed with the 128x64 choice returns to 128x64 until its first update, and to 64x64 after it, since updates come from the one-panel build.
 
@@ -339,7 +339,7 @@ If the layout doesn't match the panel, the picture looks wrong:
 - **The picture shows twice, side by side** (two QR codes during setup, for example): the panel is set to one 64x64 panel but is a 128x64 display. Pick **One 128x64 panel**.
 - **Half the board is blank, or only part of it shows**: the panel is set to 128x64 but is a single 64x64 panel. Pick **One 64x64 panel**.
 - **The picture repeats across the panels, or some panels stay dark**: the count doesn't match. Pick the picture with as many panels as you have.
-- **The parts of a three or four wide board show in the wrong order**: put the panels in the reverse order. Seen from the front, the panel with the board goes at the right-hand end.
+- **The parts of a three or four wide board show in the wrong order**: put the panels in the reverse order. Seen from the front, the panel the controller plugs into goes at the right-hand end. See [Chain the panels](/diy/panels/#chain-the-panels).
 - **Part of a two rows of two board is upside down**: the wiring choice doesn't match how the rows are mounted.
 
 | You picked | What you see | Pick instead |

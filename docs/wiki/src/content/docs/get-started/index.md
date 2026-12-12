@@ -1,6 +1,6 @@
 ---
 title: "Get started"
-description: "What Apollo Automation Pulse is, what you need, and the three steps from the box to your team's score on the wall."
+description: "What Apollo Automation Pulse is, what you need, and the steps from the box to your team's score on the wall: install, Wi-Fi, panel size and team."
 sidebar:
   order: 1
 ---
@@ -56,25 +56,25 @@ It isn't only for games. Under **Showing** on the device page, the panel can sho
 <figcaption>Other displays on one panel, with a sample forecast, a sample plane and made-up prices. The airline's code stands in for its logo.</figcaption>
 </figure>
 
-Apollo Automation Pulse used to be called Game Day Scoreboard. The panel's address is still `gameday-xxxxxx.local`, with your panel's six characters, and Home Assistant lists it as **Game Day Scoreboard** and those six characters.
-
-:::note[Coming in the next release]
-When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working. A panel on older firmware keeps the old device name, but its **Firmware** entity titles the update **Apollo Automation Pulse**.
-:::
+Apollo Automation Pulse used to be called Game Day Scoreboard. The panel's address is still `gameday-xxxxxx.local`, with your panel's six characters, and Home Assistant lists it as **Apollo Automation Pulse** and those six characters. A panel that updates from the old name keeps its entity ids, so your automations and dashboards keep working. A panel that hasn't updated yet still shows `Game Day Scoreboard 2f6a70` until it updates.
 
 ## What you need
 
-- A panel running Apollo Automation Pulse: an [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) (Rev6), a scoreboard75 controller board with its panel and power supply, or a board you built.
-- A 2.4 GHz Wi-Fi network and its password. The panel can't join a 5 GHz network.
+- An [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) with a Rev6 controller, a scoreboard75 controller board with its panel and power supply, or a board you built.
+- For an M-1: a Windows, Mac, Linux or ChromeOS computer with Chrome or Edge, and a USB-C cable that carries data, to install the firmware once.
+- A 2.4 GHz Wi-Fi network and its password. The panel can't join a 5 GHz network, but one name for both bands works.
 - A phone or laptop with a web browser.
 
-Built your own on a MoonHub75 board or another ESP32-S3 board, or putting the firmware on an Apollo M-1? Start with the [DIY pages](/diy/).
+Putting the firmware on an Apollo M-1? See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). Built your own on a MoonHub75 board or another ESP32-S3 board? Start with the [DIY pages](/diy/).
 
 ## From the box to your team
 
-1. **Plug it in.** Connect the power supply. After a few seconds the panel shows **SETUP** and a QR code that joins its own **Apollo Pulse** hotspot. See [Set up your panel](/get-started/setup/).
-2. **Put it on your Wi-Fi.** Point your phone's camera at the QR code to join the hotspot, or join it from any phone or laptop, and pick your network on the page that opens. Right after an install, the installer's Wi-Fi dialog does it too. Both are on [Set up your panel](/get-started/setup/).
-3. **Pick your team.** Once the panel is on your Wi-Fi, its QR code opens its own web page, the device page. Choose your team there, or from [Home Assistant](/using/home-assistant/). See [Pick your team](/get-started/pick-your-team/).
+1. **Install the firmware.** An Apollo M-1 comes with WLED. Install Apollo Automation Pulse on it once from your computer's browser, which takes about five minutes. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). Skip this if your panel already shows **APOLLO PULSE** when it starts.
+2. **Put it on your Wi-Fi.** Right after the install, the installer's Wi-Fi step does it, and its **Visit Device** button opens the panel's page. Otherwise a panel that isn't on Wi-Fi yet shows **SETUP** and a QR code: point your phone's camera at it to join the panel's own **Apollo Pulse** hotspot, and pick your network on the page that opens. See [Connect your panel to Wi-Fi](/get-started/setup/).
+3. **Set the panel size, if it's bigger than one 64x64.** An M-1 starts set up for one 64x64 panel. On a 128x64 panel or more panels, pick yours under **Matrix** in the Setup card on the device page. See [Panel sizes](/using/panel-sizes/).
+4. **Pick your team.** Once the panel is on your Wi-Fi, its QR code opens its own web page, the device page. Choose your team there, or from [Home Assistant](/using/home-assistant/). See [Pick your team](/get-started/pick-your-team/).
+
+Want WLED back later? See [Going back to WLED](/get-started/back-to-wled/).
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -92,11 +92,7 @@ Built your own on a MoonHub75 board or another ESP32-S3 board, or putting the fi
 <figcaption>The code that joins the panel's hotspot, then the code that opens its device page</figcaption>
 </figure>
 
-The panel, its hotspot and the device page shorten the name to Apollo Pulse: the hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, the start-up and setup screens say **APOLLO PULSE**, and the device page's heading and browser tab say **Apollo Pulse**.
-
-:::note[Coming in the next release]
-The device page's heading says **Apollo Automation Pulse**.
-:::
+The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse: the hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, the start-up and setup screens say **APOLLO PULSE**, and the browser tab says **Apollo Pulse**. The device page's heading says **Apollo Automation Pulse**.
 
 That's all the setup there is, and there's no app to install. Before a game the panel shows the matchup and the start time. When the game starts it switches to the live board, celebrates scores, and stays on the final for a while before it looks up the next game.
 
