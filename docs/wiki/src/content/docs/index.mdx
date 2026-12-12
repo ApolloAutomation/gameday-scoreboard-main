@@ -3,7 +3,7 @@ title: Apollo Automation Pulse
 description: "How to set up, use and build Apollo Automation Pulse, an LED panel that follows your team's games live and can show the weather, the planes overhead, your stocks and coins, or Formula 1."
 template: splash
 hero:
-  tagline: Install it on your M-1, pick your team, and let it follow the game.
+  tagline: Made for the Apollo M-1 LED Matrix. Install it on your M-1, pick your team, and let it follow the game.
   image:
     file: ../../assets/panel/touchdown-128x64.gif
     alt: "A touchdown on the panel: the run play, then the splash"
@@ -21,7 +21,9 @@ hero:
 
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-Apollo Automation Pulse follows your team's games live, and can show the weather, the planes flying nearby, your stocks and coins, or Formula 1 instead. It used to be called Game Day Scoreboard. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse, and the panel's address is still `gameday-xxxxxx.local`. Home Assistant lists the panel as `Apollo Automation Pulse 2f6a70`, with your panel's six characters, and a panel that updates from the old name keeps its entity ids, so your automations and dashboards keep working. A panel that hasn't updated yet still shows `Game Day Scoreboard 2f6a70` until it updates.
+Apollo Automation Pulse (formerly Game Day Scoreboard) is firmware made for the [Apollo M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix). It follows your team's games live, and can show the weather, the planes flying nearby, your stocks and coins, or Formula 1 instead. The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse, and the panel's address is `gameday-xxxxxx.local`. Home Assistant lists the panel as `Apollo Automation Pulse 2f6a70`, with your panel's six characters.
+
+It can also run on [boards you build yourself](diy/).
 
 The pictures in these docs are drawn by the panel's own software, with a team's badge where your panel shows its logo and without the fireworks behind a splash.
 
