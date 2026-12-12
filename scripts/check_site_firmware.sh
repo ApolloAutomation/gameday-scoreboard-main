@@ -2,7 +2,7 @@
 # Refuse to publish a site that would break updates: every variant's manifest
 # must exist, match the release tag, and point only at files that are there
 # and whose md5 and sha256 match the manifest's.
-# Usage: scripts/check_site_firmware.sh <site dir> <tag, e.g. v1.5.4>
+# Usage: scripts/check_site_firmware.sh <site dir> <tag, e.g. v2026.11.15>
 #        scripts/check_site_firmware.sh --beta <site dir>
 #        scripts/check_site_firmware.sh --follow-beta <site dir> [version]
 # --beta checks the bar panels' beta channel (site/firmware/beta/<variant>/)

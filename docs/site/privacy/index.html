@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy - Game Day Scoreboard</title>
-  <meta name="description" content="No account, no cloud service and no tracking. What the Game Day Scoreboard panel and app talk to, and what they never collect.">
+  <title>Privacy - Apollo Automation Pulse</title>
+  <meta name="description" content="No account, no cloud service and no tracking. What the Apollo Automation Pulse panel and its web page talk to, and what they never collect.">
   <link rel="canonical" href="https://apolloautomation.github.io/gameday-scoreboard-main/privacy/">
-  <meta property="og:site_name" content="Game Day Scoreboard">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta property="og:site_name" content="Apollo Automation Pulse">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Privacy - Game Day Scoreboard">
-  <meta property="og:description" content="No account, no cloud service and no tracking. What the Game Day Scoreboard panel and app talk to, and what they never collect.">
+  <meta property="og:title" content="Privacy - Apollo Automation Pulse">
+  <meta property="og:description" content="No account, no cloud service and no tracking. What the Apollo Automation Pulse panel and its web page talk to, and what they never collect.">
   <meta property="og:url" content="https://apolloautomation.github.io/gameday-scoreboard-main/privacy/">
   <meta property="og:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="An LED scoreboard showing a final score, HBR 24, IRN 10, and HBR WINS!">
+  <meta property="og:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:site" content="@GameDayScore">
   <meta name="twitter:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
-  <meta name="twitter:image:alt" content="An LED scoreboard showing a final score, HBR 24, IRN 10, and HBR WINS!">
+  <meta name="twitter:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <style>
     :root { color-scheme: dark; }
     body { margin: 0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b0f14; color: #e6edf3; }
@@ -36,11 +36,11 @@
 <body>
 <main>
   <h1>Privacy</h1>
-  <p class="sub">Effective 2026-11-15. This version adds the public time servers the panel sets its clock from and the script from ESPHome's site that the panel's web page loads in firmware v2026.11.7 and earlier, with the Iconify servers that script asks for icons, and says where the panel's crash report stays.</p>
+  <p class="sub">Effective December 9, 2026. This version covers only the panel, its web page and this site.</p>
 
   <div class="card">
     <h2>The short version</h2>
-    <p>There's no account, no cloud service, and nothing tracking you. The app and the panel talk to each other over your home network, and the panel talks to ESPN for scores, to MLB for minor league baseball scores, to HockeyTech for AHL and ECHL scores, to GitHub for firmware updates, to public time servers for the time of day, and, only while it shows one of its other displays or has Stocks &amp; Crypto picked behind the night hours' clock, to Jolpica and a weather service for F1, to Yahoo Finance, Kraken and Nasdaq for Stocks &amp; Crypto prices and to logo services for their logos, and to flight data services for the planes near the spot you pick for the Flight Tracker, to Google and FlightAware for their airline logos and to Planespotters.net for their photos, and to weather services for the weather, alerts and radar at the home you set for Weather. That's the whole picture.</p>
+    <p>There's no account, no cloud service, and nothing tracking you. The panel talks to ESPN for scores, to MLB for minor league baseball scores, to HockeyTech for AHL and ECHL scores, to GitHub for firmware updates, to public time servers for the time of day, and, only while it shows one of its other displays or has Stocks &amp; Crypto picked behind the night hours' clock, to Jolpica and a weather service for F1, to Yahoo Finance, Kraken and Nasdaq for Stocks &amp; Crypto prices and to logo services for their logos, and to flight data services for the planes near the spot you pick for the Flight Tracker, to Google and FlightAware for their airline logos and to Planespotters.net for their photos, and to weather services for the weather, alerts and radar at the home you set for Weather. That's the whole picture.</p>
   </div>
 
   <div class="card">
@@ -52,18 +52,14 @@
   </div>
 
   <div class="card">
-    <h2>What the app does</h2>
-    <p>The app finds and talks to panels on your home Wi-Fi network only, using Bonjour to discover them and HTTP to read scores and send settings. First-time Wi-Fi setup happens over Bluetooth, directly between your phone and the panel. Your Wi-Fi password goes from the phone straight to the panel and is stored only on the panel. The app also fetches team logos from ESPN's image servers so you can see them while picking a team. The app has no server of its own, no account or sign-in, and does not collect analytics or usage data.</p>
-  </div>
-
-  <div class="card">
-    <h2>Buying a scoreboard</h2>
-    <p>Orders and support email are handled by our store at <a href="https://gameday-scoreboard.com">gameday-scoreboard.com</a>, which has its own privacy policy. This page covers the app, the panel and this site.</p>
+    <h2>Setting it up</h2>
+    <p>Wi-Fi setup happens directly between your phone or computer and the panel: on the panel's own hotspot and its setup page, over USB from the installer, or over Bluetooth. Your Wi-Fi password goes straight to the panel and is stored only on the panel.</p>
+    <p>The install pages on this site load the installer tool, ESP Web Tools, from unpkg.com, so unpkg.com sees your browser's address the way any website does.</p>
   </div>
 
   <div class="card">
     <h2>What we don't do</h2>
-    <p>No accounts. No analytics or crash reporting: after a crash the panel keeps a report on itself for you to read and paste into an issue, and sends it nowhere. No advertising. The app and the panel collect nothing, so there's nothing to sell or share.</p>
+    <p>No accounts. No analytics or crash reporting: after a crash the panel keeps a report on itself for you to read and paste into an issue, and sends it nowhere. No advertising. The panel collects nothing, so there's nothing to sell or share.</p>
     <p>Like any website, ESPN, MLB, HockeyTech, GitHub (which hosts this site and the firmware updates), the NTP Pool's time servers, ESPHome and Iconify (for the page of firmware v2026.11.7 and earlier) and, with the other displays, Jolpica, Open-Meteo, MET Norway, Yahoo Finance, Kraken, Nasdaq, Parqet, companiesmarketcap.com, Financial Modeling Prep, CoinCap, Flightradar24, adsb.fi, adsb.lol, adsb.im, adsbdb, Google, FlightAware, Planespotters.net, the National Weather Service, RainViewer and Iowa State University see the IP address a request comes from. We don't receive or keep any of that.</p>
   </div>
 
@@ -73,7 +69,7 @@
   </div>
 
   <footer>
-    <a href="../">Game Day Scoreboard</a> &middot; <a href="../docs/">Docs</a>
+    <a href="../">Apollo Automation Pulse</a> &middot; <a href="../docs/">Docs</a>
   </footer>
 </main>
 </body>

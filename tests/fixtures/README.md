@@ -198,8 +198,8 @@ dropped; nothing the panel reads changes:
 | `racing_calendar_nascar_2026.json` | `.../racing/nascar-premier/scoreboard?dates=20261110`: the 2026 calendar of 40 races, exhibitions included |
 
 The F1 display, recorded 2026-11-12 between 03:45 and 04:00 UTC, each whole.
-ESPN's with a `curl/8.0` User-Agent, Jolpica's and Open-Meteo's with
-`GameDayScoreboard/1.0`. The live board's own reads are the racing headers
+ESPN's with a `curl/8.0` User-Agent, Jolpica's and Open-Meteo's with the
+panel's own User-Agent (`caller_agent` / `f1_met_agent`). The live board's own reads are the racing headers
 above:
 
 | File | Source |
@@ -218,8 +218,8 @@ above:
 | `openmeteo_monaco.json` | The same at 43.7347, 7.4206: rain (code 61), 0.2 mm, 100% chance |
 
 The F1 display's weather backup, MET Norway's compact forecast, recorded
-2026-11-12 at 05:04 UTC with the User-Agent
-`GameDayScoreboard/2026.11.2 github.com/ApolloAutomation/gameday-scoreboard-main`:
+2026-11-12 at 05:04 UTC with the panel's own User-Agent (`caller_agent` /
+`f1_met_agent`):
 
 | File | Source |
 | --- | --- |

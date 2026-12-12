@@ -3,40 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Game Day Scoreboard: your team's live score on an LED panel</title>
-  <meta name="description" content="Install Game Day Scoreboard from your browser. It shows your team's live score, game clock and next game on a HUB75 LED panel over Wi-Fi.">
+  <title>Apollo Automation Pulse: your team's live score on an LED panel</title>
+  <meta name="description" content="Install Apollo Automation Pulse from your browser. It shows your team's live score, game clock and next game on a HUB75 LED panel over Wi-Fi.">
   <link rel="canonical" href="https://apolloautomation.github.io/gameday-scoreboard-main/">
-  <meta property="og:site_name" content="Game Day Scoreboard">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta property="og:site_name" content="Apollo Automation Pulse">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Game Day Scoreboard: your team's live score on an LED panel">
-  <meta property="og:description" content="Install Game Day Scoreboard from your browser. It shows your team's live score, game clock and next game on a HUB75 LED panel over Wi-Fi.">
+  <meta property="og:title" content="Apollo Automation Pulse: your team's live score on an LED panel">
+  <meta property="og:description" content="Install Apollo Automation Pulse from your browser. It shows your team's live score, game clock and next game on a HUB75 LED panel over Wi-Fi.">
   <meta property="og:url" content="https://apolloautomation.github.io/gameday-scoreboard-main/">
   <meta property="og:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="An LED scoreboard showing a final score, HBR 24, IRN 10, and HBR WINS!">
+  <meta property="og:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:site" content="@GameDayScore">
   <meta name="twitter:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
-  <meta name="twitter:image:alt" content="An LED scoreboard showing a final score, HBR 24, IRN 10, and HBR WINS!">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    "name": "Game Day Scoreboard",
-    "description": "A 128x64 LED scoreboard for your wall that shows your team's live score, game clock and next game over Wi-Fi.",
-    "brand": { "@type": "Brand", "name": "Game Day Scoreboard" },
-    "image": "https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg",
-    "url": "https://gameday-scoreboard.com/products/game-day-scoreboard",
-    "offers": {
-      "@type": "Offer",
-      "url": "https://gameday-scoreboard.com/products/game-day-scoreboard",
-      "price": "179.00",
-      "priceCurrency": "USD",
-      "availability": "https://schema.org/OutOfStock"
-    }
-  }
-  </script>
+  <meta name="twitter:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <style>
     :root { color-scheme: dark; }
     body { margin: 0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b0f14; color: #e6edf3; }
@@ -52,7 +34,8 @@
     .note { font-size: 0.9rem; color: #9da7b3; }
     a { color: #7cc4ff; }
     footer { margin-top: 40px; font-size: 0.85rem; color: #6f7a86; }
-    .demo { display: block; width: 100%; border-radius: 12px; border: 1px solid #262e38; background: #000; margin: 0 0 6px; }
+    .help { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #262e38; border-left: 3px solid #f2b632; border-radius: 8px; background: #0b0f14; font-size: 0.95rem; color: #c3ccd6; }
+    .demo { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid #262e38; background: #000; margin: 0 0 6px; }
     .demo-note { margin: 0 0 28px; }
     .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
     .panelpick { background: #0b0f14; border: 1px solid #262e38; border-radius: 12px; padding: 12px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; color: #d6dde7; font: inherit; font-size: 0.95rem; text-align: center; }
@@ -71,15 +54,16 @@
 </head>
 <body>
 <main>
-  <h1>Game Day Scoreboard</h1>
-  <p class="sub">Live scoreboard for HUB75 LED matrix panels: NFL, college football, MLB, minor league baseball, NBA, WNBA, men's college basketball, NHL, AHL, ECHL, MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series. Version __VERSION__.</p>
+  <h1>Apollo Automation Pulse</h1>
+  <p class="sub">Live scoreboard for HUB75 LED matrix panels: NFL, college football, MLB, minor league baseball, NBA, WNBA, men's college basketball, NHL, AHL, ECHL, MLS, the Premier League, golf's PGA Tour and LPGA Tour, Formula 1 and the NASCAR Cup Series. Formerly Game Day Scoreboard. Version __VERSION__.</p>
 
-  <video class="demo" src="media/demo.mp4" autoplay muted loop playsinline preload="metadata"></video>
-  <p class="note demo-note">What it looks like during a game: a scripted game recorded on a panel, with the real celebrations.</p>
+  <video class="demo" src="media/demo.mp4" poster="media/demo-poster.png" width="1280" height="640" autoplay muted loop playsinline preload="metadata" aria-label="The panel's screens in turn: a live football game, a touchdown, a live baseball game, a home run, the Flight Tracker, Weather, F1 and starting up"></video>
+  <p class="note demo-note">What it looks like, drawn by the panel's own software rather than filmed: a live football game and a touchdown, a baseball game and a home run, the Flight Tracker, Weather, F1 and starting up. Badges with each team's letters stand in for team logos, the touchdown's fireworks are left out, and the games, plane and forecast are samples.</p>
 
   <div class="card">
     <h2>1. Install</h2>
-    <p>Which controller do you have? Click it, then plug it into this computer over USB and click Install. One firmware covers a single 64x64 panel, two to four panels side by side and four in two rows of two; you can change the layout on the device page afterwards.</p>
+    <p>A new Apollo M-1 comes with WLED. Installing Apollo Automation Pulse replaces it, once, and the panel updates itself over Wi-Fi after that. You need Chrome or Edge on a computer and a USB-C cable that carries data.</p>
+    <p>Which controller do you have? Click it, then plug it into this computer over USB and click Install. Both Apollo M-1 choices install the same firmware: they only set the layout it starts with, and you can change it on the device page afterwards, including to three or four panels.</p>
     <div class="panels" id="panels">
       <button type="button" class="panelpick" data-manifest="firmware/moonhub75/manifest.json" data-label="Apollo M-1" aria-pressed="false">
         <svg viewBox="0 0 96 48" aria-hidden="true"><rect x="30" y="6" width="36" height="36" rx="3"/></svg>
@@ -99,10 +83,11 @@
     <p id="install" hidden>
       <esp-web-install-button>
         <button slot="activate">Install</button>
-        <span slot="unsupported">This browser cannot talk to the controller over USB. Try a desktop browser.</span>
+        <span slot="unsupported">Installing needs <strong>Chrome or Edge on a computer</strong>. Safari, Firefox and phone browsers can't reach the controller over USB. On a phone? A panel that already runs Apollo Automation Pulse sets up Wi-Fi from its own hotspot: see <a href="setup/">Setup</a>.</span>
         <span slot="not-allowed">Open this page over HTTPS to install.</span>
       </esp-web-install-button>
     </p>
+    <p class="help"><strong>Need help?</strong> Follow the <a href="docs/get-started/install-firmware/">step-by-step install guide</a>, or see <a href="docs/help/troubleshooting/">Troubleshooting</a> if the installer can't find the controller or the panel stays dark.</p>
     <script>
       (() => {
         const picks = document.querySelectorAll("#panels .panelpick");
@@ -116,32 +101,35 @@
         }));
       })();
     </script>
-    <p class="note">Not sure which you have? The Apollo M-1 is Apollo Automation's controller, with Rev6 printed on the back. The scoreboard75 is the board built into the Game Day Scoreboard unit that comes with a 128x64 panel. Other boards on the MoonHub75 pinout use the Apollo M-1 choices; for any other board, see <a href="diy/">Runs on your own panel</a>.</p>
+    <p class="note">Not sure which you have? The Apollo M-1 is Apollo Automation's controller, with Rev6 printed on the back. Apollo Automation Pulse runs on the Rev6 M-1 only; a Rev4 controller can't run it. The scoreboard75 controller board has its own pins: pick it only if that's the board in your panel. Other boards on the MoonHub75 pinout use the Apollo M-1 choices; for any other board, see <a href="diy/">Runs on your own panel</a>.</p>
     <p class="note">Installing erases whatever firmware was on the controller. Your WiFi details and team choice are asked for afterwards.</p>
+    <p class="note">Want WLED back later? Install it again from the <a href="https://install.apolloautomation.com/#/m-1">Apollo installer</a>: pick the WLED firmware marked <strong>(Rev6 only)</strong>, like <strong>WLED 16.0.1 (Rev6 only)</strong>, and install it over USB, ticking <strong>Erase device</strong> when asked. See <a href="docs/get-started/back-to-wled/">Going back to WLED</a>.</p>
   </div>
 
   <div class="card" id="wifi">
     <h2>2. Join WiFi</h2>
-    <p>When the install finishes the same dialog offers to connect the device to WiFi. Enter your network name and password. If you skip it, the panel starts a hotspot named <code>Apollo Pulse</code> plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code> (<code>Game Day 2f6a70</code> on older firmware), and shows its name and a QR code on screen. Point your phone's camera at the code to join it, no app needed, or join it by name from any phone or laptop, and a setup page opens.</p>
+    <p>When the install finishes, click <strong>Next</strong> and the same dialog offers to connect the device to WiFi. Pick your network, enter its password and click <strong>Connect</strong>. When it says <strong>Device connected to the network!</strong>, click <strong>Visit Device</strong> to open the panel's device page. If you skip it, or the step doesn't appear, the panel starts a hotspot named <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code> (<code>Game Day 2f6a70</code> on older firmware), and shows its name and a QR code on screen. Point your phone's camera at the code to join it, no app needed, or join it by name from any phone or laptop, and a setup page opens.</p>
+    <p class="note">The panel joins 2.4 GHz Wi-Fi only. If your router has separate 2.4 GHz and 5 GHz names, pick the 2.4 GHz one; one name for both works too. Use your main network, not a guest network. With three or four panels, use the installer's Wi-Fi step or the hotspot: <a href="docs/using/wifi/#adding-a-network">Bluetooth setup from Home Assistant</a> is off for them. <a href="docs/get-started/setup/">More help joining Wi-Fi</a>.</p>
   </div>
 
   <div class="card" id="team">
     <h2>3. Pick your team</h2>
-    <p>The panel itself tells you where to go once it's online: scan its QR code with your phone's camera, with the phone on the same WiFi, or open the <code>gameday-xxxxxx.local</code> name it shows. If your phone doesn't resolve <code>.local</code> names, scan the code, or use the IP address: the ticker shows it until you pick a team, and holding the button on the controller for 1.5 seconds shows it any time.</p>
+    <p>The panel itself tells you where to go once it's online: scan its QR code with your phone's camera, with the phone on the same WiFi, or type the name it shows into a browser with <code>http://</code> in front, like <code>http://gameday-2f6a70.local</code>. If your phone doesn't resolve <code>.local</code> names, scan the code, or use the IP address: the ticker shows it until you pick a team, and holding the button on the controller for 1.5 seconds shows it any time.</p>
     <ol>
       <li>Tap <strong>Change team</strong> and pick from the logos, a tab per league, or use the <strong>On now</strong> tab to jump into a game that's already playing.</li>
-      <li>Picture showing twice, or half the board blank? Open the <strong>Setup</strong> card and click the picture that matches your panels. The panel restarts with that layout. With three or four panels, set up Wi-Fi through the panel's hotspot: Bluetooth setup is off for them.</li>
+      <li>Picture showing twice, or half the board blank? Open the <strong>Setup</strong> card and click the picture that matches your panels. The panel restarts with that layout.</li>
       <li>The timezone follows the phone or computer you opened the page on, so game times read right without setting anything.</li>
       <li>Optional: the ticker parts, the celebrations, up to 16 favorite teams (the first four on a <a href="setup/#remote">WizMote remote</a>), favorite players, bets you've placed, what the panel shows when nothing is on, or <strong>Live games</strong>, which follows a random game in progress in the leagues you pick.</li>
     </ol>
     <p class="note">The panel shows the next game with the line, TV network and start time, switches to the live board at the start, celebrates scores, and lingers on the final. The page mirrors it, lists the next three games in football, soccer, minor league baseball, the AHL and the ECHL, and updates the firmware when a new version is out, by itself if you turn that on. The panel gets its scores by itself, from ESPN, and from MLB and HockeyTech for minor league baseball and the AHL and ECHL. No Home Assistant needed, though the device does show up there if you want it.</p>
+    <p class="note"><a href="docs/get-started/pick-your-team/">More help picking a team</a>.</p>
   </div>
 
   <footer>
     Source, issues and the YAML for building it yourself: <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main">ApolloAutomation/gameday-scoreboard-main</a>.
     Built on <a href="https://github.com/pavlov-net/hub75-studio">hub75-studio</a> and ESPHome.
     <br>
-    <a href="setup/">Setup</a> &middot; <a href="docs/">Docs</a> &middot; <a href="changelog/">What's new</a> &middot; <a href="privacy/">Privacy</a> &middot; <a href="support/">Support</a>
+    <a href="docs/help/">Help</a> &middot; <a href="setup/">Setup</a> &middot; <a href="docs/">Docs</a> &middot; <a href="changelog/">What's new</a> &middot; <a href="privacy/">Privacy</a> &middot; <a href="support/">Support</a>
   </footer>
 </main>
 </body>

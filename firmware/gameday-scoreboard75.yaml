@@ -1,4 +1,4 @@
-# Game Day Scoreboard for a HUB75 matrix on the scoreboard75 controller board. Same firmware as gameday.yaml, which targets the
+# Apollo Automation Pulse for a HUB75 matrix on the scoreboard75 controller board. Same firmware as gameday.yaml, which targets the
 # MoonHub75 pinout; only the controller package differs.
 substitutions:
   variant: "scoreboard75"

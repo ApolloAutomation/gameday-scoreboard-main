@@ -27,13 +27,34 @@ An NHL team can show its playoff seed or its place in its division or conference
 - **Intermissions** show ESPN's words, like "End of 1st", and the ticker shows the series, or the records outside the playoffs. The clock comes back as soon as ESPN says the next period has started.
 - **The ticker** with the last play. Turn it off with **Last play** in the Ticker card. See [The ticker](/using/ticker/).
 
+<figure class="panel-shot" data-panel="128x64">
+
+![Live hockey board on a 128x64 panel](../../../assets/panel/hockey-live-128x64.png)
+
+<figcaption>Live game, 128x64. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
+</figure>
+
 The board doesn't show power plays. ESPN's NHL data has no power play field, and working one out from the penalties would be wrong when penalties offset.
 
 On a single 64x64 panel the clock takes the abbreviations' place during play, and there is no room for the records.
 
+<figure class="panel-shot" data-panel="64x64">
+
+![Live hockey board on one 64x64 panel](../../../assets/panel/hockey-live-64x64.png)
+
+<figcaption>Live game on one panel, 64x64. Badges stand in for the team logos.</figcaption>
+</figure>
+
 ## Goal splashes
 
 A goal fills the screen for about 7 seconds with fireworks on black, in the scoring team's color, with the scoring team's logo, **+1** and "GOAL". The fireworks go off around the logo and **+1**, above "GOAL". The logo says whose goal it was, so the other side's splash leaves its abbreviation out. The other side's goals splash unless you turn off **Opponent scores too** in the Celebrations card. The winning goal in a shootout splashes like any other. See [Splashes](/using/panel-sizes/#splashes).
+
+<figure class="panel-shot" data-panel="128x64">
+
+![Hockey goal splash](../../../assets/panel/splash-goal-128x64.png)
+
+<figcaption>A goal's splash, 128x64. The splash is shown without its fireworks, with a badge for the logo.</figcaption>
+</figure>
 
 Goal splashes have their own switch in the Celebrations card. See [Celebrations](/using/device-page/#celebrations).
 
@@ -43,7 +64,36 @@ Every goal splashes the same way. ESPN's words for a goal don't say whether it c
 
 Before a goal's splash, the panel plays the goal across the whole screen for about 3 seconds, in pixel art, with skaters in the scoring team's colors on a white rink with its blue and red lines and the blue crease: a skater carries the puck in, winds up and slaps it, the puck streaks across the ice over the goalie's stacked pads into the net, the net shakes and the red goal light behind it flashes, and the skater raises his stick. A caption across the top says **GOAL**, with the scorer's name when ESPN's words give it, like **MACKINNON GOAL**, and under it the team's abbreviation in its color, its new score and **+1** in gold. Then a long **GOOOOAAALLL** grows in letter by letter across the top in the team's colors, with a flash at the end, while the goal light keeps flashing, and the score line moves down into the stands under it. The word stretches to fit: GOOOAL on a single panel, and in letters twice as big on two rows of two; more O's, A's and L's on 128x64 and on three or four panels in a row.
 
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Hockey goal animation on one 64x64 panel](../../../assets/panel/play-hockey-goal-64x64.gif)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Hockey goal animation on a 128x64 panel](../../../assets/panel/play-hockey-goal-128x64.gif)
+
+<figcaption>Wide, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x128">
+
+![Hockey goal animation on a 2x2 panel](../../../assets/panel/play-hockey-goal-128x128.gif)
+
+<figcaption>Two rows of two, 128x128</figcaption>
+</figure>
+<figcaption>The same Try it goal on each size, with SAMPLE where the score goes</figcaption>
+</figure>
+
 The scoring team always shoots from its own side of the board toward the other side, so a goal by the team on the right goes right to left. A team whose color would vanish on the ice plays in a darker shade of it. Then the splash shows for its usual 7 seconds. A shootout attempt gets no animation, and neither does a goal the panel can't pin on one team, like a goal for each side between two reads. **Play animations** in the Celebrations card turns it off, and **Try it** there plays one now, while the panel shows the Scoreboard page. See [Celebrations](/using/device-page/#celebrations).
+
+<figure class="page-shot">
+
+![Play animations and Try it](../../../assets/page/page-play-animations.png)
+
+<figcaption>Play animations and Try it on the device page</figcaption>
+</figure>
 
 When your team wins, a victory splash with fireworks shows your logo and "WINS".
 

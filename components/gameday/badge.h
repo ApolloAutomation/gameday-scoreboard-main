@@ -1,11 +1,9 @@
 // The abbreviation badge that stands in for a team logo: a rounded square in
-// the team's color with the abbreviation on it. The rules are the companion
-// app's (TeamBadgeStyle.swift), so a panel and a phone showing the same team
-// match: the ring is the team's second color unless it is the fill, and the
-// text is black on a light fill, white on anything else. The panel is black,
-// so a near-black fill with no ring (or a near-black ring) gets a neutral
-// gray ring instead, where the app draws its outline. Pure, with no ESPHome
-// includes, so the host tests compile it directly.
+// the team's color with the abbreviation on it. The rules: the ring is the
+// team's second color unless it is the fill, and the text is black on a light
+// fill, white on anything else. The panel is black, so a near-black fill with
+// no ring (or a near-black ring) gets a neutral gray ring instead. Pure, with
+// no ESPHome includes, so the host tests compile it directly.
 #pragma once
 
 #include <cstdint>
@@ -20,7 +18,7 @@ struct BadgeStyle {
 };
 
 // Relative luminance in thousandths, 0 black to 1000 white: sRGB weights
-// with no gamma, the same as the app's.
+// with no gamma.
 inline int badge_luminance(uint32_t rgb) {
   int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
   return (2126 * r + 7152 * g + 722 * b) / 2550;

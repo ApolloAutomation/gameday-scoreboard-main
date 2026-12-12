@@ -201,7 +201,7 @@ void test_helpers() {
   PCHECK_EQ(f1_met_url(361750, -1151364),
             "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=36.1750&lon=-115.1364");
   PCHECK_EQ(f1_met_url(-237011, 5), "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=-23.7011&lon=0.0005");
-  PCHECK_EQ(f1_met_agent("2026.11.2"), "GameDayScoreboard/2026.11.2 github.com/ApolloAutomation/gameday-scoreboard-main");
+  PCHECK_EQ(f1_met_agent("2026.11.2"), "ApolloPulse/2026.11.2 github.com/ApolloAutomation/gameday-scoreboard-main");
   PCHECK(met_weather_code("clearsky_night") == 0 && met_weather_code("fair_day") == 1 &&
              met_weather_code("partlycloudy_polartwilight") == 2 && met_weather_code("cloudy") == 3 &&
              met_weather_code("fog") == 45,
@@ -749,7 +749,7 @@ void test_failover() {
     const AppRequest &met = net.asked.back();
     PCHECK(met.url.find("api.met.no") != std::string::npos &&
                header_of(met, "User-Agent") ==
-                   "GameDayScoreboard/2026.11.2 github.com/ApolloAutomation/gameday-scoreboard-main",
+                   "ApolloPulse/2026.11.2 github.com/ApolloAutomation/gameday-scoreboard-main",
                "MET's agent: %s", met.url.c_str());
     AppFrame f;
     PCHECK(frame_of(a, F1Screen::WEATHER, now, 128, f), "the weather card");

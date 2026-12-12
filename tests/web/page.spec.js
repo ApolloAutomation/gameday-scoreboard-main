@@ -436,7 +436,12 @@ test.describe("a phone", () => {
     await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", "width=device-width, initial-scale=1");
     expect(await page.evaluate(() => [innerWidth, matchMedia("(max-width: 560px)").matches])).toEqual([375, true]);
     await expect(page).toHaveTitle("Apollo Pulse 2f6a70");
-    await expect(page.locator(".brand h1")).toContainText("Apollo Pulse");
+    // The heading's own text, on one line at phone width
+    expect(await page.locator(".brand h1").evaluate((h) => {
+      const r = document.createRange();
+      r.selectNodeContents(h.firstChild);
+      return [h.firstChild.textContent, r.getClientRects().length];
+    })).toEqual(["Apollo Automation Pulse", 1]);
     await expect(page.locator(".brand .mark")).toHaveText("AP");
     await expect(page.locator(".brand .mark")).toHaveCSS("background-color", "rgb(67, 121, 170)");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -776,6 +781,8 @@ test("game details: a switch under a second area's clock, scores, team or live g
   for (const v of ["1", "2", "3", "4"]) {
     await split.selectOption(v);
     await expect(page.locator("#areaDetailRow")).toBeVisible();
+    // Each post lands before the next reset
+    await expect.poll(async () => (await deviceState(request)).split).toBe(Number(v));
   }
   await reset(request, { panels: 4, display: 1, split: 5, areadetail: true,
                          displays: [{ id: 0, key: "gameday", name: "Game Day", split: 5 }, { id: 1, key: "f1", name: "F1", split: 6 }] });
@@ -1265,14 +1272,22 @@ test("a screen reader gets each control's name, role and state", async ({ page, 
 });
 
 test("bar build: no switch, a bar beta note and an email with the panel's name", async ({ page, request }) => {
-  await reset(request, { autoupd: null, bar: { report: "support@gameday-scoreboard.com" } });
+  await reset(request, { autoupd: null, bar: { report: "support@example.com" } });
   await page.goto("/");
   await expect(page.locator("#hostname")).not.toBeEmpty();
   await expect(page.locator("#autoupdRow")).toBeHidden();
   await expect(page.locator("#barRow")).toBeVisible();
+  await expect(page.locator("#barReport")).toBeVisible();
   const href = await page.locator("#barReport").getAttribute("href");
-  expect(href).toMatch(/^mailto:support@gameday-scoreboard\.com\?subject=Bar%20panel%20gameday-2f6a70&body=/);
+  expect(href).toMatch(/^mailto:support@example\.com\?subject=Bar%20panel%20gameday-2f6a70&body=/);
   expect(decodeURIComponent(href.split("body=")[1])).toContain("Panel: gameday-2f6a70");
+
+  // No report address: the note stays, the button goes.
+  await reset(request, { autoupd: null, bar: {} });
+  await page.goto("/");
+  await expect(page.locator("#hostname")).not.toBeEmpty();
+  await expect(page.locator("#barRow")).toBeVisible();
+  await expect(page.locator("#barReport")).toBeHidden();
 
   await reset(request);
   await page.goto("/");
@@ -1673,7 +1688,7 @@ test("Follow this game shows what the panel has, turns off on an open page when 
   await page.clock.fastForward(16000);
   await expect(bar).toBeHidden();
 
-  // Panel let go mid-game, as from the app: switch off
+  // Panel let go mid-game, as over the API: switch off
   await reset(request, { mode: 5, game: { ...g, ...LIVE }, follow: true });
   await page.clock.fastForward(16000);
   await expect(sw).toBeChecked();

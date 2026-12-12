@@ -2084,9 +2084,9 @@ void test_app() {
     espn::AppRequest pr;
     FCHECK(!r.app.request(r.now, pr) || pr.url.find("planespotters") == std::string::npos, "no photo lookup: %s",
            pr.url.c_str());
-    FCHECK_EQ(caller_agent(""), "GameDayScoreboard/1.0 (+https://github.com/ApolloAutomation/gameday-scoreboard-main)");
+    FCHECK_EQ(caller_agent(""), "ApolloPulse/1.0 (+https://github.com/ApolloAutomation/gameday-scoreboard-main)");
     FCHECK_EQ(caller_agent("2026.11.5"),
-              "GameDayScoreboard/2026.11.5 (+https://github.com/ApolloAutomation/gameday-scoreboard-main)");
+              "ApolloPulse/2026.11.5 (+https://github.com/ApolloAutomation/gameday-scoreboard-main)");
     for (const char *const *h = r.app.hosts(); *h != nullptr; h++)
       FCHECK(std::string(*h).find("planespotters") == std::string::npos, "no photo host: %s", *h);
     JsonDocument d;
@@ -2137,7 +2137,7 @@ void test_app() {
   r.wait();
   FCHECK(r.step(200, fi) && r.last_url.find("opendata.adsb.fi") != std::string::npos, "then adsb.fi: %s",
          r.last_url.c_str());
-  FCHECK(r.last_agent.find("GameDayScoreboard/") == 0, "adsb.fi learns who's asking");
+  FCHECK(r.last_agent.find("ApolloPulse/") == 0, "adsb.fi learns who's asking");
   FCHECK(r.app.source() == Source::ADSBFI, "planes from adsb.fi");
   // Its planes need routes: adsb.im's batch comes next.
   r.wait();
@@ -2150,7 +2150,7 @@ void test_app() {
   r.app.apply(false, r.now);
   r.wait();
   FCHECK(r.app.request(r.now, rr) && rr.url.find("api.adsbdb.com/v0/callsign/") != std::string::npos &&
-             agent_of(rr).find("GameDayScoreboard/") == 0,
+             agent_of(rr).find("ApolloPulse/") == 0,
          "adsbdb while adsb.im refuses: %s", rr.url.c_str());
   r.app.ended(espn::AppResult{404, false, 0});
   r.app.apply(false, r.now);

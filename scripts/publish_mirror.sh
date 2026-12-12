@@ -9,19 +9,24 @@
 #
 # Only each manifest and the files it names go up.
 #
-# Needs CLOUDFLARE_API_TOKEN (Account, Cloudflare Pages, Edit) and
-# CLOUDFLARE_ACCOUNT_ID. Without them it warns and stops, so a release still
+# Needs CLOUDFLARE_API_TOKEN (Account, Cloudflare Pages, Edit),
+# CLOUDFLARE_ACCOUNT_ID and MIRROR_HOST, the mirror's address (a repository
+# variable). Without the two secrets it warns and stops, so a release still
 # goes out on GitHub Pages alone.
 # Usage: scripts/publish_mirror.sh <site dir>
 set -euo pipefail
 
 site=$1
 project=${MIRROR_PROJECT:-gameday-firmware}
-host=${MIRROR_HOST:-https://updates.gameday-scoreboard.com}
+host=${MIRROR_HOST:-}
 
 if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
   echo "::warning::No Cloudflare token for the update mirror, so this deploy reached ${SITE_URL:-the site} only."
   exit 0
+fi
+if [ -z "$host" ]; then
+  echo "::error::Set MIRROR_HOST to the mirror's address"
+  exit 1
 fi
 
 stage=$(mktemp -d)

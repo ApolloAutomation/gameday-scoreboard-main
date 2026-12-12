@@ -1,0 +1,274 @@
+// Weather pages, F1 and Stocks & Crypto, from their fixtures
+#pragma once
+
+#include <cstdio>
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "app_f1.h"
+#include "app_markets.h"
+#include "review_map.h"
+
+namespace espn {
+
+namespace review_apps {
+
+constexpr int kSizes[][2] = {{64, 64}, {128, 64}, {192, 64}, {256, 64}, {128, 128}};
+
+inline bool still(const std::string &dir, const char *name, const Canvas &cv, int &n) {
+  if (!png_save(dir + name, cv.px.data(), cv.w, cv.h, 4)) {
+    fprintf(stderr, "can't write %s%s\n", dir.c_str(), name);
+    return false;
+  }
+  printf("%s%s\n", dir.c_str(), name);
+  n++;
+  return true;
+}
+
+// Each frame held for its seconds
+inline void cycle(const std::string &dir, const char *name, int w, int h, const std::vector<Canvas> &shots,
+                  int hold_cs, int &n) {
+  if (shots.empty())
+    return;
+  GifWriter g;
+  g.w = w;
+  g.h = h;
+  g.scale = 4;
+  for (const Canvas &c : shots)
+    g.add(c.px.data(), w, hold_cs);
+  if (g.save(dir + name)) {
+    printf("%s%s\n", dir.c_str(), name);
+    n++;
+  }
+}
+
+// The read due now, answered from a fixture
+inline bool serve(App &a, int64_t now, const std::function<std::string(const std::string &)> &file_for) {
+  AppRequest rq;
+  if (!a.request(now, rq))
+    return false;
+  const std::string file = file_for(rq.url);
+  bool ok = false;
+  if (!file.empty()) {
+    const std::string body = review_map::slurp(file);
+    JsonDocument filter;
+    if (a.filter(filter)) {
+      JsonDocument doc;
+      ok = !deserializeJson(doc, body, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(40)) &&
+           a.parse_doc(doc.as<JsonObjectConst>(), now);
+    } else {
+      AppTextStream in(body);
+      ok = a.parse(in, now);
+    }
+  }
+  a.ended(AppResult{file.empty() ? 404 : 200, false, 0});
+  a.apply(ok, now);
+  return true;
+}
+
+inline void settle(App &a, int64_t now, const std::function<std::string(const std::string &)> &file_for) {
+  for (int i = 0; i < 30 && serve(a, now, file_for); i++) {
+  }
+}
+
+// The home Weather reads: the Flight Tracker's
+inline void set_home(const char *coords) {
+  AppSlots &slots = app_slots();
+  App *fl = slots.app[(int) Display::FLIGHTS];
+  if (fl == nullptr) {
+    fl = new flights::FlightsApp();
+    fl->setup();
+    app_register(slots, fl);
+  }
+  fl->set("flyhome", coords);
+}
+
+}  // namespace review_apps
+
+// Weather's pages but radar, each size, and their turns
+inline int render_weather_views(const std::string &dir, const std::string &fixtures, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  review_map::g_ms = 0;
+  set_home("38.9399,-119.9772");
+  wx::WeatherApp a;
+  const int64_t now = 1794630600;
+  a.shown(true);
+  review_map::read_all(a, fixtures, now);
+  // The first frame starts the pages' clock
+  AppFrame start;
+  a.frame(64, 64, now, start);
+  static const char *const kPage[] = {"alerts", "now", "hourly", "daily", "radar", "air"};
+  // The first second each page is up
+  int64_t first[wx::kPages];
+  for (int64_t &f : first)
+    f = -1;
+  for (int64_t t = now; t < now + 900; t++) {
+    const int p = (int) a.page(t);
+    if (first[p] < 0)
+      first[p] = t;
+  }
+  int n = 0;
+  for (const auto &sz : kSizes) {
+    std::vector<Canvas> turns;
+    for (int p = 0; p < wx::kPages; p++) {
+      if (first[p] < 0)
+        continue;
+      AppFrame f;
+      a.frame(sz[0], sz[1], first[p], f);
+      app_frame_trim(f);
+      // No radar image here: what shows while it loads
+      const Canvas cv = review_map::compose(f, sz[0], sz[1], nullptr, false, fonts);
+      turns.push_back(cv);
+      if (p == (int) wx::Page::RADAR)
+        continue;
+      char name[96];
+      snprintf(name, sizeof name, "/weather_%s_%dx%d.png", kPage[p], sz[0], sz[1]);
+      still(dir, name, cv, n);
+    }
+    char name[96];
+    snprintf(name, sizeof name, "/weather_turns_%dx%d.gif", sz[0], sz[1]);
+    cycle(dir, name, sz[0], sz[1], turns, 250, n);
+  }
+  env = AppEnv{};
+  return n;
+}
+
+namespace review_apps {
+
+inline std::string f1_file(const std::string &url, const std::string &header) {
+  auto has = [&url](const char *s) { return url.find(s) != std::string::npos; };
+  if (has("scoreboard/header"))
+    return header;
+  if (has("next.json"))
+    return "fixtures/jolpica_next.json";
+  if (has("driverStandings"))
+    return "fixtures/jolpica_driver_standings.json";
+  if (has("constructorStandings"))
+    return "fixtures/jolpica_constructor_standings.json";
+  if (has("last/results"))
+    return "fixtures/jolpica_last_results.json";
+  if (has("circuits/617"))
+    return "fixtures/f1_circuit_interlagos.json";
+  if (has("circuits/"))
+    return "fixtures/f1_circuit_vegas.json";
+  if (has("athletes/"))
+    return "fixtures/f1_athlete_verstappen.json";
+  if (has("open-meteo"))
+    return "fixtures/openmeteo_vegas.json";
+  if (has("api.met.no"))
+    return "fixtures/met_vegas.json";
+  if (has("scoreboard?dates"))
+    return "fixtures/racing_calendar_f1_2026.json";
+  return "";
+}
+
+}  // namespace review_apps
+
+// F1's cards before Las Vegas, and a live order
+inline int render_f1_views(const std::string &dir, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  env.version = "2026.11.2";
+  review_map::g_ms = 0;
+  static const char *const kScreen[] = {"live", "next", "circuit", "weather", "drivers", "constructors", "last_race"};
+  int n = 0;
+  {
+    F1App a;
+    const int64_t t0 = parse_iso8601_z("2026-11-12T04:00:00Z");
+    // Nothing read yet: the display's name
+    AppFrame empty;
+    a.frame(128, 64, t0, empty);
+    still(dir, "/f1_empty_128x64.png", review_map::compose(empty, 128, 64, nullptr, false, fonts), n);
+    settle(a, t0, [](const std::string &u) { return f1_file(u, "fixtures/f1_header_vegas_pre.json"); });
+    for (const auto &sz : kSizes) {
+      // One round of the cards
+      std::vector<Canvas> turns;
+      bool seen[7] = {};
+      for (int64_t t = t0; t < t0 + 300; t++) {
+        const F1Screen s = a.screen(t);
+        if (seen[(int) s])
+          continue;
+        seen[(int) s] = true;
+        AppFrame f;
+        a.frame(sz[0], sz[1], t, f);
+        app_frame_trim(f);
+        const Canvas cv = review_map::compose(f, sz[0], sz[1], nullptr, false, fonts);
+        char name[96];
+        snprintf(name, sizeof name, "/f1_%s_%dx%d.png", kScreen[(int) s], sz[0], sz[1]);
+        still(dir, name, cv, n);
+        turns.push_back(cv);
+      }
+      char name[96];
+      snprintf(name, sizeof name, "/f1_turns_%dx%d.gif", sz[0], sz[1]);
+      cycle(dir, name, sz[0], sz[1], turns, 250, n);
+    }
+  }
+  F1App live;
+  const int64_t t = parse_iso8601_z("2026-10-25T21:00:00Z");
+  settle(live, t, [](const std::string &u) { return f1_file(u, "fixtures/racing_header_f1_live.json"); });
+  for (const auto &sz : kSizes) {
+    AppFrame f;
+    live.frame(sz[0], sz[1], t, f);
+    app_frame_trim(f);
+    char name[96];
+    snprintf(name, sizeof name, "/f1_live_%dx%d.png", sz[0], sz[1]);
+    still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
+  }
+  env = AppEnv{};
+  return n;
+}
+
+// Stocks & Crypto's rows and charts, logos never loaded
+inline int render_market_views(const std::string &dir, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  review_map::g_ms = 0;
+  // The fixtures' reading time, 2026-11-12 04:07:19 UTC
+  const int64_t now = 1794456439;
+  MarketsApp a;
+  a.setup();
+  for (const char *s : {"^GSPC", "BRK.B", "DOGE", "SHIB"})
+    a.set("mkt", std::string("0,") + s);
+  settle(a, now, [](const std::string &u) {
+    return u.find("finance.yahoo.com") != std::string::npos ? "fixtures/markets_yahoo_spark.json" : "";
+  });
+  const int64_t tick = now / kMarketCardSeconds;
+  int n = 0;
+  for (const auto &sz : kSizes) {
+    std::vector<Canvas> turns;
+    for (int k = 0; k < kMarketSlots; k++) {
+      // One panel shows price, then percent
+      for (int half = 0; half < (sz[0] < 128 ? 2 : 1); half++) {
+        const int64_t t = (tick - tick % kMarketSlots + k) * kMarketCardSeconds + 1 + half * kMarketAltSeconds;
+        AppFrame f;
+        a.frame(sz[0], sz[1], t, f);
+        app_frame_trim(f);
+        const Canvas cv = review_map::compose(f, sz[0], sz[1], nullptr, false, fonts);
+        turns.push_back(cv);
+        if (k >= 3)
+          continue;
+        char name[96];
+        snprintf(name, sizeof name, "/markets_%d%s_%dx%d.png", k, half ? "_pct" : "", sz[0], sz[1]);
+        still(dir, name, cv, n);
+      }
+    }
+    char name[96];
+    snprintf(name, sizeof name, "/markets_turns_%dx%d.gif", sz[0], sz[1]);
+    cycle(dir, name, sz[0], sz[1], turns, sz[0] < 128 ? 200 : 250, n);
+  }
+  env = AppEnv{};
+  return n;
+}
+
+}  // namespace espn

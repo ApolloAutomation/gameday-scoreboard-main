@@ -218,7 +218,7 @@ void GamedayComponent::demo_show_step_(bool splash) {
 }
 
 // With made-up teams there is no logo to fetch, so each logo slot shows the
-// side's abbreviation on its colors instead, the way the app shows every team.
+// side's abbreviation on its colors instead.
 void GamedayComponent::demo_badges_(UpdateFields &f) const {
   if (!this->demo_playing_() || !this->demo_prefs_.madeup)
     return;

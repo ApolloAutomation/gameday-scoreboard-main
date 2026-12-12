@@ -1453,7 +1453,7 @@ void route_unknown(RouteCache &cache, const char *callsign, uint32_t now_s) {
 // ---- Who's calling ------------------------------------------------------------
 
 std::string caller_agent(const std::string &version) {
-  return "GameDayScoreboard/" + (version.empty() ? std::string("1.0") : version) +
+  return "ApolloPulse/" + (version.empty() ? std::string("1.0") : version) +
          " (+https://github.com/ApolloAutomation/gameday-scoreboard-main)";
 }
 

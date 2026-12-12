@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # The "Something wrong?" QR for a bar panel's setup card: scanning it opens
 # an email (or, with --sms, a text) to us with the panel's name filled in.
-# It is the same message as the button on the bar build's device page
-# (firmware/web/app.js), for staff who never open that page.
+# The same message as the bar device page's button, when a build sets
+# report_email (firmware/web/app.js), for staff who never open that page.
 #
 # Usage: scripts/bar_report_qr.sh <panel name> [--sms <number>] [out dir]
 #   scripts/bar_report_qr.sh gameday-aba970            -> gameday-aba970-report.svg/.png
 #   scripts/bar_report_qr.sh gameday-aba970 --sms +15555550100
 # The panel name is on the device page (Device, Name) and in the router's
 # client list. Needs qrencode (apt install qrencode).
+# The email mode needs BAR_REPORT_EMAIL, the support address.
 set -euo pipefail
 
 name=${1:?panel name, like gameday-aba970}
@@ -19,12 +20,12 @@ if [ "${1:-}" = --sms ]; then
   shift 2
 fi
 out=${1:-.}
-email=support@gameday-scoreboard.com
 
 enc() { jq -rn --arg s "$1" '$s|@uri'; }
 if [ -n "$sms" ]; then
   url="sms:$sms?body=$(enc "Bar panel $name: ")"
 else
+  email=${BAR_REPORT_EMAIL:?set BAR_REPORT_EMAIL to the support address}
   url="mailto:$email?subject=$(enc "Bar panel $name")&body=$(enc "Panel: $name
 What's wrong:
 ")"

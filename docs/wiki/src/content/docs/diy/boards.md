@@ -1,6 +1,6 @@
 ---
 title: "Boards"
-description: "Which ESP32-S3 boards run the Apollo Pulse firmware, the Apollo M-1 and MoonHub75 pinout, and the flash and PSRAM it needs."
+description: "Which ESP32-S3 boards run the Apollo Automation Pulse firmware, the Apollo M-1 and MoonHub75 pinout, and the flash and PSRAM it needs."
 sidebar:
   order: 2
 ---
