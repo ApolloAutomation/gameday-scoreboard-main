@@ -26,6 +26,7 @@
 #include "badge.h"
 #include "bets.h"
 #include "board_layout.h"
+#include "boot_card.h"
 #include "boot_dog.h"
 #include "captive.h"
 #include "espn_parse.h"
@@ -241,6 +242,8 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool boot_hold(uint32_t since_ms) const { return ::espn::boot_hold(this->board_ready_, since_ms, millis()); }
   // Stored inverted so panels from before this setting keep showing it.
   bool show_boot_address() const { return !this->flag_(FLAG_NOBOOTADDR); }
+  // True once when the address moved since last saved
+  bool boot_ip_changed(const std::string &ip);
   void set_show_boot_address(bool on) { this->set_flag_(FLAG_NOBOOTADDR, !on); }
   // Stored inverted (a "manual" bit) so panels flashed before this existed
   // come up with auto on without touching their saved preferences.
@@ -298,6 +301,8 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   // setup(), so it loads the power log itself the first time.
   // 0 stops the HUB75 driver; relight needs gd_repaint.
   uint8_t guard_brightness(uint8_t want, bool idle = true);
+  // A connect card's code is up: brighter
+  void set_card_floor(bool on);
   // Owner's choice beats night brightness until morning.
   void note_brightness();
   void set_split(int show);
@@ -400,6 +405,7 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void save_power_log_();
   ::espn::HeatGuard heat_;
   ::espn::PowerLog power_log_{};
+  bool card_floor_{false};
   ESPPreferenceObject power_pref_;
   bool power_loaded_{false};
   bool power_settled_{false};  // ran kPowerSettledMs without a brownout

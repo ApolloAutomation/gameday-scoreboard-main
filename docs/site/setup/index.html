@@ -47,22 +47,22 @@
 
   <div class="card">
     <h2>1. Plug it in</h2>
-    <p>Plug in the panel. After a few seconds it shows <strong>SETUP</strong> and a QR code.</p>
+    <p>Plug in the panel. After a few seconds it shows two setup steps and a small QR code.</p>
   </div>
 
   <div class="card">
     <h2>2. Put it on Wi-Fi</h2>
     <p>Just installed the firmware from your browser? The installer offers to put the panel on your Wi-Fi as soon as the install finishes. Pick your network, enter its password and click <strong>Connect</strong>. When it says <strong>Device connected to the network!</strong>, click <strong>Visit Device</strong> to open the panel's page and pick your team.</p>
-    <p>Otherwise use the panel's hotspot. While it shows SETUP, the panel also starts its own Wi-Fi network named <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code>. The QR code on the panel joins it: point the camera of any iPhone or Android phone at the code and tap to join. No app needed. The screen shows the network's name too, so you can also join it from the Wi-Fi list on any phone or laptop.</p>
-    <p>A setup page opens. Pick your Wi-Fi network, enter the password and save.</p>
+    <p>Otherwise use the panel's hotspot. Off Wi-Fi, the panel starts its own Wi-Fi network named <code>Apollo Pulse</code> (short for Apollo Automation Pulse) plus six letters and numbers, like <code>Apollo Pulse 2f6a70</code>, and its screen shows two steps: <strong>1 Join Wi-Fi Apollo Pulse 2f6a70</strong>, then <strong>2 Open 192.168.4.1 or scan the code</strong>. Join that network first, from the Wi-Fi list on your phone or laptop. No app needed.</p>
+    <p>A setup page opens by itself. If it doesn't, point your phone's camera at the code on the panel, or open <code>192.168.4.1</code> in a browser. Pick your Wi-Fi network, enter the password and save.</p>
     <p class="note">No setup page? Tap your phone's notification to sign in to the network, or open <code>192.168.4.1</code> in a browser. If your phone says the network has no internet, choose to stay connected. On Android, if the page still won't load, turn off mobile data while you set the panel up, then turn it back on.</p>
-    <p class="note">When the panel joins your Wi-Fi, its hotspot goes away. Make sure your phone is back on your home Wi-Fi, not mobile data, before you scan the next QR code.</p>
+    <p class="note">When the panel joins your Wi-Fi, its hotspot goes away. Make sure your phone is back on your home Wi-Fi, not mobile data, before you open the panel's address.</p>
   </div>
 
   <div class="card">
     <h2>3. Pick your team</h2>
-    <p>Once it's on your Wi-Fi, the panel's QR code opens its page. Scan it with your phone's camera, with the phone on the same Wi-Fi, and pick your team.</p>
-    <p>The panel also shows its address, like <code>gameday-2f6a70.local</code>. Type it into any browser with <code>http://</code> in front, like <code>http://gameday-2f6a70.local</code>. If your phone won't open a <code>.local</code> address, scan the code instead, or hold the button on the controller for 1.5 seconds and the panel shows the number version too.</p>
+    <p>Once it's on your Wi-Fi, the panel shows its IP address, like <code>192.168.1.50</code>, and a QR code that opens its page. Scan the code with your phone's camera, or type the address into a browser, with the phone on the same Wi-Fi, and pick your team.</p>
+    <p>Missed it? Hold the button on the controller for about 2 seconds and the panel shows its address again. It shows it each time it starts too, since your router can change it. The panel's name, like <code>http://gameday-2f6a70.local</code>, also works on phones and computers that open <code>.local</code> addresses.</p>
     <p>Home Assistant finds the panel as a new ESPHome device, and can pick the team too.</p>
   </div>
 
@@ -73,7 +73,7 @@
 
   <div class="card">
     <h2>New router or Wi-Fi password?</h2>
-    <p>The panel says <strong>Wi-Fi lost, reconnecting</strong> while it tries to get back on. About 3 minutes after the Wi-Fi goes away, restarting once along the way, it brings up its hotspot and says <strong>Wi-Fi lost, scan to fix</strong> with a QR code. Scan the code with your phone's camera to join the hotspot, and give the panel the new network or password on the setup page, as above.</p>
+    <p>The panel says <strong>Wi-Fi lost, reconnecting</strong> while it tries to get back on. About 3 minutes after the Wi-Fi goes away, restarting once along the way, it brings up its hotspot and shows the setup steps under <strong>Wi-Fi lost</strong>. Join the hotspot from your phone's Wi-Fi list, and give the panel the new network or password on the setup page, as above.</p>
   </div>
 
   <div class="card" id="remote">

@@ -20,6 +20,15 @@ static const int kDogSize = 64;
 // His ledge's rows: where one panel's bar sits
 static const int kDogBarY = kDogSize - 3;
 
+// Card's QR: version 1, one LED a module
+static const int kCodeSize = 21;
+// Dark modules each side, as ISO asks
+static const int kCodeQuiet = 4;
+// Code slot beside the words, one row
+static const int kCodeSlotW = kCodeSize + 2 * kCodeQuiet;
+// Words beside the code need this many px
+static const int kCodeWordsW = 96;
+
 // Black, then Apollo centered in his 64x64 box
 inline void paint_apollo(::espn::Px565 &p) {
   p.fill(0, 0, kDogSize, kDogSize, ::espn::rgb565(kBootBg));
@@ -40,14 +49,17 @@ struct BootBoxes {
   int16_t rule_y{0};
 };
 
-// dog: Apollo shown; tall: three lines in 64 px
+// dog: Apollo; tall: three lines; qr: the code
+// (connect_card.h), the whole card on one 64x64
 inline BootBoxes boot_boxes(int W, int H, bool qr, bool dog, bool tall = false) {
   BootBoxes b;
-  auto slot = [](int x, int y) { return ::espn::PxBox{(int16_t) x, (int16_t) y, kDogSize, kDogSize}; };
+  auto slot = [](int x, int y, int w = kDogSize) { return ::espn::PxBox{(int16_t) x, (int16_t) y, (int16_t) w, kDogSize}; };
   if (W < 128) {
-    if (qr)
+    if (qr) {
       b.qr = slot(0, 0);
-    if (dog && !qr) {
+      return b;
+    }
+    if (dog) {
       b.dog = slot(0, 0);
       b.bar = ::espn::PxBox{4, kDogBarY, 56, 3};
       return b;
@@ -65,7 +77,7 @@ inline BootBoxes boot_boxes(int W, int H, bool qr, bool dog, bool tall = false) 
     b.mode = BootWords::WIDE;
     b.cw = (int16_t) W;
   } else {
-    if (qr && dog && W - 2 * kDogSize < 64)
+    if (qr && dog && W - kDogSize - kCodeSlotW < kCodeWordsW)
       dog = false;
     int x = 0;
     if (dog) {
@@ -73,12 +85,14 @@ inline BootBoxes boot_boxes(int W, int H, bool qr, bool dog, bool tall = false) 
       x += kDogSize;
     }
     if (qr) {
-      b.qr = slot(x, 0);
-      x += kDogSize;
+      b.qr = slot(x, 0, kCodeSlotW);
+      x += kCodeSlotW;
     }
     b.x0 = (int16_t) x;
     b.cw = (int16_t) (W - x);
-    b.mode = b.cw >= 128 ? BootWords::WIDE : (dog && !qr) ? BootWords::BESIDE : BootWords::NARROW;
+    b.mode = b.cw >= 128 || (qr && b.cw >= kCodeWordsW) ? BootWords::WIDE
+             : (dog && !qr)                              ? BootWords::BESIDE
+                                                         : BootWords::NARROW;
   }
   const int x0 = b.x0, y0 = b.y0;
   switch (b.mode) {

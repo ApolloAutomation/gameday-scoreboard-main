@@ -120,6 +120,13 @@ inline bool power_log_clear(PowerLog &log) {
   return true;
 }
 
+// A shown code's floor; never past dimming or a guard
+inline uint8_t card_brightness(uint8_t want, uint8_t owner, uint8_t floor, uint8_t heat_step, bool power_capped) {
+  if (want != owner || heat_step != 0 || power_capped || want >= floor)
+    return want;
+  return floor;
+}
+
 // The brightness to drive for the owner's setting (1 to 255).
 inline uint8_t guarded_brightness(uint8_t want, uint8_t heat_step, bool power_capped) {
   if (heat_step > kHeatSteps)

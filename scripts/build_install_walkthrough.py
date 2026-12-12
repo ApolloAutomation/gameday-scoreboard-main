@@ -49,9 +49,9 @@ SCENES = [
     (INSTALL, "installer-connected.png", "10. Click Visit Device", 4.5),
     (PANEL, "startup-128x64.png", "Meanwhile, on the panel: it starts up", 4),
     (PANEL, "joining-128x64.png", "On the panel: it joins your Wi-Fi", 4),
-    (PANEL, "device-page-qr-128x64.png", "On the panel: scan its code to open the device page", 5),
+    (PANEL, "device-page-qr-128x64.png", "On the panel: its address; scan the code or type it", 5),
     (PANEL, "football-pregame-128x64.png", "Pick your team, and its next game shows", 4.5),
-    (PANEL, "setup-qr-128x64.png", "No Wi-Fi step? Scan SETUP's code to join the panel's hotspot", 6),
+    (PANEL, "setup-qr-128x64.png", "No Wi-Fi step? Join the panel's Apollo Pulse hotspot, then 192.168.4.1", 6),
 ]
 
 W, H, BAND, FPS = 1280, 720, 120, 30

@@ -21,7 +21,7 @@ The scoreboard75 build starts two panels wide. The one-panel build, which the Ap
 
 ## The boot button
 
-On the Apollo M-1 the button is on the controller. On your board it's whatever you wired to GPIO0, usually the BOOT button. It does the same things: a click turns the panel on or off, a 1.5 second hold shows the panel's address and IP address, and longer holds reset Wi-Fi or erase everything.
+On the Apollo M-1 the button is on the controller. On your board it's whatever you wired to GPIO0, usually the BOOT button. It does the same things: a click turns the panel on or off, a 1.5 second hold shows the panel's IP address and a QR code that opens it, and longer holds reset Wi-Fi or erase everything.
 
 <figure class="panel-shot" data-panel="128x64">
 

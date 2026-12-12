@@ -1137,13 +1137,13 @@
  },
  {
   "file": "panel/setup-qr-128x64.png",
-  "alt": "Setup screen with the Wi-Fi join code",
-  "shows": "The QR code on the left; SETUP, Scan to join Wi-Fi on the right.",
+  "alt": "Setup screen: join the hotspot, then open 192.168.4.1",
+  "shows": "The code on the left; 1 Join Wi-Fi, Apollo Pulse 2f6a70, 2 Open 192.168.4.1 or scan the code on the right.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1148,
+  "bytes": 1276,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1168,12 +1168,12 @@
  {
   "file": "panel/setup-qr-256x64.png",
   "alt": "Setup screen across four panels",
-  "shows": "The join code beside the words across 256x64.",
+  "shows": "Apollo, the code and the two setup steps across 256x64.",
   "kind": "still",
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 9068,
+  "bytes": 9249,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1184,20 +1184,24 @@
   ]
  },
  {
-  "file": "panel/setup-turns-64x64.gif",
-  "alt": "Setup on one 64x64 panel",
-  "shows": "The words, the join code and the hotspot name taking turns.",
-  "kind": "animation",
+  "file": "panel/setup-64x64.png",
+  "alt": "Setup card on one 64x64 panel",
+  "shows": "1 Join Wi-Fi, Apollo Pulse 2f6a70, 2 Scan or open 192.168.4.1, with the code at the bottom.",
+  "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 15196,
+  "bytes": 841,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
    {
     "page": "get-started/setup.md",
     "heading": "Plug it in"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
    }
   ]
  },
@@ -1216,46 +1220,6 @@
    {
     "page": "help/panel-messages.md",
     "heading": "While it starts and sets up"
-   }
-  ]
- },
- {
-  "file": "panel/join-wifi-128x64.png",
-  "alt": "The panel's hotspot name beside its join code",
-  "shows": "Join Wi-Fi, Apollo Pulse 2f6a70.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1196,
-  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "get-started/setup.md",
-    "heading": "Use the panel's hotspot"
-   },
-   {
-    "page": "help/panel-messages.md",
-    "heading": "While it starts and sets up"
-   }
-  ]
- },
- {
-  "file": "panel/join-wifi-64x64.png",
-  "alt": "The hotspot name on one 64x64 panel",
-  "shows": "Join Wi-Fi and the hotspot's name.",
-  "kind": "still",
-  "panel": "64x64",
-  "width": 256,
-  "height": 256,
-  "bytes": 730,
-  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "get-started/setup.md",
-    "heading": "Use the panel's hotspot"
    }
   ]
  },
@@ -1301,13 +1265,13 @@
  },
  {
   "file": "panel/cant-join-128x64.png",
-  "alt": "Can't join the Wi-Fi, with the hotspot's join code",
-  "shows": "Can't join HomeWiFi, scan to fix.",
+  "alt": "Can't join the Wi-Fi, with the setup steps",
+  "shows": "Can't join, then the hotspot's name, 192.168.4.1 and the code.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1176,
+  "bytes": 1313,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1349,13 +1313,13 @@
  },
  {
   "file": "panel/wifi-lost-fix-128x64.png",
-  "alt": "Wi-Fi lost, with the hotspot's join code",
-  "shows": "Wi-Fi lost, scan to fix, beside the join code.",
+  "alt": "Wi-Fi lost, with the setup steps",
+  "shows": "Wi-Fi lost, then the hotspot's name, 192.168.4.1 and the code.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1139,
+  "bytes": 1308,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1376,12 +1340,12 @@
  {
   "file": "panel/wifi-sign-in-128x64.png",
   "alt": "Wi-Fi needs a sign-in",
-  "shows": "Wi-Fi needs sign-in, use home or a hotspot.",
+  "shows": "Wi-Fi needs sign-in, use home or a hotspot, beside the code for the device page.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 825,
+  "bytes": 1101,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1398,12 +1362,12 @@
  {
   "file": "panel/unplug-rejoin-128x64.png",
   "alt": "Unplug it to rejoin saved Wi-Fi",
-  "shows": "The hotspot's join code beside Unplug it to rejoin saved Wi-Fi.",
+  "shows": "The setup code beside Unplug it to rejoin saved Wi-Fi.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1233,
+  "bytes": 1049,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1419,13 +1383,13 @@
  },
  {
   "file": "panel/device-page-qr-128x64.png",
-  "alt": "Code for the device page: scan to pick your team",
-  "shows": "The device page's QR code beside APOLLO PULSE, Scan to pick your team.",
+  "alt": "To set it up, open the panel's address or scan the code",
+  "shows": "The code for the device page beside To set it up, open 192.168.1.50, or scan the code on the same Wi-Fi.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 772,
+  "bytes": 1261,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1440,14 +1404,36 @@
   ]
  },
  {
-  "file": "panel/device-page-address-128x64.png",
-  "alt": "The device page's address",
-  "shows": "Open gameday-2f6a70.local beside Apollo.",
+  "file": "panel/connected-64x64.png",
+  "alt": "The panel's address on one 64x64 panel",
+  "shows": "APOLLO PULSE, To control it, scan or open 192.168.1.50, with the code at the bottom.",
   "kind": "still",
-  "panel": "128x64",
-  "width": 512,
+  "panel": "64x64",
+  "width": 256,
   "height": 256,
-  "bytes": 7003,
+  "bytes": 814,
+  "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "get-started/setup.md",
+    "heading": "What the panel shows once it's online"
+   },
+   {
+    "page": "help/panel-messages.md",
+    "heading": "While it starts and sets up"
+   }
+  ]
+ },
+ {
+  "file": "panel/connected-256x64.png",
+  "alt": "The panel's address across four panels",
+  "shows": "To control it, open 192.168.1.50, or scan the code, or gameday-2f6a70.local.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 9260,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [
@@ -1486,12 +1472,12 @@
  {
   "file": "panel/button-address-128x64.png",
   "alt": "The address shown while the button is pressed",
-  "shows": "On your phone, open gameday-2f6a70.local or 192.168.1.50, then pick your team.",
+  "shows": "To control it, open 192.168.1.50, or scan the code on the same Wi-Fi.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 881,
+  "bytes": 1262,
   "differs": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
   "source": "make -C tests review",
   "for": [

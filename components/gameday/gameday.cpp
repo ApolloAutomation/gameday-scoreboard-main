@@ -16,6 +16,7 @@
 #include "logo_lru.h"
 #include "panel_text.h"
 #include "board_view.h"
+#include "connect_card.h"
 #include "scene.h"
 #include "scene_view.h"
 #include "psram_tasks.h"
@@ -2324,13 +2325,37 @@ void GamedayComponent::save_power_log_() {
 uint8_t GamedayComponent::guard_brightness(uint8_t want, bool idle) {
   this->load_power_log_();
   if (idle) {
+    const uint8_t owner = want;
     // Before setup(), zeros mean the owner's setting.
     want = ::espn::idle_brightness(want, this->idle_, this->idle_prefs_.night_bri, this->idle_prefs_.dim,
                                    this->night_.on);
     if (want == 0)
       return 0;
+    if (this->card_floor_)
+      want = ::espn::card_brightness(want, owner, kCardFloor, this->heat_.step, this->power_log_.capped != 0);
   }
   return ::espn::guarded_brightness(want, this->heat_.step, this->power_log_.capped != 0);
+}
+
+bool GamedayComponent::boot_ip_changed(const std::string &ip) {
+  if (ip.empty())
+    return false;
+  auto pref = global_preferences->make_preference<uint32_t>(fnv1_hash("gameday_last_ip_v1"));
+  const uint32_t now = fnv1_hash(ip);
+  uint32_t was = 0;
+  const bool known = pref.load(&was);
+  if (known && was == now)
+    return false;
+  pref.save(&now);
+  // The first address saved is no change
+  return known;
+}
+
+void GamedayComponent::set_card_floor(bool on) {
+  if (on == this->card_floor_)
+    return;
+  this->card_floor_ = on;
+  this->defer("idle_dim", [this]() { this->fire_action_("dim"); });
 }
 
 void GamedayComponent::note_brightness() {
