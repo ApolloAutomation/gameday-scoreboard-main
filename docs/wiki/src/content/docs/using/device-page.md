@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Every panel serves its own web page. Open it in a browser on any phone or computer on the same Wi-Fi, at the `gameday-xxxxxx.local` name the panel shows when it starts, typed with `http://` in front (your panel's six characters, like `http://gameday-2f6a70.local`), or at its IP address if your phone won't open `.local` names. The QR code the panel shows after it joins Wi-Fi opens this page at the IP address: point your phone's camera at it. Hold the button on the controller for about 1.5 seconds and the panel shows its name and IP address, without the QR code. See [Wi-Fi](/using/wifi/) for more on the address.
+Every panel serves its own web page. Open it in a browser on any phone or computer on the same Wi-Fi, at the IP address the panel shows when it starts, like `192.168.1.50`, or point your phone's camera at the QR code beside it. The panel's name works too, typed with `http://` in front (your panel's six characters, like `http://gameday-2f6a70.local`), on phones and computers that open `.local` names. Hold the button on the controller for about 2 seconds and the panel shows them again. See [Wi-Fi](/using/wifi/) for more on the address.
 
 The page's heading says **Apollo Automation Pulse**, with an **AP** mark, and the browser tab says **Apollo Pulse** and the panel's six characters, like `Apollo Pulse 2f6a70`, so two panels' tabs are easy to tell apart. Under the heading, in small type, is the panel's name, like `Apollo Automation Pulse 2f6a70`.
 
@@ -177,7 +177,7 @@ The settings, in the order the page shows them:
 | **Opponent scores too** and the celebration switches | Which splashes show. See [Celebrations](#celebrations). |
 | **Discovery**, **Unpair remote** | Pairs and unpairs a WizMote remote. See [WizMote remote](/using/remote/). |
 | Timezone (Setup) | Used for game times and the clock. The page sets it from your browser unless you choose one by hand. |
-| **Show how to connect when the panel starts** (Setup) | After it joins Wi-Fi, the panel shows a QR code that opens this page, at the panel's IP address, then the page address: for about 18 seconds on a panel with a team, and on a new panel for 45 seconds or until you pick a team. Then the IP address and `.local` name lead the ticker for 30 seconds. If a game is live when a panel that already has a team joins Wi-Fi, the scoreboard comes up as soon as it's ready and the address is in the ticker only. Turn it off and a panel with a team goes straight to the scoreboard, with no address in the ticker. A new panel still shows the QR code, without the address. |
+| **Show the address when the panel starts** (Setup) | After every restart: the panel's IP address and a QR code that opens this page, for about 15 seconds (on a new panel, for 45 seconds or until you pick a team), then the address in the ticker for 30 seconds. During a live game the scoreboard comes straight up, with the address in the ticker. Your router can change the address, and this is where you'll see the new one. Turn it off and a panel with a team goes straight to the scoreboard, with no address in the ticker, except once after its address has changed. A new panel still shows it. Hold the button about 2 seconds to see it again any time. |
 | Matrix (Setup) | Click the picture that matches your panel: **One 64x64 panel**, **One 128x64 panel** (or two 64x64 side by side), **Three wide**, **Four wide** or **Two rows of two**. The page asks before it restarts the panel with the new layout. See [Panel sizes and layouts](/using/panel-sizes/). |
 | **How the rows are mounted** (Setup) | On two rows of two only: **Bottom row upside down**, **Top row upside down** or **All upright**. Changing it restarts the panel too. See [Panels and power](/diy/panels/#chain-the-panels). |
 | **Install updates automatically** (Device) | Off unless you turn it on. Installs a new release between 3 and 5 AM, never during a game the panel follows. While it's on, the update bar and the Firmware box say **It installs on its own between 3 and 5 AM.** See [Firmware updates](/using/updates/). |
@@ -211,12 +211,12 @@ On two rows of two, and three or four panels in a row, the Quick settings card h
 
 | Setting | What it does |
 | --- | --- |
-| **Shows** | **Rotating live games**, **A second team's game**, **Today's scores**, **Clock and date**, **F1**, **Stocks & Crypto**, **Flight Tracker** or **Weather**, and on three and four wide **Nothing: the board fills the row**, where those start. While the main board shows another display, **Game Day** puts the scoreboard here. Two rows of two starts on **Clock and date**. The line under it says what the choice does. The panel lays itself out again at once, with no restart. |
+| **Shows** | **Rotating live games**, **A second team's game**, **Today's scores**, **Clock and date**, **F1**, **Stocks & Crypto**, **Flight Tracker** or **Weather**, and on three and four wide **Nothing: the board fills the row**, where those start. While the main board shows another display, **Scoreboard** puts the scoreboard here. Two rows of two starts on **Clock and date**. The line under it says what the choice does. The panel lays itself out again at once, with no restart. |
 | **Second team** (A second team's game) | Opens the team chooser, without its **Golf** and **Racing** tabs; the **MiLB**, **AHL** and **ECHL** tabs are there. Your own team is refused with a message. The team is kept when you pick another choice. |
 
 **Game details**, a switch under **Shows** when it's **Rotating live games**, **A second team's game**, **Today's scores** or **Clock and date** (where two rows of two starts), puts your football game's field in the second area while the game is on, in place of the clock, the date or the scores. It's off unless you turn it on, and the line under it says **Showing your game's details.** while it shows. See [The second area](/using/panel-sizes/#the-second-area).
 
-A line under them says what the second area shows now, like **Rotating 3 live games**, **Showing PHI's game**, **No other live games: showing the clock**, **Showing F1.** or **Showing Game Day.** When the main board shows the display you picked here already, it says why the area shows the clock instead, like **The main board shows F1, so this shows the clock.** See [The second area](/using/panel-sizes/#the-second-area).
+A line under them says what the second area shows now, like **Rotating 3 live games**, **Showing PHI's game**, **No other live games: showing the clock**, **Showing F1.** or **Showing the scoreboard.** When the main board shows the display you picked here already, it says why the area shows the clock instead, like **The main board shows F1, so this shows the clock.** See [The second area](/using/panel-sizes/#the-second-area).
 
 <figure class="page-shot">
 
@@ -350,7 +350,7 @@ The Device card has the buttons and the details about the panel itself. It start
 - **Refresh scores** reads your team again right away. Use it when the board looks wrong, for example after a game moved.
 - **Check for updates** asks the update server now. See [Firmware updates](/using/updates/).
 
-Under them: the **Firmware** box, the **Install updates automatically** and **Follow beta** switches, the Wi-Fi networks list, the panel's **Address** and **Name**, and **Diagnostics**. At the very bottom, under **Restart and reset**, sit the buttons that restart the panel. Each of them asks you to confirm first:
+Under them: the **Firmware** box, the **Install updates automatically** and **Follow beta** switches, the Wi-Fi networks list, the panel's **Address** and **Name**, and **Diagnostics**. Under **Address**, a note says your router can give the panel a new address, that the panel shows it each time it starts and when you hold its button, and that reserving it in your router keeps it the same; see [The address can change](/using/wifi/#the-address-can-change). At the very bottom, under **Restart and reset**, sit the buttons that restart the panel. Each of them asks you to confirm first:
 
 - **Reboot** restarts the panel. The page says it's restarting and reconnects when the panel is back.
 - **Reset Wi-Fi** and **Factory reset** restart the panel into setup, so the page can't follow it. See [The boot button and resets](/using/buttons-and-resets/).

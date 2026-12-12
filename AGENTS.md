@@ -117,9 +117,8 @@ the same ground for people; this file is the short version.
   `docs/wiki/src/assets/panel` and `page`, listed in
   `docs/wiki/src/assets/media.json`) are generated; regenerate them rather
   than editing them by hand:
-  - `make -C tests review REVIEW_DIR=<r> REVIEW_FONTS=<spleen BDFs>
-    QRCODEGEN=<LVGL 9.5.0 src/libs/qrcode/qrcodegen.c>` draws the
-    canvas screens (plays, Field view, start-up and setup, weather, F1,
+  - `make -C tests review REVIEW_DIR=<r> REVIEW_FONTS=<spleen BDFs>` draws
+    the canvas screens (plays, Field view, start-up and setup, weather, F1,
     Stocks & Crypto, Flight Tracker) with the firmware's drawing code.
   - `make -C tests board BOARD_DIR=<b> ESPHOME=<esphome 2026.10.2>` builds
     the scoreboard page for the host with real LVGL and draws the boards,

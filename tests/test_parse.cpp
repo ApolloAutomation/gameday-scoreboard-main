@@ -28,6 +28,7 @@
 #include "panel_text.h"
 #include "recap.h"
 #include "scroll_speed.h"
+#include "connect_card.h"
 #include "setup_qr.h"
 #include "poll_timing.h"
 #include "startup.h"
@@ -814,33 +815,34 @@ static void test_ticker_speed() {
   CHECK_EQ(ticker_scroll_ms(0, 0, 5), (uint32_t) 1);
 }
 
-// The boot screen's QR codes (setup_qr.h): a Wi-Fi join code for the
-// panel's open hotspot, read by the iPhone and Android cameras, and the
-// device page by IP. No app in either.
+// The connect card's address and code (setup_qr.h, connect_card.h)
 static void test_setup_qr() {
-  using esphome::gameday::device_page_qr;
+  using esphome::gameday::connect_qr;
+  using esphome::gameday::connect_url;
   using esphome::gameday::hotspot_ssid;
-  using esphome::gameday::wifi_join_qr;
+  using esphome::gameday::kCodeBufLen;
   CHECK_EQ(hotspot_ssid("gameday-2f6a70"), std::string("Apollo Pulse 2f6a70"));
   CHECK_EQ(hotspot_ssid("gameday"), std::string("Apollo Pulse "));
   CHECK_EQ(esphome::gameday::hotspot_suffix("gameday-2f6a70"), std::string("2f6a70"));
   // Wi-Fi names stop at 32 bytes
   CHECK(hotspot_ssid("gameday-2f6a70").size() <= 32);
-  CHECK_EQ(wifi_join_qr(hotspot_ssid("gameday-2f6a70")), std::string("WIFI:T:nopass;S:Apollo Pulse 2f6a70;;"));
-  // The Wi-Fi QR format's specials, each escaped with a backslash
-  CHECK_EQ(wifi_join_qr("a;b,c:d\\e\"f"), std::string("WIFI:T:nopass;S:a\\;b\\,c\\:d\\\\e\\\"f;;"));
-  CHECK_EQ(wifi_join_qr("Café's"), std::string("WIFI:T:nopass;S:Café's;;"));
-  CHECK_EQ(wifi_join_qr(""), std::string("WIFI:T:nopass;S:;;"));
-  // 37 characters; version 3 at M holds 42
-  CHECK_EQ(wifi_join_qr(hotspot_ssid("gameday-2f6a70")).size(), (size_t) 37);
-  CHECK(wifi_join_qr(hotspot_ssid("gameday-ffffff")).size() <= 42);
+  CHECK_EQ(std::string(esphome::gameday::kHotspotIp), std::string("192.168.4.1"));
 
-  CHECK_EQ(device_page_qr("192.168.1.50"), std::string("http://192.168.1.50"));
-  CHECK_EQ(device_page_qr(""), std::string(""));
-  // A long address, 192.168.100.200, makes 22 characters, within version 2 at M (26)
-  CHECK_EQ(device_page_qr("192.168.100.200").size(), (size_t) 22);
-  // A typical home address stays within version 2 at error correction Q (20 bytes).
-  CHECK(device_page_qr("192.168.29.10").size() <= 20);
+  CHECK_EQ(connect_url("192.168.1.50"), std::string("HTTP://192.168.1.50"));
+  CHECK_EQ(connect_url(""), std::string(""));
+  // Every IPv4 form: version 1, 21x21
+  uint8_t qr[kCodeBufLen], tmp[kCodeBufLen];
+  for (const char *ip : {"1.1.1.1", "10.0.0.2", "192.168.4.1", "192.168.1.50", "192.168.100.200", "172.16.254.199",
+                         "255.255.255.255"}) {
+    const bool ok = connect_qr(ip, qr, tmp);
+    CHECK(ok);
+    if (ok) {
+      CHECK_EQ(qrcodegen_getSize(qr), 21);
+    }
+  }
+  // No address, or one too long: no code
+  CHECK(!connect_qr("", qr, tmp));
+  CHECK(!connect_qr("2001:db8::1:2:3:4:5", qr, tmp));
 }
 
 // Address line runs 30 s after a join, IP first.
@@ -849,8 +851,8 @@ static void test_join_ticker() {
   using esphome::gameday::join_ticker_text;
   using esphome::gameday::kJoinTickerMs;
   CHECK_EQ(join_ticker_text("192.168.1.23", "gameday-2f6a70"),
-           std::string("IP 192.168.1.23 | gameday-2f6a70.local | "));
-  CHECK_EQ(join_ticker_text("192.168.1.23", ""), std::string("IP 192.168.1.23 | "));
+           std::string("Open 192.168.1.23 | gameday-2f6a70.local | "));
+  CHECK_EQ(join_ticker_text("192.168.1.23", ""), std::string("Open 192.168.1.23 | "));
   // Off Wi-Fi: nothing, not a bare IP label.
   CHECK_EQ(join_ticker_text("", "gameday-2f6a70"), std::string(""));
 
