@@ -102,7 +102,7 @@ To see how often it happens, look under **Diagnostics** in the Device card on th
 
 The panel's device page is at its IP address, a number your router gives it, like `192.168.1.50`. The panel shows it each time it starts, with a QR code that opens it, and again when you hold the boot button for about 2 seconds. The device page shows it in the Device card under **Address**.
 
-Every panel also has a name on your network, `gameday-` and six characters, like `gameday-2f6a70`, which opens the same page with `.local` after it. Type it into a browser with `http://` in front, like `http://gameday-2f6a70.local`: without it, many phone browsers run a search instead. The name never changes and is different on every panel, so two panels in one house never get mixed up. Some phones can't open `.local` addresses: use the IP address there. The device page shows the name under **Name**, and four panels in a row or two rows of two show it under the IP address.
+Every panel also has a name on your network that opens the same page, like `http://gameday-2f6a70.local` (with your panel's own six characters). Type the `http://` in front too: without it, many phone browsers run a search instead. The name never changes and is different on every panel, so two panels in one house never get mixed up. Some phones can't open `.local` addresses: use the IP address there. The device page shows the name under **Name**, and four panels in a row or two rows of two show it under the IP address.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="256x64">
@@ -126,7 +126,7 @@ To find the IP address:
 - **The boot button**: hold it for about 2 seconds and the panel shows its IP address and the code for 20 seconds.
 - **The ticker** starts with the IP address and the `.local` name for 30 seconds after the panel starts, like **Open 192.168.1.50 | gameday-2f6a70.local**, once the address goes, or straight away when a game is live. Until you pick a team, it also says **Pick a team at** and the IP address.
 - **The device page** shows it in the Device card under **Address**, with the `.local` name under **Name**.
-- **Home Assistant**: **Visit** on the panel's device page in Home Assistant opens the panel's own device page, and the panel's **IP** entity shows the address. Your router's list of connected devices shows it beside the panel's name, `gameday-` and its six characters.
+- **Home Assistant**: **Visit** on the panel's device page in Home Assistant opens the panel's own device page, and the panel's **IP** entity shows the address. Your router's list of connected devices shows the address too, with the panel listed by its name, like `gameday-2f6a70`.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -139,6 +139,6 @@ To find the IP address:
 
 Most routers hand out addresses that can change, usually after a power cut or a router restart, so a bookmark to `http://192.168.1.50` can stop working one day. The panel shows its current address each time it starts and whenever you hold its button for about 2 seconds, so you can always read the new one. If you turned off **Show the address when the panel starts**, the panel still shows its address once after a restart when it has changed.
 
-To keep the address the same, reserve it for the panel in your router's settings. Routers call this an address reservation, a DHCP reservation or a fixed IP; look for the panel by its name, `gameday-` and its six characters. The `.local` name never changes, on phones and computers that can open it.
+To keep the address the same, reserve it for the panel in your router's settings. Routers call this an address reservation, a DHCP reservation or a fixed IP; look for the panel listed by its name, like `gameday-2f6a70`. The `.local` name never changes, on phones and computers that can open it.
 
 The panel treats your home network as trusted. Anyone on your Wi-Fi can open its device page and change its settings, and it isn't designed to be reached from the internet, so don't forward a port to it.
