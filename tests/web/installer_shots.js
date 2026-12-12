@@ -9,7 +9,14 @@ const { chromium } = require("@playwright/test");
 
 const MANIFEST = "https://apolloautomation.github.io/gameday-scoreboard-main/firmware/moonhub75/manifest.json";
 const NAME = "Apollo Automation Pulse";
-const VERSION = process.env.PULSE_VERSION || "2026.12.0";
+// The repo's own version, unless PULSE_VERSION is set
+function repoVersion() {
+  const yaml = fs.readFileSync(path.join(__dirname, "..", "..", "firmware", "gameday-common.yaml"), "utf8");
+  const m = yaml.match(/^  version: "([^"]+)"/m);
+  if (!m) throw new Error("no version in firmware/gameday-common.yaml");
+  return m[1];
+}
+const VERSION = process.env.PULSE_VERSION || repoVersion();
 const NETWORKS = [
   { name: "Home WiFi", secured: true, rssi: -48 },
   { name: "Upstairs WiFi", secured: true, rssi: -63 },

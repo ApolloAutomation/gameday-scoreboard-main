@@ -877,7 +877,7 @@ jobs:
           {
             cat notes/notes.md
             echo
-            echo "Install or update from the [flasher page]($SITE_URL/), or let a panel already running a release from this repository update itself from its device page."
+            echo "Install on an Apollo M-1 from the [Apollo installer](https://install.apolloautomation.com/#/m-1); boards you built install from the [project page]($SITE_URL/). A panel already running a release updates itself from its device page."
             if [ -n "$PREV" ]; then
               echo
               echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${PREV}...${GITHUB_REF_NAME}"

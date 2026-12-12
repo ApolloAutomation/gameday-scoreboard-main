@@ -253,7 +253,7 @@ The button on the controller shows the panel's address and resets it. Nothing re
 
 | The panel says | What it means |
 | --- | --- |
-| **To control it, open** and the IP address, **or scan the code**, with a QR code (on one 64x64 panel: **TO CONTROL IT, / SCAN OR OPEN** and the IP address) | You held the button for about 1.5 seconds. The panel's address and its code show for 20 seconds. A panel with no team yet says **To set it up, open**. |
+| **To control it, open** and the IP address, **or scan the code**, with a QR code (on one 64x64 panel: **TO CONTROL IT, / SCAN OR OPEN** and the IP address) | You held the button for about 2 seconds. The panel's address and its code show for 20 seconds. A panel with no team yet says **To set it up, open**. |
 | **Keep holding / Wi-Fi reset / in 5s**, counting down, with a bar filling | You've held it for 5 seconds. Let go now and nothing resets. |
 | **Release to / reset Wi-Fi / Hold 10s to / erase all**, counting down | You've held it for 10 seconds. Let go now to reset Wi-Fi. |
 | **Release to / erase all / Hold 10s to / cancel**, counting down | You've held it for 20 seconds. Let go now for a factory reset, which erases everything. |
@@ -265,7 +265,7 @@ The button on the controller shows the panel's address and resets it. Nothing re
 
 ![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
 
-<figcaption>Held for about 1.5 seconds, 128x64</figcaption>
+<figcaption>Held for about 2 seconds, 128x64</figcaption>
 </figure>
 
 ## Icons in the corner

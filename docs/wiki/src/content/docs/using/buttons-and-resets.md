@@ -13,7 +13,7 @@ Nothing resets while you hold the button. The screen says what letting go will d
 
 | Hold | The screen says | Let go then and |
 | --- | --- | --- |
-| About 1.5 seconds | **To control it, open**, the panel's IP address and **or scan the code**, with a QR code that opens the device page, when it's on Wi-Fi (on one 64x64 panel, **TO CONTROL IT, / SCAN OR OPEN** and the IP address). A panel with no team yet says **To set it up, open** (**TO SET IT UP,** on one 64x64 panel). | nothing is reset. The address stays up for 20 seconds, then the panel goes back to the board. |
+| About 2 seconds | **To control it, open**, the panel's IP address and **or scan the code**, with a QR code that opens the device page, when it's on Wi-Fi (on one 64x64 panel, **TO CONTROL IT, / SCAN OR OPEN** and the IP address). A panel with no team yet says **To set it up, open** (**TO SET IT UP,** on one 64x64 panel). | nothing is reset. The address stays up for 20 seconds, then the panel goes back to the board. |
 | 5 to 10 seconds | **Keep holding / Wi-Fi reset / in 5s**, counting down, with a bar filling | nothing is reset. |
 | 10 to 20 seconds | **Release to / reset Wi-Fi / Hold 10s to / erase all**, counting down | the panel says **Wi-Fi reset / restarting** and resets Wi-Fi. See [Reset Wi-Fi](#reset-wi-fi). |
 | 20 to 30 seconds | **Release to / erase all / Hold 10s to / cancel**, counting down | the panel says **Erasing all / restarting** and does a factory reset. See [Factory reset](#factory-reset). |

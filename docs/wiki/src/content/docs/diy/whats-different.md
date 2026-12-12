@@ -21,13 +21,13 @@ The scoreboard75 build starts two panels wide. The one-panel build, which the Ap
 
 ## The boot button
 
-On the Apollo M-1 the button is on the controller. On your board it's whatever you wired to GPIO0, usually the BOOT button. It does the same things: a click turns the panel on or off, a 1.5 second hold shows the panel's IP address and a QR code that opens it, and longer holds reset Wi-Fi or erase everything.
+On the Apollo M-1 the button is on the controller. On your board it's whatever you wired to GPIO0, usually the BOOT button. It does the same things: a click turns the panel on or off, a hold of about 2 seconds shows the panel's IP address and a QR code that opens it, and longer holds reset Wi-Fi or erase everything.
 
 <figure class="panel-shot" data-panel="128x64">
 
 ![The address shown while the button is pressed](../../../assets/panel/button-address-128x64.png)
 
-<figcaption>The address after a 1.5 second hold, 128x64. Drawn by the panel's software.</figcaption>
+<figcaption>The address after a hold of about 2 seconds, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 Nothing resets until you let go of the button. Hold it and the screen counts down from 5 seconds. Let go between 10 and 20 seconds to reset Wi-Fi, or between 20 and 30 seconds for a factory reset. At 30 seconds it says **Release to / cancel**, and letting go then resets nothing. See [Buttons and resets](/using/buttons-and-resets/).
