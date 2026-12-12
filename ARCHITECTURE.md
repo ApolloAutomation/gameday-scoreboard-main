@@ -17,9 +17,9 @@ everything else from `firmware/gameday-common.yaml`.
 
 | File | What it is | Variant | Released |
 |---|---|---|---|
-| `gameday.yaml` | MoonHub75 pinout (the Apollo M-1 Rev6 shares it) | `moonhub75` | Yes, home page and M-1 installer, one panel |
-| `gameday-2panel.yaml` | `gameday.yaml` booting two panels wide | `moonhub75` (crash report says `moonhub75-2panel`) | Yes, home page and M-1 installer, two panels; updates from `moonhub75` |
-| `gameday-scoreboard75.yaml` | scoreboard75 controller board, boots two panels wide | `scoreboard75` | Yes, home page installer |
+| `gameday.yaml` | MoonHub75 pinout (the Apollo M-1 Rev6 shares it) | `moonhub75` | Yes, the Apollo installer for the M-1, and the home page and `install/diy` for boards you built, one panel |
+| `gameday-2panel.yaml` | `gameday.yaml` booting two panels wide | `moonhub75` (crash report says `moonhub75-2panel`) | Yes, the home page and `install/diy` for boards you built, two panels; updates from `moonhub75` |
+| `gameday-scoreboard75.yaml` | scoreboard75 controller board, boots two panels wide | `scoreboard75` | Yes, the home page, for boards you built |
 | `gameday-demo.yaml`, `gameday-scoreboard75-demo.yaml` | release build plus `pages/demo.yaml`: a scripted game, no updater | as above | Never |
 | `gameday-bar.yaml`, `gameday-scoreboard75-bar.yaml` | release build plus `pages/bar.yaml`: always on the beta channel, installs on its own at night | as above | Beta channel only |
 
@@ -295,13 +295,13 @@ With Rotating live games, the watcher reads every live game of the sources'
 leagues (`WatchCtx::all`), ESPN's only, as ever (`from_espn`), and a big play
 jumps the area (`a2_jump_`) instead of taking the main board.
 
-**Other displays.** Each area shows one display: Game Day (everything
+**Other displays.** Each area shows one display: the scoreboard (everything
 above) or another, an `App` (`apps.h`) that `register_apps` in
 `app_list.cpp` puts in its `Display` slot at boot; the firmware lists the
 ones it has (`AppSlots::mask`) in the state document's `displays`, and the
 page offers only those. The main area's choice is `display` (the `display`
 set key, `SplitPrefs::display`, refused for one the firmware lacks); the
-second area's are `SplitShow` 5 to 8, Game Day (the board's own game, the
+second area's are `SplitShow` 5 to 8, the scoreboard (the board's own game, the
 area's `AreaView::GAME`, while the main area shows another) and one per
 display (`AreaView::APP`, never the one the main area shows). `main_view`
 puts the clock up in the night hours unless the display says it's busy,
@@ -310,7 +310,7 @@ gaps (`start_app_job_`, after the area's own reads) only while it's on
 screen, at its `poll_ms`, each read fitted with `AppTimes`, on its own
 `Source` and `HostWait`; `open_` sends its method, body and headers
 (`AppRequest`) and tells its hosts apart (`url_source`). On the fetch task
-the body goes through Game Day's own JSON reader (`ContainerReader`), so a
+the body goes through the scoreboard's own JSON reader (`ContainerReader`), so a
 display adds no second reader to flash: either it gives a `filter` and the
 component reads the body as one document for its `parse_doc`, or its
 `parse` streams an `AppStream`, looking ahead with `peek` and reading each
@@ -334,9 +334,9 @@ on the board, `RowsView`, its line and its own pool in the second area
 `tz_fahrenheit` the units it reads in: miles, mph and feet in the US and UK
 time zones, Fahrenheit in the US ones alone. Its own set keys go after `kSetKeys`, its
 settings in their own blob, its state under its key, its host's status in
-the health block. Game Day's own reads, splashes and Home Assistant's
-sensors carry on whatever the areas show; its splash shows only where Game
-Day is on screen.
+the health block. The scoreboard's own reads, splashes and Home Assistant's
+sensors carry on whatever the areas show; its splash shows only where the
+scoreboard is on screen.
 
 **The F1 display.** `F1App` (`app_f1.h`) reads ESPN's F1 header (the running
 order, and the weekend's sessions as a backup schedule), Jolpica's next race,
@@ -916,9 +916,10 @@ state document.
 ## Sites
 
 - `docs/site`: the installer and support site for GitHub Pages
-  (`site_base`). Pages: home (the installer, with a board picker
-  for the M-1 and scoreboard75), `install/diy` (the M-1 and MoonHub75 installer,
-  one or two panels), `diy`, `setup`, `support`, `privacy`,
+  (`site_base`). Pages: home (links an Apollo M-1 to the Apollo
+  installer, `install.apolloautomation.com/#/m-1`, and keeps a board picker
+  for boards you built, MoonHub75 pinout and scoreboard75), `install/diy`
+  (the installer for boards on the MoonHub75 pinout, one or two panels), `diy`, `setup`, `support`, `privacy`,
   `changelog`. Links are relative so the site works under the Pages project
   path. A release deploy adds `firmware/<variant>/` manifests and images, the
   beta channel folders, the rendered changelog, FAQ JSON-LD, `sitemap.xml`

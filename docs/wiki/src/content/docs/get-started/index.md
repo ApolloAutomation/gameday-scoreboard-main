@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Apollo Automation Pulse is an LED panel that shows your team's live score, game clock and next game. It follows the NFL, college football, MLB, minor league baseball, the NBA, the WNBA, men's college basketball, the NHL, the AHL, the ECHL, MLS and the Premier League, and golf's PGA Tour and LPGA Tour and racing's Formula 1 and NASCAR Cup Series. Once it's on your Wi-Fi it gets the scores by itself, from ESPN, and for minor league baseball from MLB's stats service and for the AHL and the ECHL from HockeyTech, with no hub, account or other computer to run.
+Apollo Automation Pulse (formerly Game Day Scoreboard) is firmware made for the [Apollo M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix). It shows your team's live score, game clock and next game. It follows the NFL, college football, MLB, minor league baseball, the NBA, the WNBA, men's college basketball, the NHL, the AHL, the ECHL, MLS and the Premier League, and golf's PGA Tour and LPGA Tour and racing's Formula 1 and NASCAR Cup Series. Once it's on your Wi-Fi it gets the scores by itself, from ESPN, and for minor league baseball from MLB's stats service and for the AHL and the ECHL from HockeyTech, with no hub, account or other computer to run.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -32,7 +32,7 @@ It follows golf and racing too. Pick the PGA Tour or the LPGA Tour and the panel
 <figcaption>A golf leaderboard during a round and a race in progress</figcaption>
 </figure>
 
-It isn't only for games. Under **Showing** on the device page, the panel can show [Weather](/using/weather/) at your home, the [Flight Tracker](/using/flights/) with the planes flying nearby, [Stocks & Crypto](/using/markets/) with up to eight prices, or the [F1](/using/f1/) display, in place of the Game Day board. On three or four panels in a row or two rows of two, one of them can sit in a [second area](/using/panel-sizes/#the-second-area) beside it. See [Showing](/using/brightness-and-clock/#showing-the-scoreboard-the-clock-or-another-display).
+It isn't only for games. Under **Showing** on the device page, the panel can show [Weather](/using/weather/) at your home, the [Flight Tracker](/using/flights/) with the planes flying nearby, [Stocks & Crypto](/using/markets/) with up to eight prices, or the [F1](/using/f1/) display, in place of the scoreboard. On three or four panels in a row or two rows of two, one of them can sit in a [second area](/using/panel-sizes/#the-second-area) beside it. See [Showing](/using/brightness-and-clock/#showing-the-scoreboard-the-clock-or-another-display).
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
@@ -56,16 +56,16 @@ It isn't only for games. Under **Showing** on the device page, the panel can sho
 <figcaption>Other displays on one panel, with a sample forecast, a sample plane and made-up prices. The airline's code stands in for its logo.</figcaption>
 </figure>
 
-Apollo Automation Pulse used to be called Game Day Scoreboard. The panel's address is still `gameday-xxxxxx.local`, with your panel's six characters, and Home Assistant lists it as **Apollo Automation Pulse** and those six characters. A panel that updates from the old name keeps its entity ids, so your automations and dashboards keep working. A panel that hasn't updated yet still shows `Game Day Scoreboard 2f6a70` until it updates.
+The panel's address is `gameday-xxxxxx.local`, with your panel's six characters, and Home Assistant lists it as **Apollo Automation Pulse** and those six characters.
 
 ## What you need
 
-- An [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) with a Rev6 controller, a scoreboard75 controller board with its panel and power supply, or a board you built.
+- An [Apollo Automation M-1 LED Matrix](https://apolloautomation.com/products/m-1-led-matrix) with a Rev6 controller. It can also run on a board you built yourself: see the [DIY pages](/diy/).
 - For an M-1: a Windows, Mac, Linux or ChromeOS computer with Chrome or Edge, and a USB-C cable that carries data, to install the firmware once.
 - A 2.4 GHz Wi-Fi network and its password. The panel can't join a 5 GHz network, but one name for both bands works.
 - A phone or laptop with a web browser.
 
-Putting the firmware on an Apollo M-1? See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). Built your own on a MoonHub75 board or another ESP32-S3 board? Start with the [DIY pages](/diy/).
+Putting the firmware on an Apollo M-1? See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). Built your own, on the MoonHub75 pinout, the scoreboard75 controller board or another ESP32-S3 board? Start with the [DIY pages](/diy/).
 
 ## From the box to your team
 
