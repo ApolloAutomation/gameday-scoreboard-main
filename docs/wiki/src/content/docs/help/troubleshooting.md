@@ -200,7 +200,7 @@ Use **Reset Wi-Fi** in the Device card on the device page, or the button on the 
 
 | Hold for | The panel says | Let go and |
 | --- | --- | --- |
-| 1.5 seconds | Its address and IP address | Nothing resets |
+| About 2 seconds | Its address and IP address | Nothing resets |
 | 5 seconds | **Keep holding, Wi-Fi reset in 5s**, counting down, with a bar filling | Nothing resets |
 | 10 seconds | **Release to reset Wi-Fi**, with a countdown to erase all | Wi-Fi resets. The panel says **Wi-Fi reset, restarting** |
 | 20 seconds | **Release to erase all**, with a countdown to cancel | Factory reset |
