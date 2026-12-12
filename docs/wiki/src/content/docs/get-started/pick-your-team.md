@@ -9,7 +9,7 @@ Pick your team on the panel's device page. Home Assistant can change the same se
 
 ## From the device page
 
-1. Open the device page on any phone or computer on the same Wi-Fi. On a phone, point the camera at the QR code the panel shows when it starts. It opens the page by IP address, so there's nothing to type. Or type the IP address the panel shows into a browser, like `192.168.1.50`. The panel's name works too, with `http://` in front: `gameday-` and your panel's own six characters, then `.local`, like `http://gameday-2f6a70.local`, on phones and computers that can open `.local` addresses.
+1. Open the device page on any phone or computer on the same Wi-Fi. On a phone, point the camera at the QR code the panel shows when it starts. It opens the page by IP address, so there's nothing to type. Or type the IP address the panel shows into a browser, like `192.168.1.50`. The panel's name works too, like `http://gameday-2f6a70.local` (with your panel's own six characters), on phones and computers that can open `.local` addresses.
 2. Tap **Change team**.
 3. Pick a league tab and tap a logo, or type in **Search teams** to find a team in any league.
 
