@@ -20,7 +20,7 @@ Use your main network, not a guest network. A guest network can let the panel jo
 
 Type the password carefully: capital letters count. With a wrong password the panel says **Can't join** after about 30 seconds, and you can give it the network again.
 
-Some bar, hotel and dorm Wi-Fi lets the panel join and then wants a sign-in on a web page before anything else gets through. The panel can't sign in to those pages. On a network like that it says **Wi-Fi needs / sign-in / use home or / a hotspot** with a QR code that opens the panel's device page by its IP address. Set it up on a home network or a phone hotspot instead. [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) puts it back into setup so you can: scan the QR code from a phone on the same Wi-Fi and tap **Reset Wi-Fi** in the Device card. Some of these networks keep devices from reaching each other, and then the page won't open; hold the button on the controller and let go between 10 and 20 seconds to reset Wi-Fi instead. The message goes away by itself once scores come through.
+Some bar, hotel and dorm Wi-Fi lets the panel join and then wants a sign-in on a web page before anything else gets through. The panel can't sign in to those pages. On a network like that it says **Wi-Fi needs / sign-in / use home or / a hotspot** (on one 64x64 panel, **WI-FI NEEDS / A SIGN-IN PAGE / TO CHANGE WI-FI / SCAN OR OPEN** and its IP address), with a QR code that opens the panel's device page by its IP address. Set it up on a home network or a phone hotspot instead. [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) puts it back into setup so you can: scan the QR code from a phone on the same Wi-Fi and tap **Reset Wi-Fi** in the Device card. Some of these networks keep devices from reaching each other, and then the page won't open; hold the button on the controller and let go between 10 and 20 seconds to reset Wi-Fi instead. The message goes away by itself once scores come through.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -60,12 +60,17 @@ When it starts, the panel shows its start-up screen: black, with **APOLLO PULSE*
 <figcaption>The start-up screen, with Apollo and the bar. Drawn by the panel's software.</figcaption>
 </figure>
 
-A panel that isn't on Wi-Fi yet then shows **SETUP** and starts its own Wi-Fi hotspot, named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`. The hotspot has no password. Your phone may say it isn't secure or has no internet. That's expected, and it only runs while the panel is being set up. Two panels in one house each get their own name. In the moment before the hotspot is up, it says **SETUP / Starting / hotspot**. Then a QR code appears, the hotspot's Wi-Fi code, with **SETUP / Scan to / join Wi-Fi**. The panel also takes a turn showing **Join Wi-Fi / Apollo Pulse** and its six characters, so you know which network is yours. On a single 64x64 panel the words and the QR code take turns: about 5 seconds of words, then 8 seconds of QR code.
+A panel that isn't on Wi-Fi yet then starts its own Wi-Fi hotspot, named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`. The hotspot has no password. Your phone may say it isn't secure or has no internet. That's expected, and it only runs while the panel is being set up. Two panels in one house each get their own name. In the moment before the hotspot is up, it says **SETUP / Starting / hotspot**. Then it shows two numbered steps and a small QR code:
+
+1. **Join Wi-Fi Apollo Pulse 2f6a70**: join the panel's hotspot, with your panel's own six characters, from your phone's Wi-Fi list.
+2. **Open 192.168.4.1, or scan the code**: the panel's setup page. It usually opens by itself once you've joined; if not, scan the code with your phone's camera or type `192.168.4.1` into a browser.
+
+On a single 64x64 panel it's one card in small capital letters, **1 JOIN WI-FI / APOLLO PULSE / 2F6A70 / 2 SCAN OR OPEN / 192.168.4.1**, with the code at the bottom. Only after **Reset Wi-Fi** does it take turns, with **Unplug it to / rejoin / saved Wi-Fi**.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
 
-![Setup on one 64x64 panel](../../../assets/panel/setup-turns-64x64.gif)
+![Setup card on one 64x64 panel](../../../assets/panel/setup-64x64.png)
 
 <figcaption>Setup on one panel, 64x64</figcaption>
 </figure>
@@ -77,57 +82,39 @@ A panel that isn't on Wi-Fi yet then shows **SETUP** and starts its own Wi-Fi ho
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+![Setup screen: join the hotspot, then open 192.168.4.1](../../../assets/panel/setup-qr-128x64.png)
 
-<figcaption>The hotspot's code, 128x64</figcaption>
+<figcaption>The setup steps, 128x64</figcaption>
 </figure>
-<figcaption>The setup screens. This code is a sample: scan the one on your panel.</figcaption>
-</figure>
-
-<figure class="panel-row">
-<figure class="panel-shot" data-panel="64x64">
-
-![The hotspot name on one 64x64 panel](../../../assets/panel/join-wifi-64x64.png)
-
-<figcaption>The hotspot's name, 64x64</figcaption>
-</figure>
-<figure class="panel-shot" data-panel="128x64">
-
-![The panel's hotspot name beside its join code](../../../assets/panel/join-wifi-128x64.png)
-
-<figcaption>The hotspot's name and code, 128x64</figcaption>
-</figure>
-<figcaption>Your panel shows its own six characters in place of 2f6a70</figcaption>
+<figcaption>The setup screens. Your panel shows its own six characters in place of 2f6a70.</figcaption>
 </figure>
 
-Your phone's camera and browser are all you need, with no app to install.
+The code only opens the setup page; it doesn't join the hotspot for you. Join the hotspot first, from your phone's Wi-Fi list. Your phone's camera and browser are all you need, with no app to install.
 
 ### On an iPhone
 
-1. Open the **Camera** and point it at the QR code on the panel. On a 64x64 panel, wait for the code's turn.
-2. Tap the banner that appears, then **Join**. Or open **Settings → Wi-Fi** and tap the network named **Apollo Pulse** and your panel's six characters.
-3. A setup page opens by itself. If it doesn't, open Safari and type `192.168.4.1` in the address bar.
-4. Tap your Wi-Fi network in the list. Its name fills the **SSID** box. Type its password under **Password** and tap **Save**. A network that isn't listed can be typed into **SSID** by hand. Leave the **OTA Update** part at the bottom alone.
-5. The panel says **JOINING** and your network's name. Once it's on, its hotspot switches off and the setup page closes by itself. If it stays open, close it.
-6. Check that your iPhone is back on your home Wi-Fi in **Settings → Wi-Fi**, then scan the panel's new QR code to open the device page. Missed it? It comes back for 13 seconds every 3 minutes until you pick a team, or type the IP address the ticker shows after **Pick a team at**.
+1. Open **Settings → Wi-Fi** and tap the network named **Apollo Pulse** and your panel's six characters.
+2. A setup page opens by itself. If it doesn't, go back to the panel and point the **Camera** at its QR code, then tap the banner. Or open Safari and type `192.168.4.1` in the address bar.
+3. Tap your Wi-Fi network in the list. Its name fills the **SSID** box. Type its password under **Password** and tap **Save**. A network that isn't listed can be typed into **SSID** by hand. Leave the **OTA Update** part at the bottom alone.
+4. The panel says **JOINING** and your network's name. Once it's on, its hotspot switches off and the setup page closes by itself. If it stays open, close it.
+5. Check that your iPhone is back on your home Wi-Fi in **Settings → Wi-Fi**. The panel now shows its own IP address, like `192.168.1.50`, and a new QR code: scan the code, or type the address into Safari, to open the device page. Missed it? Hold the button on the controller for about 2 seconds and let go to see it again. Until you pick a team it also comes back for 13 seconds every 3 minutes, and the ticker shows the address after **Pick a team at**.
 
 ### On an Android phone
 
-1. Open the camera, or the QR scanner in your quick settings, and point it at the QR code on the panel. On a 64x64 panel, wait for the code's turn.
-2. Tap to join the network. Or open your Wi-Fi settings and tap the network named **Apollo Pulse** and your panel's six characters.
-3. A setup page opens, or a notification asks you to sign in to the network: tap it. No page? Open your browser and type `192.168.4.1` in the address bar.
-4. If the phone says the network has no internet, choose to stay connected. If the page still won't load, turn off mobile data for a minute while you set the panel up, then open `192.168.4.1` again. Turn mobile data back on afterwards.
-5. Tap your Wi-Fi network in the list. Its name fills the **SSID** box. Type its password under **Password** and tap **Save**. A network that isn't listed can be typed into **SSID** by hand. Leave the **OTA Update** part at the bottom alone.
-6. The panel says **JOINING** and your network's name. Once it's on, its hotspot switches off.
-7. Check that your phone is back on your home Wi-Fi, not mobile data, then scan the panel's new QR code to open the device page. Missed it? It comes back for 13 seconds every 3 minutes until you pick a team, or type the IP address the ticker shows after **Pick a team at**.
+1. Open your Wi-Fi settings and tap the network named **Apollo Pulse** and your panel's six characters.
+2. A setup page opens, or a notification asks you to sign in to the network: tap it. No page? Scan the QR code on the panel with your camera, or with the QR scanner in your quick settings, and tap the link. Or open your browser and type `192.168.4.1` in the address bar.
+3. If the phone says the network has no internet, choose to stay connected. If the page still won't load, turn off mobile data for a minute while you set the panel up, then open `192.168.4.1` again. Turn mobile data back on afterwards.
+4. Tap your Wi-Fi network in the list. Its name fills the **SSID** box. Type its password under **Password** and tap **Save**. A network that isn't listed can be typed into **SSID** by hand. Leave the **OTA Update** part at the bottom alone.
+5. The panel says **JOINING** and your network's name. Once it's on, its hotspot switches off.
+6. Check that your phone is back on your home Wi-Fi, not mobile data. The panel now shows its own IP address, like `192.168.1.50`, and a new QR code: scan the code, or type the address into your browser, to open the device page. Missed it? Hold the button on the controller for about 2 seconds and let go to see it again. Until you pick a team it also comes back for 13 seconds every 3 minutes, and the ticker shows the address after **Pick a team at**.
 
 ### On a laptop
 
-Join the network named **Apollo Pulse** and your panel's six characters from your Wi-Fi list. The setup page opens, or open `192.168.4.1` in a browser. Click your network in the list so its name fills the **SSID** box, type its password under **Password** and click **Save**. A network that isn't listed can be typed into **SSID** by hand. Leave the **OTA Update** part at the bottom alone.
+Join the network named **Apollo Pulse** and your panel's six characters from your Wi-Fi list. The setup page opens, or open `192.168.4.1` in a browser. Click your network in the list so its name fills the **SSID** box, type its password under **Password** and click **Save**. A network that isn't listed can be typed into **SSID** by hand. Leave the **OTA Update** part at the bottom alone. Then rejoin your home Wi-Fi and type the IP address the panel shows into your browser.
 
 While your phone or laptop is on the panel's hotspot, `192.168.4.1` shows the setup page, and so does the check for internet a phone makes as it joins, which is what makes the page open by itself. Open `192.168.4.1` rather than a site you know: most sites start with `https://`, and those show an error on the hotspot instead of the setup page. Still stuck? See [The setup page doesn't open](/help/troubleshooting/#the-setup-page-doesnt-open) and [My phone won't join the panel's hotspot](/help/troubleshooting/#my-phone-wont-join-the-panels-hotspot-or-the-qr-code-does-nothing).
 
-While it joins, the panel says **JOINING** and the name of the network you picked. If it says **Can't join** after about 30 seconds, check the password, scan the QR code again and give it the network once more.
+While it joins, the panel says **JOINING** and the name of the network you picked. If it says **Can't join** after about 30 seconds, check the password, join the hotspot again and give it the network once more. Once the hotspot is back, the panel shows the setup steps under **Can't join**.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -138,7 +125,7 @@ While it joins, the panel says **JOINING** and the name of the network you picke
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Can't join the Wi-Fi, with the hotspot's join code](../../../assets/panel/cant-join-128x64.png)
+![Can't join the Wi-Fi, with the setup steps](../../../assets/panel/cant-join-128x64.png)
 
 <figcaption>Can't join, 128x64</figcaption>
 </figure>
@@ -149,24 +136,24 @@ While it joins, the panel says **JOINING** and the name of the network you picke
 
 If you run Home Assistant and it has Bluetooth, built in or through a Bluetooth proxy near the panel, it can put the panel on your Wi-Fi with no hotspot to join.
 
-1. While the panel shows **SETUP**, open **Settings → Devices & services** in Home Assistant.
+1. While the panel shows its setup steps, open **Settings → Devices & services** in Home Assistant.
 2. Under **Discovered**, **Improv via BLE** lists the panel. Click **Add** (or **Configure**).
 3. Type your Wi-Fi network's name exactly as it appears, and its password, and submit.
 4. The panel says **JOINING** and the network's name. Once it's on, Home Assistant finds it as a new **ESPHome** device, which you can add. See [Home Assistant](/using/home-assistant/).
 
-Bluetooth setup is there while the panel shows **SETUP**, and about 30 seconds after it loses its Wi-Fi. With three or four panels it's off, so use the installer or the hotspot. See [Adding a network](/using/wifi/#adding-a-network).
+Bluetooth setup is there while the panel shows its setup steps, and about 30 seconds after it loses its Wi-Fi. With three or four panels it's off, so use the installer or the hotspot. See [Adding a network](/using/wifi/#adding-a-network).
 
 ## Open the device page
 
 Once the panel is on your Wi-Fi, its own web page, the device page, holds every setting. Your phone or computer has to be on the same Wi-Fi. Any of these opens it:
 
-- **The QR code on the panel.** Right after it joins, the panel shows a QR code that opens the device page by its IP address. Point your phone's camera at it and tap the link.
+- **The QR code on the panel.** Every time it starts, the panel shows its IP address and a QR code that opens the device page at that address. Point your phone's camera at it and tap the link.
 - **The IP address the panel shows.** Type it into a browser, like `192.168.1.50`. Until you pick a team, the ticker says **Pick a team at** and the address.
-- **The panel's name.** Type `http://` and the name the panel shows, like `http://gameday-2f6a70.local`, with your panel's six characters. Type the `http://` too: without it, many phone browsers run a search instead. Some phones can't open `.local` names at all; use the IP address there.
+- **The panel's name.** Type `http://` and the panel's name, like `http://gameday-2f6a70.local`, with your panel's six characters. The device page's Device card shows it under **Name**, and four panels in a row or two rows of two show it under the IP address. Type the `http://` too: without it, many phone browsers run a search instead. Some phones can't open `.local` names at all; use the IP address there.
 - **Home Assistant.** Once the panel is added, **Visit** on its device page in Home Assistant opens the panel's device page.
 - **The installer.** Right after the install, **Visit Device** opens it.
 
-Lost the address? Hold the button on the controller for about 1.5 seconds and let go. The panel shows its full address and IP address for 20 seconds. More on the button in [Buttons and resets](/using/buttons-and-resets/).
+Lost the address? Hold the button on the controller for about 2 seconds and let go. The panel shows its IP address and the QR code for 20 seconds. More on the button in [Buttons and resets](/using/buttons-and-resets/). Your router can give the panel a new address now and then; see [The address can change](/using/wifi/#the-address-can-change).
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -180,27 +167,36 @@ Then [pick your team](/get-started/pick-your-team/).
 If you run Home Assistant, it finds the panel as a new ESPHome device, and picking a team or a mode there sets the panel up too. Home Assistant lists it as **Apollo Automation Pulse** and its six characters, like `Apollo Automation Pulse 2f6a70`, so look for that name. You can rename it in Home Assistant. See [Home Assistant](/using/home-assistant/).
 
 :::note[Bigger than one 64x64 panel?]
-An Apollo M-1 starts set up for one 64x64 panel. On a 128x64 panel, or two to four panels, the setup screen shows twice side by side, or on only part of the board, until you change it. That's expected, and either QR code works. Once you're on the device page, open the **Setup** card, find **Matrix** and click the picture that matches your panels. The panel restarts with that layout. See [Panel sizes](/using/panel-sizes/).
+An Apollo M-1 starts set up for one 64x64 panel. On a 128x64 panel, or two to four panels, the setup screen shows twice side by side, or on only part of the board, until you change it. That's expected, and either code works. Once you're on the device page, open the **Setup** card, find **Matrix** and click the picture that matches your panels. The panel restarts with that layout. See [Panel sizes](/using/panel-sizes/).
 :::
 
 ## What the panel shows once it's online
 
-Right after it joins your Wi-Fi, the panel shows a QR code that opens its own device page, at its IP address, like `http://192.168.1.50`. On the 128x64 panel the name sits beside the code in two lines, **APOLLO / PULSE**, above **Scan to / pick your / team**. Once the panel is on Wi-Fi and not busy, a thin orange line under the name stands in for the green bar.
+Right after it joins your Wi-Fi, and after every restart, the panel shows its own address: **To control it, open** and its IP address, like `192.168.1.50`, then **or scan the code**, with a QR code that opens the same address. A new panel says **To set it up, open**. On the 128x64 panel the code sits at the left edge, with **APOLLO PULSE** and the words beside it. Once the panel is on Wi-Fi and not busy, a thin orange line under the name stands in for the green bar. On a single 64x64 panel it's one card, **APOLLO PULSE / TO CONTROL IT, / SCAN OR OPEN** and the IP address, with the code at the bottom.
 
+<figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
 
-![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
+![To set it up, open the panel's address or scan the code](../../../assets/panel/device-page-qr-128x64.png)
 
-<figcaption>The code for the device page, 128x64. Scan the one on your panel, not this sample.</figcaption>
+<figcaption>A new panel's address, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="64x64">
+
+![The panel's address on one 64x64 panel](../../../assets/panel/connected-64x64.png)
+
+<figcaption>The address on one panel, 64x64</figcaption>
+</figure>
+<figcaption>Scan the code on your panel, not these samples</figcaption>
 </figure>
 
-After about 13 seconds the panel's address takes a 5 second turn: **Open gameday-2f6a70.local**, with your panel's own six characters. Type it into a browser with `http://` in front. The six characters are the same ones in the hotspot's name.
+On four panels in a row, or two rows of two, the panel's name shows under the IP address too, like **or gameday-2f6a70.local**. Type it into a browser with `http://` in front. The six characters are the same ones in the hotspot's name.
 
-<figure class="panel-shot" data-panel="128x64">
+<figure class="panel-shot" data-panel="256x64">
 
-![The device page's address](../../../assets/panel/device-page-address-128x64.png)
+![The panel's address across four panels](../../../assets/panel/connected-256x64.png)
 
-<figcaption>The address's turn, 128x64</figcaption>
+<figcaption>The address and the name, 256x64</figcaption>
 </figure>
 
 <figure class="page-shot phone">
@@ -210,7 +206,7 @@ After about 13 seconds the panel's address takes a 5 second turn: **Open gameday
 <figcaption>The device page on a phone. Team logos are left out here.</figcaption>
 </figure>
 
-A new panel keeps the QR code and the address up for 45 seconds, or until you pick a team. Missed it while your phone switched networks? Until you pick a team, the QR code comes back over the board for 13 seconds every 3 minutes. A panel that already has a team shows them once, for about 18 seconds, every time it starts. Then it says **Looking up scores** while the first scoreboard loads, for up to 10 seconds. If a game is live when a panel that already has a team joins Wi-Fi, the scoreboard comes up as soon as it's ready instead of waiting out the QR code.
+A new panel keeps its address up for 45 seconds, or until you pick a team. Missed it while your phone switched networks? Until you pick a team, it comes back over the board for 13 seconds every 3 minutes. A panel that already has a team shows it for about 15 seconds every time it starts. Then it says **Looking up scores** while the first scoreboard loads, for up to 10 seconds. If a game is live when a panel that already has a team joins Wi-Fi, the scoreboard comes up as soon as it's ready instead.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -219,10 +215,12 @@ A new panel keeps the QR code and the address up for 45 seconds, or until you pi
 <figcaption>Looking up scores, 128x64</figcaption>
 </figure>
 
-Once the QR code and the address go, or straight away over a live game, the ticker starts with the panel's IP address and `.local` name for 30 seconds, like **IP 192.168.1.50 | gameday-2f6a70.local**. Both open the device page from a phone or computer on the same Wi-Fi; use the IP address if your phone won't open the `.local` one.
+Once the address goes, or straight away over a live game, the ticker starts with the panel's IP address and `.local` name for 30 seconds, like **Open 192.168.1.50 | gameday-2f6a70.local**. Both open the device page from a phone or computer on the same Wi-Fi; use the IP address if your phone won't open the `.local` one.
+
+Your router hands out the IP address, and it can change. The panel shows the one it has each time it starts. See [The address can change](/using/wifi/#the-address-can-change).
 
 :::tip
-To skip the QR code and the address when the panel starts, turn off **Show how to connect when the panel starts** in the Setup card on the device page. A panel that has a team then goes straight to the scoreboard, and the ticker doesn't start with the address. A new panel still shows the QR code, without the address, so you can pick one.
+To skip the address when the panel starts, turn off **Show the address when the panel starts** in the Setup card on the device page. A panel that has a team then goes straight to the scoreboard, and the ticker doesn't start with the address, except once after its address has changed. A new panel still shows it, so you can pick a team.
 :::
 
 ## New router or Wi-Fi password
@@ -236,13 +234,13 @@ When the panel loses its Wi-Fi for more than about 10 seconds, it covers the sco
 <figcaption>Wi-Fi lost, 128x64</figcaption>
 </figure>
 
-For a new router or password, use the panel's **Apollo Pulse** hotspot. It comes up about 3 minutes after the panel loses Wi-Fi, after one restart along the way. Then the panel says **Wi-Fi / lost / scan to fix** with the hotspot's QR code, and takes turns showing the hotspot's name. Scan the code with your phone's camera, or join the hotspot as above, and give the panel the new network or password on the page that opens.
+For a new router or password, use the panel's **Apollo Pulse** hotspot. It comes up about 3 minutes after the panel loses Wi-Fi, after one restart along the way. Then the panel shows the setup steps under **Wi-Fi lost** (**WI-FI LOST** on one 64x64 panel): join `Apollo Pulse 2f6a70` from your phone's Wi-Fi list, as above, then give the panel the new network or password on the page that opens, or at `192.168.4.1`.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Wi-Fi lost, with the hotspot's join code](../../../assets/panel/wifi-lost-fix-128x64.png)
+![Wi-Fi lost, with the setup steps](../../../assets/panel/wifi-lost-fix-128x64.png)
 
-<figcaption>Wi-Fi lost, with the hotspot's code, 128x64</figcaption>
+<figcaption>Wi-Fi lost, with the setup steps, 128x64</figcaption>
 </figure>
 
 A panel that can't get back on its Wi-Fi restarts itself once, a minute into the outage. It waits while Home Assistant is setting it up over Bluetooth.
@@ -262,7 +260,7 @@ The Device card on the device page lists the saved networks under **Wi-Fi networ
 <figcaption>Saved Wi-Fi networks in the Device card</figcaption>
 </figure>
 
-[Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) keeps the saved networks. The panel restarts into setup for 15 minutes so you can give it a new network. While it's in setup, the panel takes a turn saying **Unplug it to / rejoin / saved Wi-Fi**. If you unplug it and plug it back in, or the 15 minutes run out, it goes back to the networks it already knows. Only [Factory reset](/using/buttons-and-resets/#factory-reset) clears the list, along with everything else. See [Wi-Fi](/using/wifi/) for more.
+[Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) keeps the saved networks. The panel restarts into setup for 15 minutes so you can give it a new network. While it's in setup, the panel takes a 5 second turn saying **Unplug it to / rejoin / saved Wi-Fi** after every 13 seconds of the setup steps. If you unplug it and plug it back in, or the 15 minutes run out, it goes back to the networks it already knows. Only [Factory reset](/using/buttons-and-resets/#factory-reset) clears the list, along with everything else. See [Wi-Fi](/using/wifi/) for more.
 
 <figure class="panel-shot" data-panel="128x64">
 

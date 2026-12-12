@@ -18,7 +18,7 @@ One firmware drives six arrangements of HUB75 LED panels. The panel size is a se
 
 The scoreboard75 controller board's build starts on the wide layout. An Apollo M-1 starts on one 64x64 panel. Pick your panel size on the device page. Built your own? See [Panels](/diy/panels/).
 
-With three or four panels, [Bluetooth setup from Home Assistant](/using/wifi/#adding-a-network) is off, so the panel sets up Wi-Fi through its hotspot only: scan the QR code on its setup screen with your phone's camera. Power them from a supply rated for all of them. See [Panels and power](/diy/panels/).
+With three or four panels, [Bluetooth setup from Home Assistant](/using/wifi/#adding-a-network) is off, so the panel sets up Wi-Fi through its hotspot only: join it from your phone's Wi-Fi list, by the name the setup screen shows. Power them from a supply rated for all of them. See [Panels and power](/diy/panels/).
 
 ## What each layout shows
 
@@ -37,12 +37,12 @@ A ranked college team's rank goes in front of its record under the logo, like "#
 
 With **Clock size** set to **Large**, the logos and the records under them sit four rows higher, and the game clock between the records is a third taller when it fits there. The records slide toward the edges when that makes room, so "9:59 2nd" or "Halftime" is bigger beside records of up to 6 characters, like "10-3-1", and "12:04 2nd" or "End of 2nd" beside shorter ones, like "15-3". A clock that would still reach the records stays at the normal size, and your team's seed or place gets shorter first, like "1st" for "1st NFCE". The same goes for every board 128 wide or wider, both halves of two rows of two included, and for a game in a 128x64 second area. With the board across three or four panels in a row, the longer clocks fit beside any record. See [Clock size and text size](/using/brightness-and-clock/#clock-size-and-text-size).
 
-On the start-up screen, the QR code sits on the left half with the words beside it. It joins the panel's hotspot during setup, once the hotspot is up, and opens the device page once the panel is on Wi-Fi. With no QR code up, Apollo, the Apollo Automation dog, has the left half of the start-up screen, with **APOLLO / PULSE** in two lines beside him and the bar and the words under it. The boot button's address and the update screen still take the whole width.
+On the start-up screen, the QR code sits at the left edge with **APOLLO PULSE** and the words beside it. It opens the panel's setup page, `192.168.4.1`, during setup, once the hotspot is up, and the device page, at the panel's IP address, once the panel is on Wi-Fi. With no code up, Apollo, the Apollo Automation dog, has the left half of the start-up screen, with **APOLLO / PULSE** in two lines beside him and the bar and the words under it. The boot button's countdown and the update screen still take the whole width.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
 
-![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+![Setup screen: join the hotspot, then open 192.168.4.1](../../../assets/panel/setup-qr-128x64.png)
 
 <figcaption>With the QR code</figcaption>
 </figure>
@@ -75,7 +75,7 @@ The wide layout spreads across the whole width: the logos at the far ends, the a
 <figcaption>Live game. Badges stand in for the team logos.</figcaption>
 </figure>
 
-On the start-up screen, Apollo, the Apollo Automation dog, sits on the left panel, the QR code, when there is one, on the panel beside him, and the words take the rest.
+On the start-up screen, Apollo, the Apollo Automation dog, sits on the left panel, the QR code, when there is one, just beside him, and the words take the rest. Four panels in a row also show the panel's `.local` name under its IP address.
 
 <figure class="panel-shot" data-panel="256x64">
 
@@ -121,7 +121,7 @@ A single panel has no room for the records, the timeout pips, the red card marks
 
 Before and after the game, a ranked college team's rank goes in front of its abbreviation, like "#5 OSU", when the two fit in the 6 characters there. See [Ranks and standings](/using/ticker/#ranks-and-standings).
 
-The off-season clock shows the date under the time, and the next game goes in the ticker. On the start-up screen, the QR code and the words take turns, and Apollo, the Apollo Automation dog, takes turns with the words too, about 4 seconds each, while the panel is starting, joining Wi-Fi or looking up scores.
+The off-season clock shows the date under the time, and the next game goes in the ticker. On the start-up screen, a screen with a QR code is one card, with the words in small capital letters above the code. Only after **Reset Wi-Fi** does it take turns, with **Unplug it to / rejoin / saved Wi-Fi**. Apollo, the Apollo Automation dog, takes turns with the words, about 4 seconds each, while the panel is starting, joining Wi-Fi or looking up scores.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
@@ -232,7 +232,7 @@ One or two panels have no second area, and the device page doesn't offer one. Wi
 - **Flight Tracker**, see [Flight Tracker](/using/flights/): the planes flying near the home you set on the device page. On the right panel of three wide, the nearest plane's card and a list of the nearest take turns, about 8 seconds each, as on one 64x64 panel; on the right two panels of four wide and the bottom half of two rows of two they take turns at 128x64. On three or four wide with **Nothing** picked, the Flight Tracker on the main board puts the nearest plane's card on the left and the list beside it.
 - **Weather**, see [Weather](/using/weather/): the weather at the home you set on the device page, page by page: now, the next hours, the next days, an animated radar, the air quality and, in the US, the National Weather Service's alerts. The right panel of three wide gets the 64x64 pages, and the right two panels of four wide and the bottom half of two rows of two the 128x64 ones.
 
-While the main board shows one of these (**Showing** in the Panel card), **Shows** lists **Game Day** too, which puts the scoreboard the board would show in the second area: your team's game, or whatever the board would show, its celebrations included. The second area never shows the same display as the main board: when both would, it shows the clock. The panel reads a display's data between the board's own reads, as it does for the other choices.
+While the main board shows one of these (**Showing** in the Panel card), **Shows** lists **Scoreboard** too, which puts the scoreboard the board would show in the second area: your team's game, or whatever the board would show, its celebrations included. The second area never shows the same display as the main board: when both would, it shows the clock. The panel reads a display's data between the board's own reads, as it does for the other choices.
 
 **Game details**, a switch under **Shows**, puts your football game's field in the second area while the game is on and the board stays the scoreboard: the down and distance across the top, red in the red zone, the field under it with the ball, the lines and the drive, each side's chance to win as a bar in the two teams' colors, the drive's plays, yards and time, and the chance to win in each team's color, like "DUKE 84%". Its ticker has the game's leaders, the drive and the chance to win. On the right panel of three wide the same parts are in short, like "2&5 at BUF6" and "7P 38Y 1:36". At halftime, and between the 4th quarter and overtime, the line score takes the place of the field and the bar. It takes the place of **Clock and date** and **Today's scores**, the clock a second team's game shows when that team isn't playing, and the clock or the scores **Rotating live games** falls back to; a second team's game that's on, live games to rotate through, a big play in another game and the displays keep the area. It's off unless you turn it on, it shows only during a football game in progress on the board, and never while the board shows the [Field view](#field-view) itself, so the two never show the same field.
 
@@ -336,7 +336,7 @@ Your team and settings stay as they were. A [factory reset](/using/buttons-and-r
 
 If the layout doesn't match the panel, the picture looks wrong:
 
-- **The picture shows twice, side by side** (two QR codes during setup, for example): the panel is set to one 64x64 panel but is a 128x64 display. Pick **One 128x64 panel**.
+- **The picture shows twice, side by side** (two setup cards during setup, for example): the panel is set to one 64x64 panel but is a 128x64 display. Pick **One 128x64 panel**.
 - **Half the board is blank, or only part of it shows**: the panel is set to 128x64 but is a single 64x64 panel. Pick **One 64x64 panel**.
 - **The picture repeats across the panels, or some panels stay dark**: the count doesn't match. Pick the picture with as many panels as you have.
 - **The parts of a three or four wide board show in the wrong order**: put the panels in the reverse order. Seen from the front, the panel the controller plugs into goes at the right-hand end. See [Chain the panels](/diy/panels/#chain-the-panels).

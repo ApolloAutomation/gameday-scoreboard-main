@@ -39,25 +39,24 @@ A failed install doesn't harm the controller. Run it again until it says **Insta
 The install finished, but the installer never asked for your Wi-Fi.
 
 1. Close the installer.
-2. If the panel doesn't restart by itself, unplug the cable and plug it back in, into the computer or the panel's own power supply. The panel shows **SETUP** and a QR code.
+2. If the panel doesn't restart by itself, unplug the cable and plug it back in, into the computer or the panel's own power supply. The panel shows the setup steps and a QR code.
 3. Put it on Wi-Fi from its hotspot. See [Use the panel's hotspot](/get-started/setup/#use-the-panels-hotspot).
 
 **Why:** the installer only offers Wi-Fi when the new firmware answers it in time after the install, which often doesn't happen after a download-mode install. The panel's own hotspot does the same job.
 
 ## My phone won't join the panel's hotspot, or the QR code does nothing
 
-- On a single 64x64 panel the QR code takes turns with the words: wait for its 8 second turn.
-- On an iPhone, tap the banner the Camera shows when it reads the code. On Android, use the camera or the QR scanner in your quick settings.
-- Skip the code: open your phone's Wi-Fi settings and join the network named **Apollo Pulse** and your panel's six characters, the name the panel shows in turn. The hotspot has no password. Your phone may say it isn't secure or has no internet. That's expected, and it only runs while the panel is being set up.
-- Don't see the network? The hotspot only runs while the panel is off your Wi-Fi and shows **SETUP** or **scan to fix**. If it says **Wi-Fi / lost / reconnecting**, wait: the hotspot comes up by itself about 90 seconds after you plug the panel in, or about 3 minutes after it lost its Wi-Fi. To start it straight away, use [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi).
+- Join the hotspot first, from your phone's Wi-Fi settings: the network named **Apollo Pulse** and your panel's six characters, the name the panel shows in step 1. The hotspot has no password. Your phone may say it isn't secure or has no internet. That's expected, and it only runs while the panel is being set up. The QR code doesn't join it for you.
+- Then scan the code, or open `192.168.4.1` in your browser, if the setup page didn't open by itself. On an iPhone, tap the banner the Camera shows when it reads the code. On Android, use the camera or the QR scanner in your quick settings.
+- Don't see the network? The hotspot only runs while the panel is off your Wi-Fi and shows the setup steps, on their own or under **Wi-Fi lost** or **Can't join**. If it says **Wi-Fi / lost / reconnecting**, wait: the hotspot comes up by itself about 90 seconds after you plug the panel in, or about 3 minutes after it lost its Wi-Fi. To start it straight away, use [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi).
 
 Joined, but no page opened? See [The setup page doesn't open](#the-setup-page-doesnt-open).
 
-**Why:** the code is the hotspot's Wi-Fi code, and joining the network by name does exactly the same.
+**Why:** the code opens `192.168.4.1`, the setup page, which only answers once your phone is on the panel's hotspot.
 
 ## The device page won't open
 
-Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi. It opens the device page by IP address, which works on phones that won't open `.local` names. Your phone has to be on the same Wi-Fi network as the panel. Or type the panel's name into a browser with `http://` in front, like `http://gameday-2f6a70.local`, or its IP address, like `192.168.1.50`. If you don't have either, hold the button on the controller for about 1.5 seconds and the panel shows both for 20 seconds.
+Point your phone's camera at the QR code the panel shows each time it starts. It opens the device page by IP address, which works on phones that won't open `.local` names. Your phone has to be on the same Wi-Fi network as the panel. Or type its IP address into a browser, like `192.168.1.50`, or its name with `http://` in front, like `http://gameday-2f6a70.local`. If you don't have either, hold the button on the controller for about 2 seconds and the panel shows its address and the code for 20 seconds.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -66,11 +65,13 @@ Point your phone's camera at the QR code the panel shows once it's on your Wi-Fi
 <figcaption>The address after holding the button, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
+A bookmark that worked before and doesn't now? Your router may have given the panel a new address. Hold the button to see the current one, and see [The address can change](/using/wifi/#the-address-can-change) to keep it the same.
+
 Typed the name and got search results? Type `http://` in front of it. Still nothing? Use the IP address instead: some phones and computers can't open `.local` names at all.
 
-A panel that shows **SETUP** isn't on your Wi-Fi yet. Join its hotspot first. See [Connect your panel to Wi-Fi](/get-started/setup/).
+A panel that shows the setup steps isn't on your Wi-Fi yet. Join its hotspot first. See [Connect your panel to Wi-Fi](/get-started/setup/).
 
-**Why:** a guest network, or a phone on mobile data, can keep the phone and the panel apart. Some phones won't open `.local` names, and the IP address works there.
+**Why:** a guest network, or a phone on mobile data, can keep the phone and the panel apart. Some phones won't open `.local` names, and the IP address works there. Routers can hand the panel a different IP address after a restart.
 
 ## The setup page doesn't open
 
@@ -92,16 +93,16 @@ You joined the panel's **Apollo Pulse** hotspot and no page opened.
 - Check the password.
 - Use your main network, not a guest network.
 
-While it joins a network from the hotspot's setup page or the installer, the panel shows **JOINING** and the network's name, so a wrong pick shows up there. After about 30 seconds without getting on, a new panel says **Can't join** and the name, with the hotspot's QR code: check the name and the password, then scan the code and give them again.
+While it joins a network from the hotspot's setup page or the installer, the panel shows **JOINING** and the network's name, so a wrong pick shows up there. After about 30 seconds without getting on, a new panel says **Can't join**, and once its hotspot is back, the setup steps under it: check the name and the password, join the hotspot again and give them again.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Can't join the Wi-Fi, with the hotspot's join code](../../../assets/panel/cant-join-128x64.png)
+![Can't join the Wi-Fi, with the setup steps](../../../assets/panel/cant-join-128x64.png)
 
-<figcaption>Can't join, with the hotspot's code, 128x64</figcaption>
+<figcaption>Can't join, with the setup steps, 128x64</figcaption>
 </figure>
 
-If the panel joins but then says **Wi-Fi needs / sign-in / use home or / a hotspot**, with a QR code, the network wants you to sign in on a web page, like many bar, hotel and dorm networks. The panel can't sign in to those pages. Set it up on a home network or a phone hotspot instead: [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) puts it back into setup so you can. The QR code opens the panel's device page by IP address: from a phone on the same Wi-Fi, scan it and tap **Reset Wi-Fi** in the Device card. If the page won't open, the network keeps devices apart: hold the boot button on the controller until the screen says **Release to / reset Wi-Fi**, about 10 seconds, then let go. Once it's on the new network, you can forget the sign-in network under **Wi-Fi networks** on the device page so the panel doesn't go back to it. The message goes away by itself once scores come through.
+If the panel joins but then says **Wi-Fi needs / sign-in / use home or / a hotspot** (on one 64x64 panel, **WI-FI NEEDS / A SIGN-IN PAGE**), with a QR code, the network wants you to sign in on a web page, like many bar, hotel and dorm networks. The panel can't sign in to those pages. Set it up on a home network or a phone hotspot instead: [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi) puts it back into setup so you can. The QR code opens the panel's device page by IP address: from a phone on the same Wi-Fi, scan it and tap **Reset Wi-Fi** in the Device card. If the page won't open, the network keeps devices apart: hold the boot button on the controller until the screen says **Release to / reset Wi-Fi**, about 10 seconds, then let go. Once it's on the new network, you can forget the sign-in network under **Wi-Fi networks** on the device page so the panel doesn't go back to it. The message goes away by itself once scores come through.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -123,13 +124,13 @@ The panel says **Wi-Fi / lost / reconnecting** while it tries to get back on. If
 <figcaption>Wi-Fi lost, 128x64</figcaption>
 </figure>
 
-If you changed your router or your Wi-Fi password, wait for the panel's **Apollo Pulse** hotspot to come up, about 3 minutes after the Wi-Fi went away. The panel then says **Wi-Fi / lost / scan to fix**: scan that QR code with your phone's camera to join the hotspot, and give the panel the new network or password on the page that opens. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password).
+If you changed your router or your Wi-Fi password, wait for the panel's **Apollo Pulse** hotspot to come up, about 3 minutes after the Wi-Fi went away. The panel then shows the setup steps under **Wi-Fi lost**: join `Apollo Pulse 2f6a70`, with your panel's six characters, from your phone's Wi-Fi list, and give the panel the new network or password on the page that opens, or at `192.168.4.1`. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password).
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Wi-Fi lost, with the hotspot's join code](../../../assets/panel/wifi-lost-fix-128x64.png)
+![Wi-Fi lost, with the setup steps](../../../assets/panel/wifi-lost-fix-128x64.png)
 
-<figcaption>Wi-Fi lost, with the hotspot's code, 128x64</figcaption>
+<figcaption>Wi-Fi lost, with the setup steps, 128x64</figcaption>
 </figure>
 
 **Why:** the panel says so when it has been off its network for more than about 10 seconds. It restarts itself once, a minute into the outage.
@@ -207,7 +208,7 @@ Use **Reset Wi-Fi** in the Device card on the device page, or the button on the 
 
 Holding the button on a panel that's switched off turns it on, so you can see the countdown.
 
-**Why:** a Wi-Fi reset restarts the panel into setup for 15 minutes, so you can put it on a new network from its hotspot. Scan the setup screen's QR code with your phone's camera to join the hotspot and give the panel the new network. It keeps its saved networks, and the setup screen says **Unplug it to rejoin saved Wi-Fi**. Unplug it and plug it back in and it rejoins the Wi-Fi it already knows. It does that by itself after the 15 minutes too, or a little later if you're still setting it up. Your team, favorites and other settings stay as they were. See [Buttons and resets](/using/buttons-and-resets/).
+**Why:** a Wi-Fi reset restarts the panel into setup for 15 minutes, so you can put it on a new network from its hotspot. Join the hotspot named on the setup screen from your phone's Wi-Fi list and give the panel the new network. It keeps its saved networks, and the setup screen says **Unplug it to rejoin saved Wi-Fi**. Unplug it and plug it back in and it rejoins the Wi-Fi it already knows. It does that by itself after the 15 minutes too, or a little later if you're still setting it up. Your team, favorites and other settings stay as they were. See [Buttons and resets](/using/buttons-and-resets/).
 
 ## Start over from scratch
 

@@ -785,7 +785,7 @@ test("game details: a switch under a second area's clock, scores, team or live g
     await expect.poll(async () => (await deviceState(request)).split).toBe(Number(v));
   }
   await reset(request, { panels: 4, display: 1, split: 5, areadetail: true,
-                         displays: [{ id: 0, key: "gameday", name: "Game Day", split: 5 }, { id: 1, key: "f1", name: "F1", split: 6 }] });
+                         displays: [{ id: 0, key: "gameday", name: "Scoreboard", split: 5 }, { id: 1, key: "f1", name: "F1", split: 6 }] });
   await page.reload();
   await expect(page.locator("#splitCtls")).toBeVisible();
   await expect(page.locator("#areaDetailRow")).toBeHidden();
@@ -3338,7 +3338,7 @@ test("the idle display says what the panel shows now, and hides on firmware with
   await expect(page.locator("#idleDimRow")).toBeVisible();
   // Another display on the board: what lights it
   await reset(request, { idle: 4, idle_view: "clock", dark: true, display: 3,
-                         displays: [{ id: 0, key: "gameday", name: "Game Day", split: 5 },
+                         displays: [{ id: 0, key: "gameday", name: "Scoreboard", split: 5 },
                                     { id: 3, key: "flights", name: "Flight Tracker", split: 8 }] });
   await page.reload();
   await expect(page.locator("#idleNow")).toHaveText("The panel is dark until a plane comes near.");
@@ -3439,9 +3439,9 @@ test("the second area posts its choice, and its team from the chooser, a minor l
   expect((await deviceState(request)).splitteam.id).toBe(21);
 });
 
-// A firmware with displays besides Game Day lists them (apps.h).
+// A firmware with displays besides the scoreboard lists them (apps.h).
 const DISPLAYS = [
-  { id: 0, key: "gameday", name: "Game Day", split: 5 },
+  { id: 0, key: "gameday", name: "Scoreboard", split: 5 },
   { id: 1, key: "f1", name: "F1", split: 6 },
   { id: 2, key: "markets", name: "Stocks & Crypto", split: 7 },
 ];
@@ -3459,18 +3459,18 @@ test("Showing and the second area offer only the displays the firmware lists", a
   await page.reload();
   await expect(showing.locator("option")).toHaveText(["Scoreboard", "Clock", "F1", "Stocks & Crypto"]);
   await expect(showing).toHaveValue("Scoreboard");
-  // Game Day is offered once the main board shows another.
+  // The scoreboard is offered once the main board shows another.
   await expect(choices).toHaveText(["Nothing: the board fills the row", "Rotating live games", "A second team's game",
                                     "Today's scores", "Clock and date", "F1", "Stocks & Crypto"]);
   await showing.selectOption({ label: "F1" });
   await expectSet(request, { display: "1" });
   await expect(showing).toHaveValue("display:1");
   await expect(choices).toHaveText(["Nothing: the board fills the row", "Rotating live games", "A second team's game",
-                                    "Today's scores", "Clock and date", "Game Day", "F1", "Stocks & Crypto"]);
+                                    "Today's scores", "Clock and date", "Scoreboard", "F1", "Stocks & Crypto"]);
   const split = page.getByRole("combobox", { name: /^Shows/ });
-  await split.selectOption({ label: "Game Day" });
+  await split.selectOption({ label: "Scoreboard" });
   await expectSet(request, { split: "5" });
-  await expect(page.locator("#splitNow")).toHaveText("Showing Game Day.");
+  await expect(page.locator("#splitNow")).toHaveText("Showing the scoreboard.");
   await split.selectOption({ label: "Stocks & Crypto" });
   await expectSet(request, { split: "7" });
   await expect(page.locator("#splitNow")).toHaveText("Showing Stocks & Crypto.");
@@ -3483,7 +3483,7 @@ test("Showing and the second area offer only the displays the firmware lists", a
   expect([st.display, st.display_now, st.split]).toEqual([0, "gameday", 7]);
 });
 
-test("Full screen lets a display fill a 2x2 and keeps the second area's choice for Game Day", async ({ page, request }) => {
+test("Full screen lets a display fill a 2x2 and keeps the second area's choice for the scoreboard", async ({ page, request }) => {
   const FLIGHTS = DISPLAYS.concat([{ id: 3, key: "flights", name: "Flight Tracker", split: 8 }]);
   // No other displays: nothing to fill the panel with
   await reset(request, { panels: 2, rows: 2 });
@@ -3500,7 +3500,7 @@ test("Full screen lets a display fill a 2x2 and keeps the second area's choice f
   await full.click();
   await expectSet(request, { full: "1" });
   await expect(full).toHaveAttribute("aria-checked", "true");
-  // Game Day on the board: the bottom half stays
+  // The scoreboard on the board: the bottom half stays
   await expect(page.locator("#splitNow")).toHaveText("Showing Flight Tracker.");
   let st = await deviceState(request);
   expect([st.full, st.full_now, st.split]).toEqual([true, false, 8]);
@@ -3653,7 +3653,7 @@ test("the Stocks & Crypto card says what's wrong with a symbol before posting it
 
 // The Flight Tracker (app_flights.h) and Open-Meteo's place search.
 const FLIGHT_DISPLAYS = [
-  { id: 0, key: "gameday", name: "Game Day", split: 5 },
+  { id: 0, key: "gameday", name: "Scoreboard", split: 5 },
   { id: 3, key: "flights", name: "Flight Tracker", split: 8 },
 ];
 const BROOKLYN = { results: [
@@ -5103,7 +5103,7 @@ test.describe("cards that fold", () => {
 // Weather (app_weather.h): the Flight Tracker's home, its own ticker switch.
 // Weather's firmware has the Flight Tracker, the home's keeper.
 const WX_DISPLAYS = [
-  { id: 0, key: "gameday", name: "Game Day", split: 5 },
+  { id: 0, key: "gameday", name: "Scoreboard", split: 5 },
   { id: 3, key: "flights", name: "Flight Tracker", split: 8 },
   { id: 4, key: "weather", name: "Weather", split: 9 },
 ];

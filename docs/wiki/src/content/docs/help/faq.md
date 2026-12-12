@@ -55,16 +55,20 @@ The panel is made for indoor use. Keep it, its controller and its power supply o
 
 ## Do I need an app to set it up?
 
-No. Any phone's camera does it. While the panel shows **SETUP**, point the camera at the QR code and tap to join the panel's own hotspot, then pick your Wi-Fi network on the setup page that opens, enter the password and save. If no page opens, open `192.168.4.1` in a browser. You can also join the hotspot from any phone or laptop by the name the panel shows, like `Apollo Pulse 2f6a70`.
+No. Any phone's Wi-Fi settings, camera and browser do it. While the panel shows its setup steps, join its own hotspot from your phone's Wi-Fi list, by the name the panel shows, like `Apollo Pulse 2f6a70`. A setup page opens; if it doesn't, point the camera at the panel's QR code, or open `192.168.4.1` in a browser. Pick your Wi-Fi network there, enter the password and save.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+![Setup screen: join the hotspot, then open 192.168.4.1](../../../assets/panel/setup-qr-128x64.png)
 
-<figcaption>The setup screen with the hotspot's code, 128x64</figcaption>
+<figcaption>The setup steps, 128x64</figcaption>
 </figure>
 
-Once the panel is on your Wi-Fi, its QR code opens the device page, where you pick your team and change every setting. You can also open the panel's address in a browser. See [Connect your panel to Wi-Fi](/get-started/setup/).
+Once the panel is on your Wi-Fi, it shows its IP address and a QR code that opens the device page, where you pick your team and change every setting. You can also type the address into a browser. See [Connect your panel to Wi-Fi](/get-started/setup/).
+
+## Why did the panel's address change?
+
+Your router hands out the panel's IP address, and most routers can give it a different one, usually after a power cut or a router restart. The panel shows its current address each time it starts, and when you hold its button for about 2 seconds. To keep it the same, reserve the address for the panel in your router's settings. See [The address can change](/using/wifi/#the-address-can-change).
 
 ## Does it need Home Assistant?
 

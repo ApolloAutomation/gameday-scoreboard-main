@@ -1,28 +1,10 @@
-// Boot QR and join ticker; no ESPHome includes.
+// Connect addresses and join ticker; no ESPHome includes.
 #pragma once
 
 #include <cstdint>
 #include <string>
 
 namespace esphome::gameday {
-
-// A Wi-Fi join code for an open network, the kind a phone shows to share its
-// Wi-Fi: WIFI:T:nopass;S:<name>;; with \ ; , : and " in the name escaped by
-// a backslash. The iPhone and Android cameras both offer to join it. The
-// phone then offers ESPHome's captive portal to pick the home network: an
-// iPhone opens it, and many Android phones post a sign-in notification
-// instead. It is at http://192.168.4.1/ either way.
-// Hotspot names start "Apollo Pulse ": never hex, no quotes
-inline std::string wifi_join_qr(const std::string &ssid) {
-  std::string out = "WIFI:T:nopass;S:";
-  for (char c : ssid) {
-    if (c == '\\' || c == ';' || c == ',' || c == ':' || c == '"')
-      out += '\\';
-    out += c;
-  }
-  out += ";;";
-  return out;
-}
 
 // What follows the last dash: 2f6a70; empty without one
 inline std::string hotspot_suffix(const std::string &app_name) {
@@ -36,18 +18,17 @@ inline std::string hotspot_ssid(const std::string &app_name) {
   return std::string(kHotspotName) + " " + hotspot_suffix(app_name);
 }
 
-// The panel's own device page, by IP address: http://192.168.1.50. Not the
-// .local name, which many Android phones can't open. No trailing slash: a
-// browser adds it, and at 20 bytes or less (a typical home address) LVGL
-// can encode the code at error correction Q instead of M (boot.yaml). Empty
-// without an address, and then the boot screen shows no code.
-inline std::string device_page_qr(const std::string &ip) {
+// ESPHome's hotspot address, if the panel can't read it
+static const char *const kHotspotIp = "192.168.4.1";
+
+// Uppercase keeps any IPv4 address in 21x21
+inline std::string connect_url(const std::string &ip) {
   if (ip.empty())
     return std::string();
-  return "http://" + ip;
+  return "HTTP://" + ip;
 }
 
-// Only after a join with "Show how to connect" on.
+// Only after a join with the start-up address on.
 static const uint32_t kJoinTickerMs = 30 * 1000;
 
 // Unsigned subtraction survives the millis() wrap; 0 is none.
@@ -59,7 +40,7 @@ inline bool join_ticker_on(uint32_t since_ms, uint32_t now_ms) {
 inline std::string join_ticker_text(const std::string &ip, const std::string &hostname) {
   if (ip.empty())
     return std::string();
-  std::string out = "IP " + ip + " | ";
+  std::string out = "Open " + ip + " | ";
   if (!hostname.empty())
     out += hostname + ".local | ";
   return out;

@@ -10,50 +10,13 @@
 #include "png_write.h"
 #include "setup_qr.h"
 
-#ifdef REVIEW_QR
-#include "qrcodegen.h"
-#endif
-
 namespace espn {
-
-// lv_qrcode_update's code: byte mode, M, boosted
-inline std::vector<std::vector<bool>> review_qr(const std::string &text) {
-  std::vector<std::vector<bool>> out;
-#ifdef REVIEW_QR
-  const int v = qrcodegen_getMinFitVersion(qrcodegen_Ecc_MEDIUM, text.size());
-  if (v <= 0)
-    return out;
-  std::vector<uint8_t> qr(qrcodegen_BUFFER_LEN_FOR_VERSION(v)), tmp(qrcodegen_BUFFER_LEN_FOR_VERSION(v));
-  std::copy(text.begin(), text.end(), tmp.begin());
-  if (!qrcodegen_encodeBinary(tmp.data(), text.size(), qr.data(), qrcodegen_Ecc_MEDIUM, v, v, qrcodegen_Mask_AUTO,
-                              true))
-    return out;
-  const int n = qrcodegen_getSize(qr.data());
-  // The 33 px canvas: 1 px a module
-  if (n > 33)
-    return out;
-  out.assign(n, std::vector<bool>(n));
-  for (int y = 0; y < n; y++)
-    for (int x = 0; x < n; x++)
-      out[y][x] = qrcodegen_getModule(qr.data(), x, y);
-#else
-  (void) text;
-#endif
-  return out;
-}
-
-inline bool review_qr_real() {
-#ifdef REVIEW_QR
-  return true;
-#else
-  return false;
-#endif
-}
 
 // A sample panel: its name, network and address
 constexpr const char *kBootApp = "gameday-2f6a70";
 constexpr const char *kBootSsid = "HomeWiFi";
 constexpr const char *kBootIp = "192.168.1.50";
+constexpr const char *kBootIpLong = "255.255.255.255";
 
 // One boot_set_lines and boot_view call
 struct BootCase {
@@ -61,61 +24,62 @@ struct BootCase {
   std::string lines[4];
   bool busy{true};
   int dog{1};
-  std::string qr;  // the code's text; empty none
+  int card{-1};    // boot_view's card; -1 the code alone
+  std::string ip;  // what the code opens; empty none
 };
 
 // Each state's lines at this size, as boot_refresh picks them
 inline std::vector<BootCase> boot_cases(int w, int h) {
   using namespace esphome::gameday;
   const bool wide = w >= 128;
-  const std::string hotspot = wifi_join_qr(hotspot_ssid(kBootApp));
-  const std::string page = device_page_qr(kBootIp);
-  const std::string host = std::string(kBootApp) + ".local";
-  const std::string h1 = host.substr(0, host.rfind('-') + 1), h2 = host.substr(host.rfind('-') + 1);
   const std::string suffix = hotspot_suffix(kBootApp);
   std::vector<BootCase> v;
-  auto add = [&](const char *name, std::vector<std::string> l, bool busy, int dog, const std::string &qr) {
+  auto add = [&](const char *name, std::vector<std::string> l, bool busy, int dog, int card, const std::string &ip) {
     BootCase c;
     c.name = name;
     for (size_t i = 0; i < 4 && i < l.size(); i++)
       c.lines[i] = l[i];
     c.busy = busy;
     c.dog = dog;
-    c.qr = qr;
+    c.card = card;
+    c.ip = ip;
     v.push_back(c);
   };
-  add("startup", {"Starting"}, true, 1, "");
-  add("connecting", {boot_words_wide(w, h) ? "Connecting to" : "Connecting", kBootSsid}, true, 1, "");
+  // boot_card: the lines beside the code, none on one 64x64
+  auto card = [&](const char *name, CardKind k, const std::string &ip) {
+    std::vector<std::string> l;
+    if (wide) {
+      const int cw = boot_boxes(w, h, true, boot_dog_wanted(w, h, 2, true, 1, 1)).cw;
+      const CardWide c = card_wide(k, suffix, ip, kBootApp, (cw - 4) / 5);
+      l.assign(c.l, c.l + 4);
+    }
+    add(name, l, false, 2, (int) k, ip);
+  };
+  add("startup", {"Starting"}, true, 1, -1, "");
+  add("connecting", {boot_words_wide(w, h) ? "Connecting to" : "Connecting", kBootSsid}, true, 1, -1, "");
   if (boot_words_wide(w, h))
-    add("looking", {"", "Looking up scores"}, true, 1, "");
+    add("looking", {"", "Looking up scores"}, true, 1, -1, "");
   else
-    add("looking", {"", "Looking up", "scores"}, true, 1, "");
-  add("joining", {"JOINING", kBootSsid}, true, 1, "");
-  add("setup_starting", {"SETUP", "Starting", "hotspot"}, true, 1, "");
-  // 64 px: words, then the code alone
-  add("setup", {"SETUP", "Scan to", "join Wi-Fi"}, true, 2, wide ? hotspot : "");
-  if (!wide)
-    add("setup_qr", {"SETUP", "Scan to", "join Wi-Fi"}, true, 2, hotspot);
-  add("join_wifi", {"Join Wi-Fi", kHotspotName, suffix}, true, 2, wide ? hotspot : "");
-  add("unplug", {"Unplug it to", "rejoin", "saved Wi-Fi"}, true, 2, wide ? hotspot : "");
-  add("cant_join", {"Can't join", kBootSsid, "scan to fix"}, true, 2, wide ? hotspot : "");
-  add("wifi_lost", {"Wi-Fi", "lost", "reconnecting"}, true, 1, "");
-  add("wifi_lost_fix", {"Wi-Fi", "lost", "scan to fix"}, true, 2, wide ? hotspot : "");
-  // Connected: the device page's code
-  if (wide)
-    add("page", {"Scan to", "pick your", "team"}, false, 2, page);
-  else
-    add("page", {"", "", ""}, false, 2, page);
-  add("page_address", {"Open", h1, h2}, false, 2, "");
-  if (wide)
-    add("address", {"On your phone, open", host, std::string("or ") + kBootIp, "then pick your team"}, false, 3, "");
-  else
-    add("address", {h1, h2, kBootIp, "pick a team"}, false, 3, "");
-  add("signin", {"Wi-Fi needs", "sign-in", "use home or", "a hotspot"}, false, 3, wide ? page : "");
+    add("looking", {"", "Looking up", "scores"}, true, 1, -1, "");
+  add("joining", {"JOINING", kBootSsid}, true, 1, -1, "");
+  add("setup_starting", {"SETUP", "Starting", "hotspot"}, true, 1, -1, "");
+  card("setup", CardKind::SETUP, kHotspotIp);
+  // After Reset Wi-Fi: wider panels keep the code
+  add("unplug", {"Unplug it to", "rejoin", "saved Wi-Fi"}, true, 2, -1, kHotspotIp);
+  card("cant_join", CardKind::CANT_JOIN, kHotspotIp);
+  add("cant_join_retry", {"Can't join", kBootSsid, "retrying"}, true, 1, -1, "");
+  add("wifi_lost", {"Wi-Fi", "lost", "reconnecting"}, true, 1, -1, "");
+  card("wifi_lost_fix", CardKind::LOST, kHotspotIp);
+  card("connected", CardKind::CONTROL, kBootIp);
+  card("connected_new", CardKind::SET_UP, kBootIp);
+  card("connected_longest", CardKind::CONTROL, kBootIpLong);
+  // The boot button: the same card
+  card("address", CardKind::CONTROL, kBootIp);
+  card("signin", CardKind::SIGN_IN, kBootIp);
   if (boot_words_wide(w, h, 3))
-    add("updating", {"Updating", "Keep it plugged in", "Back in a minute"}, false, 3, "");
+    add("updating", {"Updating", "Keep it plugged in", "Back in a minute"}, false, 3, -1, "");
   else
-    add("updating", {"Updating", "Keep it", "plugged in"}, false, 3, "");
+    add("updating", {"Updating", "Keep it", "plugged in"}, false, 3, -1, "");
   return v;
 }
 
@@ -129,8 +93,9 @@ inline Canvas boot_case_render(const BootCase &c, int w, int h, int pct, uint32_
   s.busy = c.busy;
   s.pct = pct;
   s.dog = c.dog;
-  s.code = review_qr(c.qr);
-  s.qr = !c.qr.empty();
+  s.card = c.card;
+  s.ip = c.ip;
+  s.app = kBootApp;
   s.since_ms = 1;
   s.now_ms = now_ms;
   return boot_render(s, fonts);
@@ -144,8 +109,6 @@ inline int boot_bar_pct(uint32_t ms) {
 
 // Each state at each size; 64 px turns as GIFs
 inline int render_boot_views(const std::string &dir, const ReviewFonts &fonts) {
-  if (!review_qr_real())
-    printf("QR codes: a stand-in pattern (build with QRCODEGEN=<LVGL's qrcodegen.c> for real ones)\n");
   int n = 0;
   static const int kSizes[][2] = {{64, 64}, {128, 64}, {192, 64}, {256, 64}, {128, 128}};
   for (const auto &sz : kSizes) {
@@ -160,7 +123,7 @@ inline int render_boot_views(const std::string &dir, const ReviewFonts &fonts) {
         n++;
       }
       // One 64x64: the words' turn too
-      if (w < 128 && c.busy && c.dog == 1 && c.qr.empty()) {
+      if (w < 128 && c.busy && c.dog == 1 && c.card < 0) {
         const Canvas words = boot_case_render(c, w, h, 60, 1 + esphome::gameday::kDogTurnMs, fonts);
         snprintf(name, sizeof name, "/boot_%s_words_%dx%d.png", c.name.c_str(), w, h);
         if (png_save(dir + name, words.px.data(), w, h, 4)) {
@@ -190,7 +153,7 @@ inline int render_boot_views(const std::string &dir, const ReviewFonts &fonts) {
       }
     }
   }
-  // One 64x64's setup turns: words, code, name
+  // One 64x64 after Reset Wi-Fi: the card, then unplug
   GifWriter g;
   g.w = g.h = 64;
   g.scale = 4;
@@ -201,16 +164,16 @@ inline int render_boot_views(const std::string &dir, const ReviewFonts &fonts) {
         return c;
     return cs[0];
   };
-  const BootCase turns[3] = {find("setup"), find("setup_qr"), find("join_wifi")};
-  const uint32_t lengths[3] = {5000, 8000, 5000};
+  const BootCase turns[2] = {find("setup"), find("unplug")};
+  const uint32_t lengths[2] = {13000, 5000};
   uint32_t at = 0;
-  for (int k = 0; k < 3; k++)
+  for (int k = 0; k < 2; k++)
     for (uint32_t ms = 0; ms < lengths[k]; ms += 120, at += 120) {
       const Canvas cv = boot_case_render(turns[k], 64, 64, boot_bar_pct(at), 1 + at, fonts);
       g.add(cv.px.data(), 64, 12);
     }
-  if (g.save(dir + "/boot_setup_turns_64x64.gif")) {
-    printf("%s/boot_setup_turns_64x64.gif\n", dir.c_str());
+  if (g.save(dir + "/boot_unplug_turns_64x64.gif")) {
+    printf("%s/boot_unplug_turns_64x64.gif\n", dir.c_str());
     n++;
   }
   return n;

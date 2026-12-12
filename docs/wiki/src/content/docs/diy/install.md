@@ -33,13 +33,13 @@ The two pictures install two builds of the same firmware. The 64x64 choice insta
 
 ## If you skip the Wi-Fi dialog
 
-If you close the dialog, the panel starts a hotspot named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, and shows a QR code that joins it. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Scan the code with your phone's camera, or join the hotspot from any phone or laptop, and a setup page opens. The panel only joins 2.4 GHz networks.
+If you close the dialog, the panel starts a hotspot named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, and shows the steps to join it, with a QR code for the setup page. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Join the hotspot from any phone or laptop, and a setup page opens; if it doesn't, scan the code or open `192.168.4.1`. The panel only joins 2.4 GHz networks.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![The panel's hotspot name beside its join code](../../../assets/panel/join-wifi-128x64.png)
+![Setup screen: join the hotspot, then open 192.168.4.1](../../../assets/panel/setup-qr-128x64.png)
 
-<figcaption>The hotspot's name beside its join code, 128x64. Drawn by the panel's software.</figcaption>
+<figcaption>The setup steps, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
 ## Set it up
