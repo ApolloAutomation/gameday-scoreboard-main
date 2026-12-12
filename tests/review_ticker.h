@@ -2,6 +2,8 @@
 #pragma once
 
 #include <cstdio>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -18,9 +20,27 @@ struct TickerCase {
   uint32_t team;
 };
 
+// The board's own line for the sample live game
+inline const std::string &board_ticker() {
+  static const std::string line = [] {
+    std::ifstream in("fixtures/event_nfl_live.json", std::ios::binary);
+    std::stringstream ss;
+    ss << in.rdbuf();
+    GameSnapshot g;
+    if (!parse_event_str(ss.str(), Sport::FOOTBALL, 2, g)) {
+      fprintf(stderr, "ticker: event_nfl_live.json did not parse\n");
+      return std::string();
+    }
+    TickerOptions o;
+    o.clock = false;
+    o.wide = true;
+    return status_text(g, o, "");
+  }();
+  return line;
+}
+
 inline const std::vector<TickerCase> &ticker_cases() {
-  static const char *const kGame =
-      "Q3 8:12 | 2nd & 7 at DAL 34 | Prescott 18/26 211 yds 2 TD | Lamb 7 rec 96 yds | O/U 47.5";
+  static const char *const kGame = board_ticker().c_str();
   static const std::vector<TickerCase> k = {
       {"flights", SplitShow::FLIGHTS, AreaView::APP, kGame,
        "23 planes nearby | JBU1407 JetBlue, Airbus A321neo, JFK to CDG, 1,525 ft, 203 mph, 1.5 mi SE | LOT5N LOT, "

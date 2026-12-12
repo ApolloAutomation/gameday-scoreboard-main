@@ -15,10 +15,13 @@
 #include "field_render.h"
 #include "land_set.h"
 #include "landmarks.h"
+#include "board_layout.h"
 #include "map_canvas.h"
 #include "gif_write.h"
+#include "panel_text.h"
 #include "png_write.h"
 #include "sky.h"
+#include "ticker_render.h"
 
 namespace espn {
 
@@ -99,12 +102,65 @@ inline void line(Canvas &cv, int x0, int y0, int x1, int y1, uint16_t c) {
   }
 }
 
-// Canvas, rain, home, ring, art, labels, ticker
-inline Canvas compose(const AppFrame &f, int w, int h, const LandSet *set, bool rain, const ReviewFonts &fonts) {
+// LVGL's wrap of a label's text, its own breaks kept
+inline std::vector<std::string> wrapped(const ReviewFonts &fonts, BoardFont bf, const std::string &s, int w) {
+  const BdfFont &f = fonts.f[(int) bf];
+  auto width = [&](const std::string &v) {
+    return f.ok() ? bdf_width(f, v) : (int) utf8_codes(v).size() * esphome::gameday::font_px(bf);
+  };
+  std::vector<std::string> out;
+  size_t at = 0;
+  for (;;) {
+    const size_t nl = s.find('\n', at);
+    for (const std::string &l : review_lines(s.substr(at, nl == std::string::npos ? nl : nl - at), w, width))
+      out.push_back(l);
+    if (nl == std::string::npos)
+      return out;
+    at = nl + 1;
+  }
+}
+
+// app_fields_ with no logo loaded: logo-only labels go
+inline void unloaded(AppFrame &f) {
+  for (const AppIcon &ic : f.icons)
+    if (ic.url != nullptr && ic.with >= 0 && (size_t) ic.with < f.texts.size())
+      f.texts[ic.with].text.clear();
+}
+
+inline uint32_t opa_of(uint32_t c, int opa) {
+  return ((((c >> 16) & 0xFF) * opa / 255) << 16) | ((((c >> 8) & 0xFF) * opa / 255) << 8) | ((c & 0xFF) * opa / 255);
+}
+
+// Canvas, rain, home, ring, art, rows, labels, ticker
+inline Canvas compose(const AppFrame &in, int w, int h, const LandSet *set, bool rain, const ReviewFonts &fonts) {
+  using esphome::gameday::panel_text;
   Canvas cv;
   cv.w = w;
   cv.h = h;
   cv.px.assign((size_t) w * h, 0);
+  AppFrame f = in;
+  const std::string ticker = esphome::gameday::ticker_markup(panel_text(f.ticker), f.spans);
+  if (!app_frame_board(f)) {
+    // The words alone, centered both ways, over the ticker
+    const BoardFont mf = w >= 128 ? BoardFont::S12 : BoardFont::S8;
+    const std::vector<std::string> lines = wrapped(fonts, mf, panel_text(f.message, true), w);
+    const int rows = esphome::gameday::font_rows(mf), y0 = (h - (int) lines.size() * rows) / 2;
+    for (size_t i = 0; i < lines.size(); i++) {
+      AppText t;
+      t.w = (int16_t) w;
+      t.y = (int16_t) (y0 + (int) i * rows);
+      t.font = mf;
+      t.align = AppAlign::CENTER;
+      t.color = opa_of(0xFFFFFF, 230);
+      t.text = lines[i];
+      review_text(cv, fonts, t, false);
+    }
+    ticker_still(cv, fonts, BoardFont::S8, 0, w, h - 8, ticker);
+    return cv;
+  }
+  unloaded(f);
+  for (AppText &t : f.texts)
+    t.text = panel_text(t.text);
   const AppMap &m = f.map;
   if (m.w > 0) {
     std::vector<uint16_t> buf((size_t) m.w * m.h);
@@ -171,16 +227,23 @@ inline Canvas compose(const AppFrame &f, int w, int h, const LandSet *set, bool 
       if (out[2 * aw * ah + i])
         cv.put(a.x + i % aw, a.y + i / aw, (uint16_t) (out[2 * i] | out[2 * i + 1] << 8));
   }
+  // The board's rows, as gd_board lays them out
+  if (!f.rows.name.empty() || !f.rows.title.empty() || !f.rows.status.empty()) {
+    AppFrame r;
+    r.rows = f.rows;
+    for (auto *col : {&r.rows.pos, &r.rows.name, &r.rows.value, &r.rows.detail})
+      for (std::string &c : *col)
+        c = panel_text(c);
+    r.rows.title = esphome::gameday::rows_geom(w).wide ? panel_text(r.rows.title) : std::string();
+    r.rows.status = panel_text(r.rows.status);
+    app_rows_texts(r, w, esphome::gameday::rows_y(0), esphome::gameday::kRowsCellPx);
+    for (const AppText &t : r.texts)
+      review_text(cv, fonts, t);
+  }
   for (size_t i = 0; i < f.texts.size(); i++)
     if (!(rain && (int) i == ph.alt))
       review_text(cv, fonts, f.texts[i]);
-  AppText tk;
-  tk.x = 0;
-  tk.w = (int16_t) w;
-  tk.y = (int16_t) (h - 8);
-  tk.text = f.ticker;
-  tk.color = 0xFFFFFF;
-  review_text(cv, fonts, tk, false);
+  ticker_still(cv, fonts, BoardFont::S8, 0, w, h - 8, ticker);
   return cv;
 }
 
@@ -420,15 +483,19 @@ inline int render_wide_views(const std::string &dir, const ReviewFonts &fonts) {
   const int64_t t0 = 1794457500;
   // Three planes 20 to 45 miles out
   auto feed = [](int64_t at) {
-    static const double kAt[][3] = {{0.30, 0.10, 45}, {-0.20, -0.45, 300}, {0.55, -0.35, 200}};
+    // Offset, track, feet, knots: light-plane numbers
+    static const double kAt[][5] = {{0.30, 0.10, 45, 5500, 112}, {-0.20, -0.45, 300, 1500, 95},
+                                    {0.55, -0.35, 200, 7500, 118}};
+    // Private planes fly under their registration
+    static const char *const kReg[] = {"N123AB", "N44HX", "N7215C"};
     std::string out = "{\"full_count\":3,\"version\":4";
     for (int k = 0; k < 3; k++) {
       char one[200];
       snprintf(one, sizeof one,
-               ",\"f%d\":[\"a%05d\",%.4f,%.4f,%d,%d,380,\"1200\",\"\",\"%s\",\"N%dAB\",%lld,\"\",\"\",\"\",0,0,"
+               ",\"f%d\":[\"a%05d\",%.4f,%.4f,%d,%d,%d,\"1200\",\"\",\"%s\",\"%s\",%lld,\"\",\"\",\"\",0,0,"
                "\"%s\",0,\"\"]",
-               k, k, 40.71 + kAt[k][0], -74.01 + kAt[k][1], (int) kAt[k][2], 9000 + 4000 * k,
-               k == 1 ? "R44" : "C172", k, (long long) at, k == 0 ? "N123AB" : k == 1 ? "N44HX" : "");
+               k, k, 40.71 + kAt[k][0], -74.01 + kAt[k][1], (int) kAt[k][2], (int) kAt[k][3], (int) kAt[k][4],
+               k == 1 ? "R44" : "C172", kReg[k], (long long) at, kReg[k]);
       out += one;
     }
     return out + "}";
@@ -447,19 +514,20 @@ inline int render_wide_views(const std::string &dir, const ReviewFonts &fonts) {
         a.set("flyradius", what == 2 ? "250mi" : "10mi");
         a.shown(true);
         int64_t now = t0;
-        // Found at 50, widening, or none to the cap
-        const int reads = what == 0 ? 4 : 1;
-        for (int i = 0; i < reads; i++, now += 30) {
+        // Found: none at 10, then planes on the wider read
+        const int reads = what == 0 ? 2 : 1;
+        for (int got = 0, i = 0; got < reads && i < 400; i++, now += 5) {
           AppRequest req;
           if (!a.request(now, req))
             continue;
-          const std::string body = what == 0 && i == reads - 1 ? feed(now) : empty;
+          const std::string body = what == 0 && got == reads - 1 ? feed(now) : empty;
           AppTextStream in(body);
           const bool ok = a.parse(in, now);
           a.ended(AppResult{200, false, 0});
           a.apply(ok, now);
+          got++;
         }
-        now -= 30;
+        now -= 5;
         AppFrame f;
         a.frame(sz[0], sz[1], now, f);
         if (turn == 1)
@@ -468,6 +536,8 @@ inline int render_wide_views(const std::string &dir, const ReviewFonts &fonts) {
         g_ms = 3000;
         const Canvas cv = compose(f, sz[0], sz[1], &set, false, fonts);
         static const char *const kWhat[] = {"found", "widening", "standing"};
+        if (what == 0 && turn == 0 && f.texts.empty())
+          printf("wide_found %dx%d: no plane found\n", sz[0], sz[1]);
         char name[96];
         snprintf(name, sizeof name, "/wide_%s_%dx%d_%s.png", kWhat[what], sz[0], sz[1], turn ? "turn2" : "turn1");
         if (png_save(dir + name, cv.px.data(), cv.w, cv.h, 6)) {
@@ -475,6 +545,94 @@ inline int render_wide_views(const std::string &dir, const ReviewFonts &fonts) {
           n++;
         }
       }
+  env = AppEnv{};
+  return n;
+}
+
+// Card, list turn, and the notes without planes
+inline int render_flight_views(const std::string &dir, const std::string &fixtures, const ReviewFonts &fonts) {
+  using namespace review_map;
+  AppEnv &env = app_env();
+  env.local = local_of;
+  env.ms = ms_now;
+  env.tz = 4;
+  const std::string fr24 = slurp(fixtures + "/flights_fr24_nyc.json");
+  const int64_t t0 = 1794457500;
+  int n = 0;
+  auto save = [&](const char *what, int w, int h, const AppFrame &f) {
+    g_ms = 3000;
+    const Canvas cv = compose(f, w, h, nullptr, false, fonts);
+    char name[96];
+    snprintf(name, sizeof name, "/flights_%s_%dx%d.png", what, w, h);
+    if (png_save(dir + name, cv.px.data(), w, h, 4)) {
+      printf("%s%s\n", dir.c_str(), name);
+      n++;
+    }
+  };
+  static const int kSizes[][2] = {{64, 64}, {128, 64}, {192, 64}, {256, 64}, {128, 128}};
+  for (const auto &sz : kSizes) {
+    const int w = sz[0], h = sz[1];
+    {
+      flights::FlightsApp a;
+      a.setup();
+      a.set("flyhome", "40.71,-74.01");
+      a.set("flyradius", "28mi");
+      a.shown(true);
+      AppRequest req;
+      if (a.request(t0, req)) {
+        AppTextStream in(fr24);
+        const bool ok = a.parse(in, t0);
+        a.ended(AppResult{200, false, 0});
+        a.apply(ok, t0);
+      }
+      AppFrame card, list;
+      a.frame(w, h, t0, card);
+      // kScreenMs on: the other turn
+      a.frame(w, h, t0 + flights::FlightsApp::kScreenMs / 1000, list);
+      app_frame_trim(card);
+      app_frame_trim(list);
+      save("card", w, h, card);
+      save("list", w, h, list);
+    }
+    {
+      flights::FlightsApp a;
+      a.setup();
+      a.shown(true);
+      AppFrame f;
+      a.frame(w, h, t0, f);
+      app_frame_trim(f);
+      save("nohome", w, h, f);
+    }
+    {
+      flights::FlightsApp a;
+      a.setup();
+      a.set("flyhome", "40.71,-74.01");
+      a.shown(true);
+      AppFrame f;
+      a.frame(w, h, t0, f);
+      app_frame_trim(f);
+      save("loading", w, h, f);
+      // Every read fails until it says so
+      int64_t now = t0;
+      for (int i = 0; i < 400 && f.texts.size() > 0; i++, now += 15) {
+        AppRequest req;
+        if (!a.request(now, req))
+          continue;
+        a.ended(AppResult{503, false, 0});
+        a.apply(false, now);
+        AppFrame next;
+        a.frame(w, h, now, next);
+        app_frame_trim(next);
+        bool same = next.texts.size() == f.texts.size();
+        for (size_t k = 0; same && k < next.texts.size(); k++)
+          same = next.texts[k].text == f.texts[k].text;
+        if (!same) {
+          save("nodata", w, h, next);
+          break;
+        }
+      }
+    }
+  }
   env = AppEnv{};
   return n;
 }

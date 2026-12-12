@@ -5,17 +5,40 @@ sidebar:
   order: 3
 ---
 
-The three mode buttons on the device page, **My team**, **Live games** and **Favorite teams**, choose what the panel follows. The Game Day app has the same choice. The panel changes over right away and keeps the choice through restarts.
+The three mode buttons on the device page, **My team**, **Live games** and **Favorite teams**, choose what the panel follows. Home Assistant's **Mode** entity has the same choice. The panel changes over right away and keeps the choice through restarts.
 
 ## My team
 
 The panel follows one team: its next game until it starts, the game while it's on, and the final after.
+
+<figure class="page-shot">
+
+![The mode buttons](../../../assets/page/page-modes.png)
+
+<figcaption>My team chosen on the device page, with its Up next list. Team logos are left out here.</figcaption>
+</figure>
 
 - **Before the game** the board shows both logos and the matchup, and the ticker gives the game's day and start time in the panel's timezone, plus the line, over/under, TV channel and venue when ESPN has them. Each sport has its own details; see [Football](/using/football/), [Baseball](/using/baseball/), [Basketball](/using/basketball/), [Hockey](/using/hockey/) and [Soccer](/using/soccer/).
 - **During the game** the panel reads ESPN every 10 seconds, about as often as ESPN updates.
 - **After the final** the score stays up for half an hour, or ten minutes for baseball, since game two of a doubleheader can start soon after game one. Then the panel looks up the team's next game.
 
 Before the game the board leaves the scores out and shows the day over the start time where they go, like "Sun" over "4:25 PM".
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Next-game card on one 64x64 panel](../../../assets/panel/football-pregame-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Next-game card before kickoff](../../../assets/panel/football-pregame-128x64.png)
+
+<figcaption>Wide, 128x64</figcaption>
+</figure>
+<figcaption>The next-game card. Badges stand in for the team logos. Drawn by the panel's software.</figcaption>
+</figure>
 
 Long before the game starts, the panel checks it every 15 minutes, and every minute in the last hour before it starts. If a read from ESPN fails, it waits longer before each new try.
 
@@ -80,6 +103,13 @@ The panel waits until the next game starts before it checks again, instead of ch
 
 The panel cycles through up to 16 favorite teams, and a favorite's game takes the panel shortly before it starts. See [Favorite teams](/using/favorites/) for how the playlist works and its settings.
 
+<figure class="page-shot">
+
+![Favorite teams mode with its Up next list](../../../assets/page/page-modes-favorites.png)
+
+<figcaption>Favorite teams locked on a game, with Up next. Team logos are left out here.</figcaption>
+</figure>
+
 **Follow this game**, in the Quick settings card under the board, keeps the favorite on the board there, with no playlist and no other favorite's game taking over, until its final has been up for **After the final**. See [Favorite teams](/using/favorites/#when-a-game-is-on).
 
 Favorite teams with no favorites set works like My team, and the ticker asks you to add teams.
@@ -88,12 +118,35 @@ Favorite teams with no favorites set works like My team, and the ticker asks you
 
 **Idle display**, in the Quick settings card on the device page, picks what the panel shows while none of the games it follows is on. It works in My team, Favorite teams and Live games, and the panel goes back to the game by itself when one you follow starts.
 
+<figure class="page-shot">
+
+![Quick settings](../../../assets/page/page-quick-settings.png)
+
+<figcaption>Idle display in the Quick settings card</figcaption>
+</figure>
+
 - **Next game**, what every panel starts with: each mode's own board, as this page describes. My team shows your team's next game, Favorite teams cycles through your favorites, and Live games shows your team's card, or recent scores with no team picked.
 - **Clock**: the scoreboard's clock in your team's colors, with your team's next game under the time on a wide panel and in the ticker. In Favorite teams it's in the colors of the favorite that plays next, with that game. In Live games with no team picked the clock is gray, with the next game of the day when there is one. Between seasons it's the same clock as always (see [When your team has no game coming](#when-your-team-has-no-game-coming)).
 - **Scores**: the latest final scores and the games still to come today, the same rotation Live games shows with no team picked (see [When nothing is live](#when-nothing-is-live)). It covers the leagues of your team and your favorites, or the leagues you picked by hand for Live games. In Live games with a team picked, it takes the place of your team's card. A golf tour or a racing series with no favorites has no scores to show, so it gets the clock.
 - **My team today**: on a day your team plays, its game with both logos and the records, a countdown to the start like "in 2h 15m" where the game clock goes, and the start time in the ticker. A ranked college team's poll ranking shows with its record, like "#5 TEX 7-1". After the game the final stays up until midnight, after a restart too. In a minor league doubleheader, game 2's final takes game 1's place. On a day your team doesn't play, the clock. In Favorite teams it's the first favorite playing today, then the last final of the day. In Live games it's your team, or the clock with no team picked. A golf tour or a racing series gets the clock.
 - **Off or dim**: the panel goes dark, or down to the **Dim to** level you set, with the clock on it. **Panel on** stays on and your Brightness setting doesn't change, so Home Assistant sees no change either. With F1, Stocks & Crypto, the Flight Tracker or Weather on the main board, that display decides what lights the panel: an F1 session, a market you listed opening, a plane nearby, or a National Weather Service warning or watch. See [Off or dim](/using/brightness-and-clock/#turning-the-panel-off-and-on).
 - **Team logo**, for a party before or after the game: your team's logo, big, with the team's name in its colors and, under it, the next game, like "vs DAL" and "Sun 1:00 PM", or a countdown like "in 2h 15m" on game day. After a game it's the result, like "W 24-17", or ESPN's word for a game that didn't finish, like "Postponed", until the team's next game is known. On one panel the logo sits on top with the name and the game under it. On two panels or more, and on a 2x2, the logo is twice the size, filling the board's height, with the name and the game beside it. On four panels in a row, a second copy of the logo sits at the right end. While the logo downloads, or for a team the panel has no logo for, its abbreviation stands in. In Favorite teams it's the favorite that plays next, or the first favorite when none has a game coming. In Live games it's your team, or the clock with no team picked. A golf tour or a racing series gets the clock, and so do the night hours. The game takes the panel back when it starts, as with every choice.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Clock with the date on one 64x64 panel](../../../assets/panel/clock-card-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Clock with the next game on a 128x64 panel](../../../assets/panel/clock-card-128x64.png)
+
+<figcaption>Wide, 128x64</figcaption>
+</figure>
+<figcaption>Clock as the idle display, with your team's next game</figcaption>
+</figure>
 
 **My team today** leaves the scores out before the game and shows the day, like "Today", over the countdown where they go.
 

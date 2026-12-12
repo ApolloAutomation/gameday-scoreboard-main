@@ -184,7 +184,7 @@ def summarize(rows, min_heap):
 def selftest():
     stream = [
         "retry: 30000\n", "id: 1758675\n", "event: ping\n",
-        'data: {"title":"Game Day Scoreboard 2f6a70","comment":"v1.5.4","ota":true,"log":true,"lang":"en","uptime":1758}\n',
+        'data: {"title":"Apollo Automation Pulse 2f6a70","comment":"v2026.11.15","ota":true,"log":true,"lang":"en","uptime":1758}\n',
         "\n", "event: state\n",
         'data: {"id":"sensor/Effect FPS","domain":"sensor","value":null,"state":"NA"}\n', "\n",
         "event: state\n",
@@ -195,7 +195,7 @@ def selftest():
         "event: state\n", 'data: {"id":"sensor/never read","value":1}\n', "\n",
     ]
     got = parse_events(iter(stream), {"uptime_s", *SENSORS.values()})
-    assert got == {"uptime_s": 1758, "version": "v1.5.4", "heap_psram_kib": 6131.73,
+    assert got == {"uptime_s": 1758, "version": "v2026.11.15", "heap_psram_kib": 6131.73,
                    "heap_internal_kib": 78.51953, "rssi_dbm": -30}, got
     assert parse_events(iter(["event: ping\n", "data: not json\n", "\n"]), {"uptime_s"}) == {}
     assert parse_heap({"internal": 81.2, "block": 30.0, "psram": 6100.5}) == {

@@ -26,13 +26,13 @@ if (first === -1) {
 const releases = lines.slice(first).join('\n').trimEnd();
 const page = `---
 title: "What's new"
-description: "Every Apollo Pulse firmware release, newest first."
+description: "Every Apollo Automation Pulse firmware release, newest first."
 editUrl: false
 tableOfContents:
   maxHeadingLevel: 2
 ---
 
-Release notes for every firmware version. Your panel shows its version on its device page.
+Release notes for every Apollo Automation release. Your panel shows its version on its device page.
 
 ${releases}
 `;

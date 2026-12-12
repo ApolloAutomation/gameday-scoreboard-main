@@ -5,7 +5,7 @@ name: Site
 # without a firmware release. The firmware files come from the latest
 # release tag's firmware-moonhub75.zip asset, so panels see the same
 # manifest and binaries they saw before. Falls back to the tag's Build
-# artifact for a release that predates that asset (v1.4.3 and earlier);
+# artifact for a release that predates that asset;
 # Build artifacts expire after 90 days, so that fallback is only good for
 # 90 days after such a release.
 #
@@ -13,8 +13,8 @@ name: Site
 # Only main publishes: a run by hand from dev or beta would put that
 # branch's unreleased pages on the live site, so the gate fails it.
 # Pages keys deployments by commit sha, so deploying a commit here and then
-# tagging that same commit makes the tag's deploy a silent no-op (v1.4.3,
-# 2026-09-23). A push therefore skips the deploy while a release is pending:
+# tagging that same commit makes the tag's deploy a silent no-op. A push
+# therefore skips the deploy while a release is pending:
 # when the version in firmware/gameday-common.yaml has no release yet, the
 # next tag's deploy publishes docs/site anyway. A commit whose version is
 # already released can never be tagged again, so deploying it is safe.
@@ -147,7 +147,7 @@ jobs:
           bash scripts/add_beta_channel.sh site
           # Map landmark formats only beta has yet, for beta panels.
           bash scripts/add_land_files.sh site
-          # Releases up to v2026.10.0 carry the ESPHome project name.
+          # Give every manifest the product name.
           ./scripts/set_manifest_name.sh site/firmware
           bash scripts/check_site_firmware.sh site "$TAG"
           # An offer read before this deploy still installs.
@@ -161,13 +161,10 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
-          # docs/site/.well-known has to reach the site; v4 and later drop
-          # dotfiles unless asked.
-          include-hidden-files: true
       - id: deployment
         uses: actions/deploy-pages@v5
       # A deploy of a commit Pages had deployed before once reported success
-      # and changed nothing (v1.4.3). Beta publishes redeploy main's commit,
+      # and changed nothing. Beta publishes redeploy main's commit,
       # so check the beta really went live instead of leaving the bars on the
       # old one without a word. The query string gets past the CDN's cache.
       # A run a beta publish started that deployed no beta channel at all
@@ -193,4 +190,5 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MIRROR_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          MIRROR_HOST: ${{ vars.MIRROR_HOST }}
         run: bash scripts/publish_mirror.sh site

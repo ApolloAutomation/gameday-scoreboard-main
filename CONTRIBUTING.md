@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with Game Day Scoreboard. Bug reports from people
+Thanks for helping with Apollo Automation Pulse. Bug reports from people
 running it are the most useful thing you can send.
 
 ## Where help is wanted

@@ -259,6 +259,28 @@ void test_paged_render() {
   TCHECK(!column_dark(b0, 127, 64 + 56, 128));
 }
 
+void test_still() {
+  TCHECK(ticker_plain("Q2 | `2ED573 BUF -3.5 COVERING` | O/U 44") == "Q2 | BUF -3.5 COVERING | O/U 44");
+  TCHECK(ticker_plain("no spans") == "no spans");
+  // Short: centered; spans dimmed like the rest
+  const ReviewFonts none;
+  Canvas cv;
+  cv.w = 128;
+  cv.h = 64;
+  cv.px.assign((size_t) cv.w * cv.h, 0);
+  ticker_still(cv, none, BoardFont::S8, 0, 128, 56, "AB `2ED573 CD`");
+  int first = -1, last = -1;
+  bool green = false;
+  for (int x = 0; x < 128; x++)
+    if (cv.px[(size_t) 60 * 128 + x] != 0) {
+      first = first < 0 ? x : first;
+      last = x;
+      green = green || cv.px[(size_t) 60 * 128 + x] == rgb565(ticker_dim(0x2ED573));
+    }
+  TCHECK(green && first > 40 && last < 88);
+  TCHECK(cv.px[(size_t) 60 * 128 + first] == rgb565(ticker_dim(0xFFFFFF)));
+}
+
 void test_tags() {
   TickerTag t = area_tag(AreaView::APP, SplitShow::FLIGHTS, "", 0);
   TCHECK(t.icon == TagIcon::PLANE && t.text[0] == '\0');
@@ -331,6 +353,7 @@ int run_ticker_tests(int &total) {
   test_pages();
   test_page_breaks();
   test_paged_render();
+  test_still();
   test_tags();
   printf("ticker: %d checks, %d failures\n", checks, failures);
   total += checks;

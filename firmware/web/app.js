@@ -1,4 +1,4 @@
-// Game Day Scoreboard device page.
+// Apollo Automation Pulse device page.
 // Scores and settings come from the gameday component's own routes:
 //   GET  /gameday/state           one JSON document with the game and every setting
 //   POST /gameday/set?key=value   change settings (team=nfl:6, mode=1, fav2=ncaa:333, tz=3 ...)
@@ -132,7 +132,7 @@
     <header class="top">
       <div class="brand">
         <div class="mark">AP</div>
-        <div><h1>Apollo Pulse<small id="devname">connecting</small></h1></div>
+        <div><h1>Apollo Automation Pulse<small id="devname">connecting</small></h1></div>
       </div>
       <div class="conn" id="conn" aria-live="polite"><i></i><span>offline</span></div>
     </header>
@@ -481,7 +481,7 @@
     <p class="foot">
       <span id="ver"></span><span>·</span>
       <a href="${SITE_URL}/docs/" target="_blank" rel="noopener">Help</a><span>·</span>
-      <a href="https://github.com/${REPO}" target="_blank" rel="noopener">gameday-scoreboard</a>
+      <a href="https://github.com/${REPO}" target="_blank" rel="noopener">Source code</a>
       <span>·</span><span>scores from ESPN, MLB and HockeyTech</span>
     </p>
   </div>
@@ -1292,7 +1292,7 @@
   // whole list (favs=) so the device always sees one ordered list.
   let favKeys = [];
   // Each favorite's slot on the panel, which is its WizMote button for the
-  // first four. A slot emptied on its own (fav1=none, as the app can post)
+  // first four. A slot emptied on its own (fav1=none, as a POST can set)
   // leaves a gap the list skips.
   let favSlots = [];
   const favMax = () => (S && S.favmax) || 4;
@@ -1422,7 +1422,8 @@
     if (!fwChecking && fwInputs() !== fwDrawn && ents[byName["Firmware"]]) renderUpdate(ents[byName["Firmware"]]);
     // The bar build: a note, and an email to us with the panel's name in it.
     $("#barRow").hidden = !S.bar;
-    if (S.bar) {
+    $("#barReport").hidden = !(S.bar && S.bar.report);
+    if (S.bar && S.bar.report) {
       const who = S.name || "this panel";
       $("#barReport").href = "mailto:" + S.bar.report + "?subject=" + encodeURIComponent("Bar panel " + who) +
         "&body=" + encodeURIComponent("Panel: " + who + "\nWhat's wrong:\n");

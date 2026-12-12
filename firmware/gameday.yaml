@@ -1,4 +1,4 @@
-# Game Day Scoreboard for a HUB75 matrix on the MoonHub75 pinout, which the
+# Apollo Automation Pulse for a HUB75 matrix on the MoonHub75 pinout, which the
 # Apollo Automation M-1 LED Matrix (Rev6) shares. One firmware
 # for 1-4 panels or a 2x2, chosen on device page.
 substitutions:

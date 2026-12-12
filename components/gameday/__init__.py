@@ -162,7 +162,7 @@ CONFIG_SCHEMA = cv.All(cv.Schema(
         cv.Optional(CONF_PANEL_LAYOUT_ID): cv.use_id(PanelLayout),
         cv.Optional(CONF_DEMO, default=False): cv.boolean,
         cv.Optional(CONF_BAR): cv.Schema(
-            {cv.Required(CONF_REPORT_EMAIL): cv.string_strict}
+            {cv.Optional(CONF_REPORT_EMAIL, default=""): cv.string_strict}
         ),
         cv.Optional(CONF_BETA_CHANNEL): cv.Schema(
             {

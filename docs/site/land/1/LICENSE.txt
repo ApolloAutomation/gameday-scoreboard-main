@@ -1,4 +1,4 @@
-Map landmark files for the Game Day Scoreboard
+Map landmark files for Apollo Automation Pulse
 ==============================================
 
 These files hold the towns, borders, coastlines and highways that the

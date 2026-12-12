@@ -113,7 +113,7 @@ inline bool remove(NetworkList &list, const char *ssid) {
 }
 
 // What the list does at boot with ESPHome's one slot, which holds the last
-// network set up through the app or the hotspot page. A blank name is what
+// network set up over Bluetooth or the hotspot page. A blank name is what
 // "Reset Wi-Fi" wrote in older firmware, and empties the list. A slot that
 // hashes as it did when the list last looked is left alone, so a network
 // forgotten since stays forgotten. A changed slot is a new setup, or a

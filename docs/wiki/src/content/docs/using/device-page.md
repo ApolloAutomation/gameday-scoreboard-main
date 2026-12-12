@@ -5,19 +5,44 @@ sidebar:
   order: 2
 ---
 
-Every panel serves its own web page. Open it in a browser on any phone or computer on the same Wi-Fi, at the `gameday-xxxxxx.local` name the panel shows when it starts (your panel's six characters, like `gameday-2f6a70.local`), or at its IP address if your phone won't open `.local` names. The QR code the panel shows after it joins Wi-Fi opens this page at the IP address: point your phone's camera at it. Hold the button on the controller for about 1.5 seconds and the panel shows its name and IP address, without the QR code. See [Wi-Fi](/using/wifi/) for more on the address.
+Every panel serves its own web page. Open it in a browser on any phone or computer on the same Wi-Fi, at the `gameday-xxxxxx.local` name the panel shows when it starts, typed with `http://` in front (your panel's six characters, like `http://gameday-2f6a70.local`), or at its IP address if your phone won't open `.local` names. The QR code the panel shows after it joins Wi-Fi opens this page at the IP address: point your phone's camera at it. Hold the button on the controller for about 1.5 seconds and the panel shows its name and IP address, without the QR code. See [Wi-Fi](/using/wifi/) for more on the address.
 
-The page's heading says **Apollo Pulse**, with an **AP** mark, and the browser tab says **Apollo Pulse** and the panel's six characters, like `Apollo Pulse 2f6a70`, so two panels' tabs are easy to tell apart. After **Reset Wi-Fi** or **Factory reset**, the page's message tells you to join the panel's `Apollo Pulse 2f6a70` Wi-Fi to set it up again, and the hint under **Wi-Fi networks** names its Apollo Pulse hotspot.
+The page's heading says **Apollo Automation Pulse**, with an **AP** mark, and the browser tab says **Apollo Pulse** and the panel's six characters, like `Apollo Pulse 2f6a70`, so two panels' tabs are easy to tell apart. Under the heading, in small type, is the panel's name, like `Apollo Automation Pulse 2f6a70`.
 
-The page is plain HTML built into the firmware, so there is nothing to install and no account. It works with no internet connection except for what your browser reads itself: the team logos, from ESPN and, for minor league, AHL and ECHL teams, from MLB and HockeyTech; the **On now** list, from ESPN and MLB; a team's roster when you add a favorite player or a player prop, from ESPN; a town or a ZIP code you look up for the home the [Flight Tracker](/using/flights/) and [Weather](/using/weather/) share, from Open-Meteo's place search; and the photo of the plane on the panel's card that the Flight Tracker card shows, with the photographer's name and a link to the photo's page, from Planespotters.net (api.planespotters.net and t.plnspttrs.net). The panel itself draws each plane and shows no photos; only this page's card does. In firmware v2026.11.7 and earlier, your browser also loads ESPHome's standard device page script from ESPHome's own site (oi.esphome.io) each time the page opens. That script asks Iconify (api.iconify.design) for its icons and keeps a second connection to the panel open, and a phone that can't reach ESPHome's server shows the page small, like a desktop page. From v2026.11.8 on, the page leaves that script out and loads everything else from the panel. The Game Day app, where it works with this firmware, shows many of the same settings, and a change in one shows up in the other.
+:::note[Older panels]
+A panel that hasn't updated yet says **Apollo Pulse** in the heading and `Game Day Scoreboard 2f6a70` under it until it updates.
+:::
 
-The line at the foot of the page has a **Help** link that opens these docs, at https://apolloautomation.github.io/gameday-scoreboard-main/docs/.
+<figure class="page-shot wide">
+
+![The device page on a computer](../../../assets/page/page-home-desktop.png)
+
+<figcaption>The device page on a computer. Team logos are left out here.</figcaption>
+</figure>
+
+<figure class="page-shot phone">
+
+![The device page on a phone](../../../assets/page/page-home-phone.png)
+
+<figcaption>The same page on a phone</figcaption>
+</figure>
+
+The page is plain HTML built into the firmware, so there is nothing to install and no account. It works with no internet connection except for what your browser reads itself: the team logos, from ESPN and, for minor league, AHL and ECHL teams, from MLB and HockeyTech; the **On now** list, from ESPN and MLB; a team's roster when you add a favorite player or a player prop, from ESPN; a town or a ZIP code you look up for the home the [Flight Tracker](/using/flights/) and [Weather](/using/weather/) share, from Open-Meteo's place search; and the photo of the plane on the panel's card that the Flight Tracker card shows, with the photographer's name and a link to the photo's page, from Planespotters.net (api.planespotters.net and t.plnspttrs.net). The panel itself draws each plane and shows no photos; only this page's card does.
+
+The line at the foot of the page has a **Help** link that opens these docs, at https://apolloautomation.github.io/gameday-scoreboard-main/docs/, and a **Source code** link to the project on GitHub.
 
 Your browser also reads the map landmarks under the radar from this project's site, once each time you set the home or tap **Add landmarks**: a small file for each 4-degree square (about 440 km, 275 miles, across) around the square the home is in. Every home in a square reads the same files, so only which square the home is in leaves your browser.
 
 ## The live board
 
 The top of the page mirrors the panel: both logos, the score, the game clock, down and distance or the count and outs, timeout pips, the ticker line and the last play. A label above it says **UPCOMING**, **LIVE**, **FINAL** or **NO GAME**, and bowl and playoff games show their name, like "Rose Bowl", under the score. When the panel splashes a score, the page shows the same words for a few seconds.
+
+<figure class="page-shot">
+
+![The live board on the device page](../../../assets/page/page-live-board.png)
+
+<figcaption>The live board at the top of the page. Team logos are left out here.</figcaption>
+</figure>
 
 Before the game the page's board leaves the score out and shows the day and start time, as the panel does.
 
@@ -60,9 +85,31 @@ In My team, the **Up next** list shows the next three games after the one on the
 
 In Favorite teams, the list has one row per favorite: the live score, the final, or the next game's start time and channel. The row the panel is showing now is highlighted. **No game scheduled** means ESPN lists no game for that team. **Not checked yet** means the panel hasn't read that team from ESPN yet, for example just after it starts or right after you add a favorite.
 
+<figure class="page-shot">
+
+![Favorite teams mode with its Up next list](../../../assets/page/page-modes-favorites.png)
+
+<figcaption>Favorite teams with its Up next list, the live game highlighted. Team logos are left out here.</figcaption>
+</figure>
+
 ## Choosing a team
 
 Tap **Change team** to open the team chooser. It has a search box and a **Close** button at the top, and under them a row of tabs, one per league: **NFL**, **NCAAF** (college football), **MLB**, **MiLB** (minor league baseball), **MLS**, **EPL** (Premier League), **NBA**, **WNBA**, **NCAAM** (men's college basketball), **NHL**, **AHL** and **ECHL**, then **Golf** (the **PGA Tour** and the **LPGA Tour**) and **Racing** (**Formula 1** and the **NASCAR Cup Series**). The **MiLB** tab lists its teams under a heading for each level, and the **AHL** and **ECHL** tabs show HockeyTech's logos. ESPN has no NASCAR logo, so that tile has none. On a narrow screen the tabs wrap onto more lines, so every league and the **Close** button stay on the screen, even on a small phone. Tap a logo to follow that team, tour or series. Search looks through every league at once.
+
+<figure class="page-row">
+<figure class="page-shot phone">
+
+![Choosing a team on a phone](../../../assets/page/page-team-picker-phone.png)
+
+<figcaption>The team chooser on a phone, open on the NFL. Team logos are left out here.</figcaption>
+</figure>
+<figure class="page-shot phone">
+
+![Searching for a team](../../../assets/page/page-team-picker-search-phone.png)
+
+<figcaption>A search for eagles finds teams in every league. Team logos are left out here.</figcaption>
+</figure>
+</figure>
 
 The first tab, **On now**, lists today's games in every league except golf, racing, the AHL and the ECHL, under **Live now**, **Later today**, **Final** and **Postponed or canceled**. Its minor league games come from MLB's stats service. HockeyTech's feed doesn't answer your browser, so AHL and ECHL games aren't in it. Tap the side you want to follow. The chooser opens on **On now** when a game is live, and on your team's league otherwise. It opens within a second, even when ESPN or MLB is slow to answer your browser: if today's games haven't come in by then, it opens on your team's league, and **On now** lists them when they do. A league that hasn't answered in 5 seconds is left out of **On now**.
 
@@ -80,9 +127,16 @@ The page puts what you change most at the top, and folds the rest away. From the
 2. The mode buttons, **My team**, **Live games** and **Favorite teams**, with the mode's own bar under them, then the **Up next** list.
 3. The cards: **Panel**, **Flight Tracker**, **Weather**, **Favorites**, **Favorite players**, **Bets** and **Stocks & Crypto**, then **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device**. On a wide screen they sit in two columns, with Ticker to Device on the right.
 
+<figure class="page-shot">
+
+![Quick settings](../../../assets/page/page-quick-settings.png)
+
+<figcaption>Quick settings under the board</figcaption>
+</figure>
+
 Tapping the words beside a switch flips it too, not just the switch. On a phone, a setting with a description and a list or a slider puts the list or the slider under the words, so the description has the width of the screen.
 
-Every card but Quick settings folds into its name: tap the name to open the card, and tap it again to fold it. **Flight Tracker**, **Weather**, **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device** start folded, with a few words beside the name saying what's inside, like the place the Flight Tracker watches, or **No location yet**. **Device** opens by itself when an update is out; see [The Device card](#the-device-card). **Panel** starts open. **Favorites** and **Favorite players** start open when they hold anything, and **Bets** when it holds a bet, with how many beside the name, like **3 of 16**. Otherwise they start folded, so **Bets** holding only player props starts folded, with how many beside it, like **1 prop**. **Stocks & Crypto** starts open while the main board or the second area shows Stocks & Crypto. See [The Flight Tracker card](#the-flight-tracker-card) and [The Stocks & Crypto card](#the-stocks--crypto-card).
+Every card but Quick settings folds into its name: tap the name to open the card, and tap it again to fold it. **Flight Tracker**, **Weather**, **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device** start folded, with a few words beside the name saying what's inside, like the place the Flight Tracker watches, or **No location yet**. **Device** opens by itself when an update is out; see [The Device card](#the-device-card). **Panel** starts open. **Favorites** and **Favorite players** start open when they hold anything, with how many beside the name, like **3 of 16**, and **Bets** when it holds a bet, like **2 of 8**. Otherwise they start folded, so **Bets** holding only player props starts folded, with how many beside it, like **1 prop**. **Stocks & Crypto** starts open while the main board or the second area shows Stocks & Crypto. See [The Flight Tracker card](#the-flight-tracker-card) and [The Stocks & Crypto card](#the-stocks--crypto-card).
 
 The page remembers which cards you opened or folded, in that browser only, so another phone or computer starts the usual way. A private window starts the usual way every time. Nothing about it is saved on the panel.
 
@@ -129,16 +183,23 @@ The settings, in the order the page shows them:
 | Timezone (Setup) | Used for game times and the clock. The page sets it from your browser unless you choose one by hand. |
 | **Show how to connect when the panel starts** (Setup) | After it joins Wi-Fi, the panel shows a QR code that opens this page, at the panel's IP address, then the page address: for about 18 seconds on a panel with a team, and on a new panel for 45 seconds or until you pick a team. Then the IP address and `.local` name lead the ticker for 30 seconds. If a game is live when a panel that already has a team joins Wi-Fi, the scoreboard comes up as soon as it's ready and the address is in the ticker only. Turn it off and a panel with a team goes straight to the scoreboard, with no address in the ticker. A new panel still shows the QR code, without the address. |
 | Matrix (Setup) | Click the picture that matches your panel: **One 64x64 panel**, **One 128x64 panel** (or two 64x64 side by side), **Three wide**, **Four wide** or **Two rows of two**. The page asks before it restarts the panel with the new layout. See [Panel sizes and layouts](/using/panel-sizes/). |
-| **How the rows are mounted** (Setup) | On two rows of two only: **Bottom row upside down**, **All upright** or **Top row upside down**. Changing it restarts the panel too. See [Panels and power](/diy/panels/#chain-the-panels). |
+| **How the rows are mounted** (Setup) | On two rows of two only: **Bottom row upside down**, **Top row upside down** or **All upright**. Changing it restarts the panel too. See [Panels and power](/diy/panels/#chain-the-panels). |
 | **Install updates automatically** (Device) | Off unless you turn it on. Installs a new release between 3 and 5 AM, never during a game the panel follows. While it's on, the update bar and the Firmware box say **It installs on its own between 3 and 5 AM.** See [Firmware updates](/using/updates/). |
 | **Follow beta** (Device) | Off unless you turn it on. Offers beta versions, test builds of the next release, instead of releases. See [Follow beta](#follow-beta). |
 | Wi-Fi networks (Device) | The networks the panel remembers, in the order it tries them, with **Forget** for each. See [Wi-Fi](/using/wifi/). |
+
+<figure class="page-shot">
+
+![The Panel card](../../../assets/page/page-panel-card.png)
+
+<figcaption>The Panel card. Night hours read 22:00 and 07:00 here, as in a browser set to 24-hour time. One set to 12-hour time shows 10:00 PM and 7:00 AM.</figcaption>
+</figure>
 
 **Showing** in the Panel card lists the other displays besides the Scoreboard and Clock pages: **F1** (the [F1 display](/using/f1/)), **Stocks & Crypto** (your stocks and coins, see [Stocks & Crypto](/using/markets/)), **Flight Tracker** (the planes near your home, see [Flight Tracker](/using/flights/)) and **Weather** (the weather at the home you set, see [Weather](/using/weather/)). Pick one to put it on the main board in place of the scoreboard, and **Scoreboard** to bring the games back. The board at the top of the page keeps showing your team's game, and Home Assistant keeps following it. F1 has no settings of its own; the others' are in [The Stocks & Crypto card](#the-stocks--crypto-card), [The Flight Tracker card](#the-flight-tracker-card) and [The Weather card](#the-weather-card).
 
 Under **Idle display** a line says what the panel is doing about it now, like **Showing the clock, in the night hours, until a game you follow starts** or **The panel is dark until a game you follow starts**. The board at the top of the page keeps showing the game the mode follows, such as your team's next game, with that game's ticker under it, while the panel shows the idle display. Each change shows on the page at once and stays there while the panel takes it. With a display on the main board and **Off or dim** dark, the line names what lights the panel instead: **The panel is dark until an F1 session is on** for F1, **until a market you listed opens** for Stocks & Crypto, **until a plane comes near** for the Flight Tracker, and **until the National Weather Service has a warning or a watch out for home** for Weather.
 
-**Switch every** and the time next to **Alternate** are one setting, so a change in one shows in the other. In Live games 30 seconds uses about twice the data of 1 minute, since each switch reads the leagues' games again. The Game Day app, where it works with this firmware, shows 30 seconds as 1 minute. See [Live games](/using/modes/#live-games) and [Favorite teams](/using/favorites/#when-a-game-is-on).
+**Switch every** and the time next to **Alternate** are one setting, so a change in one shows in the other. In Live games 30 seconds uses about twice the data of 1 minute, since each switch reads the leagues' games again. See [Live games](/using/modes/#live-games) and [Favorite teams](/using/favorites/#when-a-game-is-on).
 
 Only the ticker switches for sports your panel follows are shown. Hockey, basketball, golf and racing have no game situation line, so they have no switch of their own.
 
@@ -146,7 +207,7 @@ Only the ticker switches for sports your panel follows are shown. Hockey, basket
 
 **Standing next to pro teams** sets what your pro team shows where its record goes, under its logo on a 128x64 board, in the ticker and on this page's board, like "Seed 4" or "1st NFCE". The other team keeps its record. A minor league team always shows its record, since MLB has no seed or place for it, and so does an AHL or ECHL team, since HockeyTech has none either. It's hidden while your panel follows only college teams, minor league baseball, AHL or ECHL teams, golf or racing. See [Ranks and standings](/using/ticker/#ranks-and-standings).
 
-With three or four panels, Bluetooth setup is off and the panel sets up through its hotspot. The Setup card says so under the pictures.
+With three or four panels, [Bluetooth setup from Home Assistant](/using/wifi/#adding-a-network) is off and the panel sets up through its hotspot. The Setup card says so under the pictures.
 
 ### The second area
 
@@ -157,9 +218,16 @@ On two rows of two, and three or four panels in a row, the Quick settings card h
 | **Shows** | **Rotating live games**, **A second team's game**, **Today's scores**, **Clock and date**, **F1**, **Stocks & Crypto**, **Flight Tracker** or **Weather**, and on three and four wide **Nothing: the board fills the row**, where those start. While the main board shows another display, **Game Day** puts the scoreboard here. Two rows of two starts on **Clock and date**. The line under it says what the choice does. The panel lays itself out again at once, with no restart. |
 | **Second team** (A second team's game) | Opens the team chooser, without its **Golf** and **Racing** tabs; the **MiLB**, **AHL** and **ECHL** tabs are there. Your own team is refused with a message. The team is kept when you pick another choice. |
 
-**Game details**, a switch under **Shows** when it's **Rotating live games**, **A second team's game**, **Today's scores** or **Clock and date** (or **Nothing** on two rows of two, which is the clock there), puts your football game's field in the second area while the game is on, in place of the clock, the date or the scores. It's off unless you turn it on, and the line under it says **Showing your game's details.** while it shows. See [The second area](/using/panel-sizes/#the-second-area).
+**Game details**, a switch under **Shows** when it's **Rotating live games**, **A second team's game**, **Today's scores** or **Clock and date** (where two rows of two starts), puts your football game's field in the second area while the game is on, in place of the clock, the date or the scores. It's off unless you turn it on, and the line under it says **Showing your game's details.** while it shows. See [The second area](/using/panel-sizes/#the-second-area).
 
 A line under them says what the second area shows now, like **Rotating 3 live games**, **Showing PHI's game**, **No other live games: showing the clock**, **Showing F1.** or **Showing Game Day.** When the main board shows the display you picked here already, it says why the area shows the clock instead, like **The main board shows F1, so this shows the clock.** See [The second area](/using/panel-sizes/#the-second-area).
+
+<figure class="page-shot">
+
+![Second-area settings](../../../assets/page/page-second-area.png)
+
+<figcaption>The second area's settings on four panels in a row, showing today's scores</figcaption>
+</figure>
 
 **Full screen**, a switch under **Shows**, appears when the panel has F1, Stocks & Crypto, the Flight Tracker or Weather. With it on, the display picked under **Showing** fills the whole panel, all four panels on two rows of two, instead of sharing it with the second area. **Shows** keeps its choice for when **Showing** is back on the Scoreboard or the night hours' clock is up. While the display fills the panel, the line under the switch says so, like **Flight Tracker fills the panel now: Full screen is on.** It starts off. See [Full screen](/using/panel-sizes/#the-second-area).
 
@@ -183,6 +251,13 @@ They all start on. The sport pages say what each one shows: [football](/using/fo
 **Favorite players: Scores** shows whatever sports you follow, and names a favorite player who scores in place of the team's splash for that play. It works on its own, whatever the sport's switches and **Opponent scores too** say. See [Favorite players](/using/favorite-players/#the-celebration).
 
 **Play animations**, the first switch in the card, plays a short pixel-art play across the whole panel before a touchdown's, a field goal's, an extra point's, a two-point conversion's, a home run's or a goal's splash: the quarterback's pass flying into the end zone, the run in, the kick through the uprights, the dive over the pile, the swing and the ball over the fence, or the shot into a soccer or hockey net and a long GOOOAAALLL. The splash follows for its usual 7 seconds. It starts on, and Home Assistant has it too, as **Play Animations**. Each one has a caption across the top that says what happened and the score, like **CHASE 30 YD TD PASS** over **CIN 21 +7**. **Try it** under it plays one on the panel now, in your team's colors, with a sample caption that says what happened, **SAMPLE** in place of your team's abbreviation and score under it, and no splash, while the Scoreboard page is up: **Pass**, **Run**, **Return** (a kick return touchdown), **Field goal**, **Extra point**, **2-pt**, **Home run**, **Goal (soccer)** or **Goal (hockey)**. Its buttons sit under its description. A tap says **Playing on the panel**. With **Showing** on the Clock page, it says **Set Showing to Scoreboard to try it** and plays nothing. See [Play animations](/using/football/#play-animations), [home runs](/using/baseball/#runs-home-runs-grand-slams-and-walk-offs), [soccer goals](/using/soccer/#goal-animation) and [hockey goals](/using/hockey/#goal-animation).
+
+<figure class="page-shot">
+
+![Play animations and Try it](../../../assets/page/page-play-animations.png)
+
+<figcaption>Play animations and Try it in the Celebrations card</figcaption>
+</figure>
 
 **Favorite teams only** keeps the big-play splashes in Live games to games with your team or one of your favorites on either side. In My team and Favorite teams the game on the board is always one of yours, so it changes nothing there. The victory splash has no switch and still shows for every game.
 
@@ -217,6 +292,13 @@ The **Flight Tracker** card comes after the Panel card. It sets up the [Flight T
 
 The line at the bottom says what the panel is doing: **Looking for planes.**, how many planes are nearby and where they came from, like **12 planes nearby, from Flightradar24.**, or **Can't reach the flight data right now.** While the Flight Tracker is off the panel it says it isn't reading planes, rather than an old count. Until you choose the Flight Tracker, it says to choose it under **Showing**; when you have and the night hours' clock is up instead, it says so.
 
+<figure class="page-shot">
+
+![The Flight Tracker card](../../../assets/page/page-flight-tracker.png)
+
+<figcaption>The Flight Tracker card</figcaption>
+</figure>
+
 If a place can't be found, the card says so: try a town and state, or a ZIP code. If the place search can't be reached, type the latitude and longitude instead.
 
 The home is [Weather](/using/weather/)'s too: setting or clearing it in either card changes both.
@@ -235,6 +317,13 @@ The **Weather** card comes after the Flight Tracker card, when the panel has [We
 
 The line at the bottom says what the panel has: **Looking up the weather.**, the weather now and where it came from, like **31°F, Cloudy, from Open-Meteo.**, with any alert and the air quality, or **Can't reach the weather right now.** While Weather is off the panel it says it isn't reading the weather. Until you choose Weather, it says to choose it under **Showing**; when you have and the night hours' clock is up instead, it says so.
 
+<figure class="page-shot">
+
+![The Weather card](../../../assets/page/page-weather.png)
+
+<figcaption>The Weather card</figcaption>
+</figure>
+
 ## The Favorite players card
 
 The **Favorite players** card comes after the Favorites card. It lists your favorite players, up to 16, each with their team and a remove button (✕). To add one, tap **Pick a team**: your browser reads that team's roster from ESPN, and a **Player** list appears. Pick the player and tap **Add player**; the card says **Added** once the panel has them. The panel shows the player's last name in capitals, with the first initial when a teammate has the same last name (more of the first name when the initial is the same too), in at most 10 letters. If the roster can't be read, the card says so: check the internet connection of the phone or computer you're using. See [Favorite players](/using/favorite-players/).
@@ -251,6 +340,13 @@ The kind of bet has a fifth choice, **Player prop**. Pick the player's team, and
 
 The **Stocks & Crypto** card comes after the Bets card. It lists the symbols the display shows, up to eight, each with its price and the day's change in green or red, its kind and whether its market is open, and **▲**, **▼** and **✕** to move it or remove it. The number beside the card's name says how many are in use, like **4 of 8**, with **the starting list** while it's still SPY, AAPL, BTC and ETH. To add one, type it under **Symbol**, like **AAPL**, **^GSPC** or **BTC**, pick its **Kind** if it's a symbol that's both a coin and a stock, and tap **Add symbol**. The line under **Symbol** says what the panel will save before you add it, and a symbol Yahoo Finance doesn't list says so once the panel has read it. A line under the hint says when the panel is reading Kraken and Nasdaq while Yahoo Finance is out, or, when nothing listed is on them, that the prices wait for Yahoo Finance. Whether a market is open is as of now, and when the prices are more than half an hour old, because the display isn't on screen, a line says when they were read. **▲**, **▼** and **✕** wait until the panel has made the change, so a double tap acts once. See [Stocks & Crypto](/using/markets/).
 
+<figure class="page-shot">
+
+![The Stocks & Crypto card](../../../assets/page/page-stocks-crypto.png)
+
+<figcaption>The Stocks & Crypto card with the starting list. The prices are made up.</figcaption>
+</figure>
+
 ## The Device card
 
 The Device card has the buttons and the details about the panel itself. It starts folded: tap **Device** to open it.
@@ -265,7 +361,21 @@ Under them: the **Firmware** box, the **Install updates automatically** and **Fo
 
 When an update is out, or one [didn't take](/using/updates/#an-update-that-didnt-take), the card opens by itself with the **Install** button in sight, unless you've opened or folded it yourself in that browser. While it's folded, the words beside **Device** say what needs you in it, in place of what it holds: **Update available** and the version, **Update didn't take**, **Installing** and the version, or **Weak signal**.
 
+<figure class="page-shot">
+
+![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
+
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
+</figure>
+
 When an update is out, a bar at the top of the page says so too, with **Install** and **Later**, so you don't have to scroll to this card. **Later** hides it for that version in that browser. See [Installing an update](/using/updates/#installing-an-update).
+
+<figure class="page-shot wide">
+
+![An update ready at the top of the page](../../../assets/page/page-update-bar.png)
+
+<figcaption>The update bar at the top of the page</figcaption>
+</figure>
 
 An install that didn't start, or failed without the panel restarting, opens the card too, and the words beside **Device** say **Update didn't install**. See [Installing an update](/using/updates/#installing-an-update).
 
@@ -286,6 +396,13 @@ An install that didn't start, or failed without the panel restarting, opens the 
 - **Wi-Fi drops**: how many times the panel lost its Wi-Fi in the last 24 hours, or since it started if that was less than a day ago. The line under it gives the cause of the last one, like **signal lost** or **dropped by the router**, how long ago it was and how soon the panel was back.
 - **Free PSRAM**: how much of the panel's second, larger memory is left.
 - **Data used**: how much the panel has downloaded since it started, for anyone on a capped internet plan: from ESPN, from MLB and HockeyTech when it follows their teams, and what F1, Stocks & Crypto, the Flight Tracker and Weather read.
+
+<figure class="page-shot">
+
+![Diagnostics with the Signal graph](../../../assets/page/page-diagnostics.png)
+
+<figcaption>Diagnostics with the Signal graph, from a sample panel</figcaption>
+</figure>
 
 ### Follow beta
 

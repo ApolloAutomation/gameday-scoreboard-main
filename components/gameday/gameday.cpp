@@ -1640,7 +1640,7 @@ uint32_t GamedayComponent::our_id_() const {
 }
 
 void GamedayComponent::dump_config() {
-  ESP_LOGCONFIG(TAG, "Game Day Scoreboard:");
+  ESP_LOGCONFIG(TAG, "Apollo Automation Pulse:");
   const ::espn::Team *t = this->current_team_();
   ESP_LOGCONFIG(TAG, "  Team: %s (%s id %u)", t ? t->name : "none", t ? t->abbr : "-", (unsigned) this->prefs_.team_id);
   ESP_LOGCONFIG(TAG, "  Timezone: %s", ::espn::kTimezones[this->prefs_.tz_index].name);
@@ -1954,7 +1954,7 @@ void GamedayComponent::fire_action_(const std::string &name) {
     cb(name);
 }
 
-// The first team, mode or favorite picked from the page, the app or Home
+// The first team, mode or favorite picked from the page or Home
 // Assistant ends setup: the setup ticker goes and the boot screen hides.
 // Returns true when this call is the one that ended it.
 bool GamedayComponent::mark_setup_done_() {
@@ -1990,7 +1990,7 @@ void GamedayComponent::apply_team_(const ::espn::Team &t) {
   this->board_pending_ms_ = millis() == 0 ? 1 : millis();
   this->publish_team_select_(this->team_option_());
   this->mark_setup_done_();
-  // The select, the page and the app all land here, and only on a real
+  // The select and the page both land here, and only on a real
   // change, so this is the one place that knows a person picked a team.
   this->fire_action_("user_pick");
   this->reset_game_();
@@ -7597,7 +7597,7 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
   doc["areadetail"] = this->area_detail();
 #if defined(USE_UPDATE) && !defined(GAMEDAY_BAR)
   // Left out where nothing can be installed (the demo build) or there is no
-  // choice (the bar build), so the page and the app hide the switch.
+  // choice (the bar build), so the page hides the switch.
   doc["autoupd"] = this->auto_update();
 #endif
 #ifdef GAMEDAY_BETA_CHANNEL
@@ -7612,7 +7612,11 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
 #endif
 #ifdef GAMEDAY_BAR
   // The device page shows the bar beta note and a "Something wrong?" link.
-  doc["bar"]["report"] = this->report_email_;
+  {
+    JsonObject bar = doc["bar"].to<JsonObject>();
+    if (!this->report_email_.empty())
+      bar["report"] = this->report_email_;
+  }
 #endif
   {
     int32_t lat = 0, lon = 0;
@@ -7625,7 +7629,7 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
     }
   }
   doc["misses"] = this->misses_;
-  // The Wi-Fi wants a sign-in (captive.h); the page and the app say how to
+  // The Wi-Fi wants a sign-in (captive.h); the page says how to
   // get the panel onto a network that works.
   doc["captive"] = this->captive_;
   doc["espn_kb"] = (uint32_t) (this->espn_bytes() / 1000);
@@ -7689,8 +7693,8 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
 
   JsonObject game = doc["game"].to<JsonObject>();
   game["s"] = g.valid ? ::espn::state_name(g.state) : "NOT_FOUND";
-  // The board's reason for being empty ("Can't reach ESPN"), so the page and
-  // the app say what the panel says. Left out when the board has its default.
+  // The board's reason for being empty ("Can't reach ESPN"), so the page
+  // says what the panel says. Left out when the board has its default.
   std::string why = this->no_game_why_();
   if (!why.empty())
     game["why"] = why;

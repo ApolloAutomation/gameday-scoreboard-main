@@ -15,13 +15,14 @@
 #include "badge.h"
 #include "board_layout.h"
 #include "espn_parse.h"
-#include "gameday.h"
 #include "landmarks.h"
 #include "logo_lru.h"
+#include "offseason.h"
 #include "panel_text.h"
 #include "scene_view.h"
 #include "setup_qr.h"
 #include "sky.h"
+#include "update_fields.h"
 
 static_assert(LV_TXT_COLOR_CMD[0] == esphome::gameday::kRecolorCmd, "__init__.py defines LV_TXT_COLOR_CMD");
 
@@ -940,7 +941,7 @@ DrawResult board_draw(BoardView &v, const UpdateFields &f, image::Image *team_lo
   const bool badge[2] = {f.team_badge, f.opponent_badge};
   const uint32_t ring[2] = {f.team_ring, f.opponent_ring};
 
-  // Badges follow the app's rules so panel and phone match
+  // Badge colors follow badge.h
   for (int i = 0; i < 2; i++) {
     const bool none = abbr[i].empty();
     show(v.logo[i], !none && !badge[i]);

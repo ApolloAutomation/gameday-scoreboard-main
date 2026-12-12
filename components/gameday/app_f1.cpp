@@ -56,7 +56,7 @@ std::string f1_met_url(int32_t lat_e4, int32_t lon_e4) {
 }
 
 std::string f1_met_agent(const std::string &version) {
-  return "GameDayScoreboard/" + (version.empty() ? std::string("1.0") : version) +
+  return "ApolloPulse/" + (version.empty() ? std::string("1.0") : version) +
          " github.com/ApolloAutomation/gameday-scoreboard-main";
 }
 

@@ -88,7 +88,7 @@ document.body.innerHTML = `
     <header class="top">
       <div class="brand">
         <div class="mark">AP</div>
-        <div><h1>Apollo Pulse<small id="devname">connecting</small></h1></div>
+        <div><h1>Apollo Automation Pulse<small id="devname">connecting</small></h1></div>
       </div>
       <div class="conn" id="conn" aria-live="polite"><i></i><span>offline</span></div>
     </header>
@@ -437,7 +437,7 @@ document.body.innerHTML = `
     <p class="foot">
       <span id="ver"></span><span>·</span>
       <a href="${SITE_URL}/docs/" target="_blank" rel="noopener">Help</a><span>·</span>
-      <a href="https://github.com/${REPO}" target="_blank" rel="noopener">gameday-scoreboard</a>
+      <a href="https://github.com/${REPO}" target="_blank" rel="noopener">Source code</a>
       <span>·</span><span>scores from ESPN, MLB and HockeyTech</span>
     </p>
   </div>
@@ -1244,7 +1244,8 @@ $("#autoupdRow").hidden = S.autoupd === undefined;
 $("#betaRow").hidden = S.beta === undefined;
 if (!fwChecking && fwInputs() !== fwDrawn && ents[byName["Firmware"]]) renderUpdate(ents[byName["Firmware"]]);
 $("#barRow").hidden = !S.bar;
-if (S.bar) {
+$("#barReport").hidden = !(S.bar && S.bar.report);
+if (S.bar && S.bar.report) {
 const who = S.name || "this panel";
 $("#barReport").href = "mailto:" + S.bar.report + "?subject=" + encodeURIComponent("Bar panel " + who) +
 "&body=" + encodeURIComponent("Panel: " + who + "\nWhat's wrong:\n");

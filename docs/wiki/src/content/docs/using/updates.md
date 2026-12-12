@@ -21,6 +21,13 @@ The **Firmware** box in the Device card says what it found:
 | **Not checked yet** | The panel hasn't heard from the update server since it started. Tap **Check for updates**. |
 | **The update to** a version **didn't take** | That version crashed as it started, and the panel went back to the one it had. See [An update that didn't take](#an-update-that-didnt-take). |
 
+<figure class="page-shot">
+
+![The Firmware box with an update ready](../../../assets/page/page-firmware.png)
+
+<figcaption>The Firmware box with an update ready. The release notes are a sample.</figcaption>
+</figure>
+
 For a release, the **Release notes** link in the box opens that release's section of the changelog on the project's site.
 
 If the check can't reach the update server, the page says **Could not reach the update server. Try again in a minute.**
@@ -32,7 +39,46 @@ If the check can't reach the update server, the page says **Could not reach the 
 
 When an update is out, a bar at the top of the device page says **Update available** and the version (or **Update didn't take** or **Update didn't install** for one that failed), with **Install** and **Later**. **Install** asks to confirm, just like the button in the Firmware box. With **Install updates automatically** on, the bar and the Firmware box add **It installs on its own between 3 and 5 AM.** **Later** hides the bar for that version in that browser; a newer version brings it back, and the Firmware box still offers it. While an update installs, the bar says **Installing** and the version, **Keep the panel powered.**, and the panel itself says **Updating**, **Keep it plugged in** and **Back in a minute** in big words across its whole width (**Updating**, **Keep it**, **plugged in** on a single 64x64 panel) until it restarts on the new version. If the install doesn't go through, the panel goes back to what it was showing.
 
+<figure class="page-shot wide">
+
+![An update ready at the top of the page](../../../assets/page/page-update-bar.png)
+
+<figcaption>The update bar at the top of the device page</figcaption>
+</figure>
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="64x64">
+
+![Updating on one 64x64 panel](../../../assets/panel/updating-64x64.png)
+
+<figcaption>One panel, 64x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Updating: keep it plugged in](../../../assets/panel/updating-128x64.png)
+
+<figcaption>Wide, 128x64</figcaption>
+</figure>
+<figcaption>The panel while it updates. Drawn by the panel's software.</figcaption>
+</figure>
+
 On three or four panels in a row, Apollo the dog sits beside these words, and on two rows of two he sits above them. See [What the panel is telling you](/help/panel-messages/).
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x128">
+
+![Updating on a 2x2 panel](../../../assets/panel/updating-128x128.png)
+
+<figcaption>Two rows of two, 128x128</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Updating across four panels](../../../assets/panel/updating-256x64.png)
+
+<figcaption>Four panels, 256x64</figcaption>
+</figure>
+<figcaption>Apollo with the update words</figcaption>
+</figure>
 
 The Device card, where the Firmware box is, starts folded. When an update is out, or one didn't take, the card opens by itself with **Install** in sight, unless you've opened or folded it yourself in that browser. While it's folded, the words beside **Device** say **Update available** and the version, **Update didn't take**, or **Installing** and the version: tap **Device** to open it. See [The Device card](/using/device-page/#the-device-card).
 

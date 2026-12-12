@@ -36,7 +36,8 @@ static void names_to(const NetworkList &list, char *buf, size_t size) {
 void SavedNetworks::setup() {
   global_saved_networks = this;
   // v2 added slot_hash. v1 only ever ran on bench panels before release; a
-  // panel coming from it starts over from ESPHome's slot like one from 1.5.5.
+  // panel coming from it starts over from ESPHome's slot, like one from
+  // firmware before the saved list.
   this->pref_ = global_preferences->make_preference<NetworkList>(fnv1_hash("gameday_wifi_list_v2"), true);
   if (!this->pref_.load(&this->list_) || !wifi_list::valid(this->list_))
     wifi_list::clear(this->list_);
@@ -115,7 +116,7 @@ void SavedNetworks::apply_() {
   names_to(this->list_, names, sizeof(names));
   ESP_LOGI(TAG, "Saved networks (%u), in order: %s", this->list_.count, names);
 #ifdef USE_IMPROV_BLE
-  // The network a failed setup from the app goes back to, until the panel
+  // The network a failed Bluetooth setup goes back to, until the panel
   // connects to something this boot. Without it a wrong password typed
   // somewhere the front network is not would leave the panel with none.
   if (improv_ble::global_improv_component != nullptr) {

@@ -3,22 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Runs on your own panel - Game Day Scoreboard</title>
-  <meta name="description" content="Run the open-source Game Day Scoreboard firmware on your own ESP32-S3 HUB75 board: supported boards and panels, the MoonHub75 wiring and the web installer.">
+  <title>Runs on your own panel - Apollo Automation Pulse</title>
+  <meta name="description" content="Run the open-source Apollo Automation Pulse firmware on your own ESP32-S3 HUB75 board: supported boards and panels, the MoonHub75 wiring and the web installer.">
   <link rel="canonical" href="https://apolloautomation.github.io/gameday-scoreboard-main/diy/">
-  <meta property="og:site_name" content="Game Day Scoreboard">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta property="og:site_name" content="Apollo Automation Pulse">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Runs on your own panel - Game Day Scoreboard">
-  <meta property="og:description" content="Run the open-source Game Day Scoreboard firmware on your own ESP32-S3 HUB75 board: supported boards and panels, the MoonHub75 wiring and the web installer.">
+  <meta property="og:title" content="Runs on your own panel - Apollo Automation Pulse">
+  <meta property="og:description" content="Run the open-source Apollo Automation Pulse firmware on your own ESP32-S3 HUB75 board: supported boards and panels, the MoonHub75 wiring and the web installer.">
   <meta property="og:url" content="https://apolloautomation.github.io/gameday-scoreboard-main/diy/">
   <meta property="og:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="An LED scoreboard showing a final score, HBR 24, IRN 10, and HBR WINS!">
+  <meta property="og:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:site" content="@GameDayScore">
   <meta name="twitter:image" content="https://apolloautomation.github.io/gameday-scoreboard-main/media/og.jpg">
-  <meta name="twitter:image:alt" content="An LED scoreboard showing a final score, HBR 24, IRN 10, and HBR WINS!">
+  <meta name="twitter:image:alt" content="An LED panel showing a live football score, BUF 3, MIN 0, 8:44 2nd, 2nd and 5, Ball on BUF 6, above the words Apollo Automation Pulse and Your team's live score, on your wall.">
   <style>
     :root { color-scheme: dark; }
     body { margin: 0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0b0f14; color: #e6edf3; }
@@ -51,7 +51,7 @@
 <body>
 <main>
   <h1>Runs on your own panel</h1>
-  <p class="sub">The Game Day Scoreboard firmware is open source under the MIT license. If you have an ESP32-S3 HUB75 controller and a panel, you can run it for free.</p>
+  <p class="sub">The Apollo Automation Pulse firmware is open source under the MIT license. If you have an ESP32-S3 HUB75 controller and a panel, you can run it for free.</p>
 
   <div class="card">
     <h2>Boards</h2>
@@ -92,7 +92,7 @@
         <small>or two 64x64 side by side</small>
       </div>
     </div>
-    <p>One firmware drives both, and three or four 64x64 panels side by side or four in two rows of two too. You pick one panel or two in the installer; for three or four, install the one-panel build and pick <strong>Three wide</strong>, <strong>Four wide</strong> or <strong>Two rows of two</strong> on the panel's page. You can change the layout there later. With three or four panels, Wi-Fi setup is through the panel's hotspot: Bluetooth setup is off for them. It's made for the common indoor HUB75 panels with an E pin (1/32 scan). Other sizes, like 64x32, aren't supported.</p>
+    <p>One firmware drives both, and three or four 64x64 panels side by side or four in two rows of two too. You pick one panel or two in the installer; for three or four, install the one-panel build and pick <strong>Three wide</strong>, <strong>Four wide</strong> or <strong>Two rows of two</strong> on the panel's page. You can change the layout there later. With three or four panels, Wi-Fi setup is through the panel's hotspot. <a href="../docs/using/wifi/#adding-a-network">Bluetooth setup from Home Assistant</a> is off for them. It's made for the common indoor HUB75 panels with an E pin (1/32 scan). Other sizes, like 64x32, aren't supported.</p>
     <p class="note">Power the panels from a 5 V supply rated for all of them together; the panel's listing gives the current it draws at full brightness.</p>
   </div>
 
@@ -100,12 +100,12 @@
     <h2>Install</h2>
     <p>Plug the board into a computer over USB, open the M-1 installer in Chrome or Edge, pick one panel or two, and click Install.</p>
     <a class="button" href="../install/diy/">Open the M-1 installer</a>
-    <p>Joining Wi-Fi and picking a team work the same as on a Game Day Scoreboard. <a href="../setup/">Setup</a> covers the rest.</p>
+    <p>Joining Wi-Fi and picking a team work the same on every controller. <a href="../setup/">Setup</a> covers the rest.</p>
     <p class="note">Building from YAML instead? The <a href="../docs/diy/build-from-source/">docs</a> have the steps.</p>
   </div>
 
   <div class="card">
-    <h2>What's different from a Game Day Scoreboard</h2>
+    <h2>What you take on yourself</h2>
     <ul>
       <li>You supply the case, stand and power supply.</li>
       <li>Support is on GitHub: <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main/issues">open an issue</a>. Bug reports from DIY builds are welcome.</li>

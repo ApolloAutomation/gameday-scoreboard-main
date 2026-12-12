@@ -90,7 +90,7 @@ REACH_KM = 250
 # ---- Sources ---------------------------------------------------------------
 
 def fetch(url, path):
-    req = urllib.request.Request(url, headers={"User-Agent": "GameDayScoreboard/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "ApolloPulse/1.0"})
     with urllib.request.urlopen(req, timeout=60) as r, open(str(path) + ".part", "wb") as fh:
         while True:
             chunk = r.read(1 << 20)
@@ -527,7 +527,7 @@ def home_tiles(lat, lon, km=REACH_KM):
 
 
 def license_text(date, sha):
-    return f"""Map landmark files for the Game Day Scoreboard
+    return f"""Map landmark files for Apollo Automation Pulse
 ==============================================
 
 These files hold the towns, borders, coastlines and highways that the
