@@ -7,17 +7,13 @@ sidebar:
 
 Every panel serves its own web page. Open it in a browser on any phone or computer on the same Wi-Fi, at the `gameday-xxxxxx.local` name the panel shows when it starts (your panel's six characters, like `gameday-2f6a70.local`), or at its IP address if your phone won't open `.local` names. The QR code the panel shows after it joins Wi-Fi opens this page at the IP address: point your phone's camera at it. Hold the button on the controller for about 1.5 seconds and the panel shows its name and IP address, without the QR code. See [Wi-Fi](/using/wifi/) for more on the address.
 
-The page's heading says **Apollo Pulse**, with an **AP** mark, and the browser tab says **Apollo Pulse** and the panel's six characters, like `Apollo Pulse 2f6a70`, so two panels' tabs are easy to tell apart. Under the heading, in small type, is the panel's name, like `Game Day Scoreboard 2f6a70`. After **Reset Wi-Fi** or **Factory reset**, the page's message tells you to join the panel's `Apollo Pulse 2f6a70` Wi-Fi to set it up again, and the hint under **Wi-Fi networks** names its Apollo Pulse hotspot.
-
-:::note[Coming in the next release]
-The page's heading says **Apollo Automation Pulse**, beside the **AP** mark, and the name under it says `Apollo Automation Pulse 2f6a70`. The browser tab still says **Apollo Pulse** and the panel's six characters.
-:::
+The page's heading says **Apollo Automation Pulse**, with an **AP** mark, and the browser tab says **Apollo Pulse** and the panel's six characters, like `Apollo Pulse 2f6a70`, so two panels' tabs are easy to tell apart. Under the heading, in small type, is the panel's name, like `Apollo Automation Pulse 2f6a70`. A panel that hasn't updated yet says **Apollo Pulse** in the heading and `Game Day Scoreboard 2f6a70` under it until it updates. After **Reset Wi-Fi** or **Factory reset**, the page's message tells you to join the panel's `Apollo Pulse 2f6a70` Wi-Fi to set it up again, and the hint under **Wi-Fi networks** names its Apollo Pulse hotspot.
 
 <figure class="page-shot wide">
 
 ![The device page on a computer](../../../assets/page/page-home-desktop.png)
 
-<figcaption>The device page on a computer, with the next release's heading. Team logos are left out here.</figcaption>
+<figcaption>The device page on a computer. Team logos are left out here.</figcaption>
 </figure>
 
 <figure class="page-shot phone">

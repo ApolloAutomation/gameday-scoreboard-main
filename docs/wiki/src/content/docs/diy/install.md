@@ -5,11 +5,7 @@ sidebar:
   order: 4
 ---
 
-An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Game Day Scoreboard (Rev6 only)**, then **Connect & Install**. See [Install the firmware](/get-started/install-firmware/).
-
-:::note[Coming in the next release]
-The M-1 installer lists the firmware as **Apollo Automation Pulse (Rev6 only)**.
-:::
+An Apollo M-1 installs from the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1): pick **Apollo Automation Pulse (Rev6 only)**, then **Connect & Install**. See [Install the firmware](/get-started/install-firmware/).
 
 For another board on the MoonHub75 pinout, the [Apollo M-1 and MoonHub75 installer](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/) flashes the prebuilt firmware for the MoonHub75 pinout, which the Apollo M-1 (Rev6) shares, from your browser. You don't need ESPHome or any other software.
 

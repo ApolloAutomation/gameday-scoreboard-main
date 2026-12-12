@@ -7,13 +7,9 @@ sidebar:
 
 ## Is Apollo Automation Pulse the Game Day Scoreboard?
 
-Yes. Apollo Automation Pulse used to be called Game Day Scoreboard. It's the same firmware, with the same settings, and it updates the same way. Its address is still `gameday-2f6a70.local`, with your panel's six characters, and Home Assistant and the small line under the device page's heading list it as **Game Day Scoreboard** with those six characters.
+Yes. Apollo Automation Pulse used to be called Game Day Scoreboard. It's the same firmware, with the same settings, and it updates the same way. Its address is still `gameday-2f6a70.local`, with your panel's six characters, and Home Assistant and the small line under the device page's heading list it as **Apollo Automation Pulse** with those six characters, like `Apollo Automation Pulse 2f6a70`. When a panel updates from the old name, Home Assistant renames it unless you renamed it yourself, and its entity ids stay the same, so your automations and dashboards keep working. A panel that hasn't updated yet still shows `Game Day Scoreboard 2f6a70` until it updates.
 
-:::note[Coming in the next release]
-When the panel updates to the next release, Home Assistant renames the device from `Game Day Scoreboard 2f6a70` to `Apollo Automation Pulse 2f6a70`, with your panel's six characters, unless you renamed it yourself. Its entity ids stay the same, so your automations and dashboards keep working. A panel on older firmware keeps the old device name, but its **Firmware** entity titles the update **Apollo Automation Pulse**.
-:::
-
-The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse: the start-up and setup screens say **APOLLO PULSE**, the hotspot is `Apollo Pulse 2f6a70` and the tab says `Apollo Pulse 2f6a70`. The device page's heading says Apollo Pulse.
+The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse: the start-up and setup screens say **APOLLO PULSE**, the hotspot is `Apollo Pulse 2f6a70` and the tab says `Apollo Pulse 2f6a70`. The device page's heading says **Apollo Automation Pulse**.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -21,10 +17,6 @@ The panel, its hotspot and the device page's browser tab shorten the name to Apo
 
 <figcaption>The start-up screen, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
-
-:::note[Coming in the next release]
-The device page's heading says **Apollo Automation Pulse**, and the line under it says `Apollo Automation Pulse 2f6a70`.
-:::
 
 ## My team's season is over. What does the panel show?
 
@@ -64,7 +56,7 @@ Once the panel is on your Wi-Fi, its QR code opens the device page, where you pi
 
 ## Does it need Home Assistant?
 
-No. The panel runs on its own and gets its scores by itself, from ESPN, and from MLB and HockeyTech for minor league baseball, the AHL and the ECHL. If you use Home Assistant, it finds the panel on your network, listed as **Game Day Scoreboard** and its six characters, the panel's old name, and you can automate the team, mode, power, brightness and more. See [Home Assistant](/using/home-assistant/).
+No. The panel runs on its own and gets its scores by itself, from ESPN, and from MLB and HockeyTech for minor league baseball, the AHL and the ECHL. If you use Home Assistant, it finds the panel on your network, listed as **Apollo Automation Pulse** and its six characters, and you can automate the team, mode, power, brightness and more. See [Home Assistant](/using/home-assistant/).
 
 ## How often does it check scores?
 

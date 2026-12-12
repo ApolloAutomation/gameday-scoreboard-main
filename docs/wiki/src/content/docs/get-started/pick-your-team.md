@@ -17,7 +17,7 @@ Pick your team on the panel's device page. Home Assistant can change the same se
 
 ![The device page on a computer](../../../assets/page/page-home-desktop.png)
 
-<figcaption>The device page on a computer, with Change team beside your team. It has the next release's heading, and team logos are left out here.</figcaption>
+<figcaption>The device page on a computer, with Change team beside your team. Team logos are left out here.</figcaption>
 </figure>
 
 <figure class="page-row">

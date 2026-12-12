@@ -11,7 +11,7 @@ You control the panel from its **device page**, a web page the panel serves itse
 
 ![The device page on a computer](../../../assets/page/page-home-desktop.png)
 
-<figcaption>The device page, with the live board at the top. It has the next release's heading, and team logos are left out here.</figcaption>
+<figcaption>The device page, with the live board at the top. Team logos are left out here.</figcaption>
 </figure>
 
 ## In this section

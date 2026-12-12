@@ -111,11 +111,7 @@ While it joins, a new panel says **JOINING** and the name of the network you pic
 
 Once the panel is on your Wi-Fi, its own web page, the device page, holds every setting. To open it, scan the QR code the panel shows with your phone's camera, or open the address it shows in a browser (both below). Your phone or computer has to be on the same Wi-Fi. See [The device page](/using/device-page/).
 
-If you run Home Assistant, it finds the panel as a new ESPHome device, and picking a team or a mode there sets the panel up too. Home Assistant lists it as **Game Day Scoreboard** and its six characters, like `Game Day Scoreboard 2f6a70`, the panel's name from before it was called Apollo Automation Pulse, so look for that name. You can rename it in Home Assistant. See [Home Assistant](/using/home-assistant/).
-
-:::note[Coming in the next release]
-A panel on the next release shows up in Home Assistant as **Apollo Automation Pulse** and its six characters, like `Apollo Automation Pulse 2f6a70`. A panel on older firmware still shows the old name.
-:::
+If you run Home Assistant, it finds the panel as a new ESPHome device, and picking a team or a mode there sets the panel up too. Home Assistant lists it as **Apollo Automation Pulse** and its six characters, like `Apollo Automation Pulse 2f6a70`, so look for that name. A panel that hasn't updated yet shows `Game Day Scoreboard 2f6a70`, the product's old name, until it updates. You can rename it in Home Assistant. See [Home Assistant](/using/home-assistant/).
 
 ## Use 2.4 GHz Wi-Fi
 
@@ -158,7 +154,7 @@ After about 13 seconds the panel's address takes a 5 second turn: **Open gameday
 
 ![The device page on a phone](../../../assets/page/page-home-phone.png)
 
-<figcaption>The device page on a phone. It has the next release's heading, and team logos are left out here.</figcaption>
+<figcaption>The device page on a phone. Team logos are left out here.</figcaption>
 </figure>
 
 A new panel keeps the QR code and the address up for 45 seconds, or until you pick a team. A panel that already has a team shows them once, for about 18 seconds, every time it starts. Then it says **Looking up scores** while the first scoreboard loads, for up to 10 seconds. If a game is live when a panel that already has a team joins Wi-Fi, the scoreboard comes up as soon as it's ready instead of waiting out the QR code.

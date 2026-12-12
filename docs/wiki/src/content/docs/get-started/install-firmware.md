@@ -25,15 +25,11 @@ You need a desktop or laptop computer with Chrome or Edge, and a USB cable.
 ### Apollo M-1
 
 1. Open the [Apollo installer for the M-1](https://install.apolloautomation.com/#/m-1).
-2. Under **Choose your firmware**, pick **Game Day Scoreboard (Rev6 only)**.
+2. Under **Choose your firmware**, pick **Apollo Automation Pulse (Rev6 only)**.
 3. Plug the controller into the computer with the USB cable.
 4. Click **Connect & Install** and pick the controller's port when the browser asks.
 5. Wait for the install to finish.
 6. The installer then offers to put the panel on your Wi-Fi. Enter your network name and password.
-
-:::note[Coming in the next release]
-The M-1 installer lists the firmware as **Apollo Automation Pulse (Rev6 only)**.
-:::
 
 The panel starts on one 64x64 panel. For a 128x64 panel or more panels, pick your panel size on the device page once the panel is on Wi-Fi. See [Panel sizes](/using/panel-sizes/).
 
