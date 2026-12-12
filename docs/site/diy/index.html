@@ -51,13 +51,13 @@
 <body>
 <main>
   <h1>Runs on your own panel</h1>
-  <p class="sub">The Apollo Automation Pulse firmware is open source under the MIT license. If you have an ESP32-S3 HUB75 controller and a panel, you can run it for free.</p>
+  <p class="sub">Apollo Automation Pulse is made for the <a href="https://apolloautomation.com/products/m-1-led-matrix">Apollo M-1 LED Matrix</a>. The firmware is also open source under the MIT license, so if you build your own ESP32-S3 HUB75 controller and panel, you can run it for free. This page is for those builds. Have an Apollo M-1? <a href="https://install.apolloautomation.com/#/m-1">Use the Apollo installer</a>.</p>
 
   <div class="card">
     <h2>Boards</h2>
 
     <h3>Apollo M-1 and MoonHub75</h3>
-    <p>The <a href="https://apolloautomation.com/products/m-1-led-matrix">Apollo Automation M-1 LED Matrix</a> (Rev6) and the <a href="https://github.com/MoonModules/Hardware/tree/main/MOONHUB75">MoonHub75</a> share a pinout, and it has a prebuilt firmware. The M-1 Rev4 uses other pins. Install it from your browser with the M-1 installer and it takes updates over Wi-Fi like any other panel.</p>
+    <p>The <a href="https://apolloautomation.com/products/m-1-led-matrix">Apollo Automation M-1 LED Matrix</a> (Rev6) and the <a href="https://github.com/MoonModules/Hardware/tree/main/MOONHUB75">MoonHub75</a> share a pinout, and it has a prebuilt firmware. The M-1 Rev4 uses other pins. An Apollo M-1 installs from the Apollo installer, and a MoonHub75 board you built from the installer for boards on the MoonHub75 pinout (below). Either way it takes updates over Wi-Fi like any other panel.</p>
 
     <h3>An ESP32-S3 board wired to the MoonHub75 pinout</h3>
     <p>The same prebuilt firmware runs on a bare ESP32-S3 board if you wire it to the same pins. It needs:</p>
@@ -98,8 +98,9 @@
 
   <div class="card">
     <h2>Install</h2>
-    <p>Plug the board into a computer over USB, open the M-1 installer in Chrome or Edge, pick one panel or two, and click Install.</p>
-    <a class="button" href="../install/diy/">Open the M-1 installer</a>
+    <p>On an Apollo M-1, open the Apollo installer in Chrome or Edge, pick <strong>Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)</strong>, then <strong>Connect &amp; Install</strong>.</p>
+    <a class="button" href="https://install.apolloautomation.com/#/m-1">Open the M-1 installer</a>
+    <p>On a board you built on the MoonHub75 pinout, plug it into a computer over USB, open the <a href="../install/diy/">installer for boards on the MoonHub75 pinout</a> in Chrome or Edge, pick one panel or two, and click Install. A scoreboard75 controller board has its own choice under <a href="../#other-boards">Other boards you built</a> on the home page.</p>
     <p>Joining Wi-Fi and picking a team work the same on every controller. <a href="../setup/">Setup</a> covers the rest.</p>
     <p class="note">Building from YAML instead? The <a href="../docs/diy/build-from-source/">docs</a> have the steps.</p>
   </div>
@@ -114,7 +115,7 @@
   </div>
 
   <footer>
-    Source, issues and the YAML for building it yourself: <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main">ApolloAutomation/gameday-scoreboard-main</a>.
+    Source code, issues and the YAML for building it yourself are <a href="https://github.com/ApolloAutomation/gameday-scoreboard-main">on GitHub</a>.
     Built on <a href="https://github.com/pavlov-net/hub75-studio">hub75-studio</a> and ESPHome.
     <br>
     <a href="../setup/">Setup</a> &middot; <a href="../docs/">Docs</a> &middot; <a href="../changelog/">What's new</a> &middot; <a href="../privacy/">Privacy</a> &middot; <a href="../support/">Support</a>

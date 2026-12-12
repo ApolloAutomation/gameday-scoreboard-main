@@ -96,7 +96,7 @@ A fix we want that is only in an ESPHome beta, in order:
 
 1. Copy the component into `components/` and stay on the final release.
    The Bluetooth setup component is carried this way today.
-2. Wait for the final, or ask upstream for a backport to a patch release.
+2. Wait for the final, or ask ESPHome for a backport to a patch release.
    An ESPHome beta runs about two weeks.
 3. The maintainer's `esphome-beta-ok` label on the promotion PR, for a
    fix customers can't wait for. Add it, then re-run the Branch rules job;

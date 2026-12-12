@@ -227,7 +227,7 @@ MEDIA = [
     # Start-up, setup and Wi-Fi screens
     R("boot_startup_128x64.png", "startup-128x64", "Start-up screen with Apollo and the progress bar",
       "Apollo the dog beside APOLLO PULSE, the progress bar and Starting.",
-      [SET + "#Plug it in", PM + "#While it starts and sets up", "help/faq.md#Is Apollo Pulse the Game Day Scoreboard?"],
+      [SET + "#Plug it in", PM + "#While it starts and sets up", "help/faq.md#Is Apollo Automation Pulse the Game Day Scoreboard?"],
       "boot", hero=True),
     R("boot_startup_64x64.gif", "startup-64x64", "Start-up on one 64x64 panel",
       "Apollo and the words taking turns while the bar fills.", [SET + "#Plug it in", PM + "#While it starts and sets up"],

@@ -13,7 +13,7 @@ You supply the board, the panels, the case, the stand and the power supply. Size
 
 ## Your own installer
 
-A board you built on the MoonHub75 pinout installs from the [Apollo M-1 and MoonHub75 installer](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/), which asks for your layout before you install. The scoreboard75 controller board has its own pins and its own choice on the installer, so never pick it for a DIY board. See [Install the firmware](/diy/install/).
+A board you built on the MoonHub75 pinout installs from the [installer for boards on the MoonHub75 pinout](https://apolloautomation.github.io/gameday-scoreboard-main/install/diy/), which asks for your layout before you install. An Apollo M-1 installs from the [Apollo installer](https://install.apolloautomation.com/#/m-1) instead. The scoreboard75 controller board has its own pins and its own choice under [Other boards you built](https://apolloautomation.github.io/gameday-scoreboard-main/#other-boards) on the home page, so never pick it for a board on the MoonHub75 pinout. See [Install the firmware](/diy/install/).
 
 ## Layout default
 

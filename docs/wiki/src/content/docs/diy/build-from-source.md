@@ -12,7 +12,7 @@ Build from the YAML when your board has its own pins, when you want to change so
 | Path | What it holds |
 | --- | --- |
 | `firmware/gameday.yaml` | The release build for the MoonHub75 pinout, which the Apollo M-1 (Rev6) shares. It names the build and picks the pin map. |
-| `firmware/gameday-2panel.yaml` | `gameday.yaml` starting two panels wide. The M-1 installer offers it for a 128x64 display. |
+| `firmware/gameday-2panel.yaml` | `gameday.yaml` starting two panels wide. The installer for boards on the MoonHub75 pinout offers it for a 128x64 display. |
 | `firmware/gameday-scoreboard75.yaml` | The release build for the scoreboard75 controller board. Not for other boards. |
 | `firmware/gameday-bar.yaml`, `firmware/gameday-scoreboard75-bar.yaml` | Builds for panels in bars, which follow the beta versions and install them on their own at night. Never released; don't flash them on your own panel. |
 | `firmware/gameday-demo.yaml`, `firmware/gameday-scoreboard75-demo.yaml` | Test builds with a scripted demo. Never released; don't flash them on a panel you use. |
@@ -91,7 +91,7 @@ Plug the board in and run:
 esphome run firmware/gameday.yaml
 ```
 
-ESPHome builds the firmware and asks which port to flash. Pick the USB port. Joining Wi-Fi and picking a team then work the same as after the [M-1 installer](/diy/install/).
+ESPHome builds the firmware and asks which port to flash. Pick the USB port. Joining Wi-Fi and picking a team then work the same as after the [installer for boards on the MoonHub75 pinout](/diy/install/).
 
 :::caution
 A build that keeps the variant `moonhub75` reads the MoonHub75 release feed. When the next release comes out, the device page offers it, and installing it replaces your build. For a board with its own pins, give your copy its own `variant` name. See [Other boards](/diy/boards/#other-boards).

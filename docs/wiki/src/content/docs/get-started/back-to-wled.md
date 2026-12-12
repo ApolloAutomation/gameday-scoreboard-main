@@ -28,4 +28,4 @@ The installer can't find the M-1, or the install stops? The same fixes work as f
 
 ## And back to Apollo Pulse again
 
-Changed your mind? Install Apollo Automation Pulse again the same way, with **Apollo Automation Pulse (Rev6 only)** picked. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). It starts fresh, so you put it on Wi-Fi and pick your team again.
+Changed your mind? Install Apollo Automation Pulse again the same way, with **Apollo Automation Pulse (formerly Game Day Scoreboard, Rev6 only)** picked. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). It starts fresh, so you put it on Wi-Fi and pick your team again.
