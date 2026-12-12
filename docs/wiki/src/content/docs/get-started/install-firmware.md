@@ -104,7 +104,7 @@ Once the install finishes, the panel starts up, running from the computer. It sh
 <figcaption>The start-up screen. Drawn by the panel's software.</figcaption>
 </figure>
 
-While it joins the network you gave the installer, it says **JOINING** and the network's name. After a restart it says **Connecting to** and the name instead. Once it's on your Wi-Fi, it shows a QR code. Scan it with your phone's camera, with the phone on the same Wi-Fi, to open the device page and pick your team.
+While it joins the network you gave the installer, it says **JOINING** and the network's name. After a restart it says **Connecting to** and the name instead. Once it's on your Wi-Fi, it shows its IP address, like `192.168.1.50`, and a QR code that opens it. Scan the code with your phone's camera, or type the address into a browser, with the phone on the same Wi-Fi, to open the device page and pick your team.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -115,34 +115,34 @@ While it joins the network you gave the installer, it says **JOINING** and the n
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
+![To set it up, open the panel's address or scan the code](../../../assets/panel/device-page-qr-128x64.png)
 
 <figcaption>On your Wi-Fi, 128x64</figcaption>
 </figure>
-<figcaption>JOINING, then the code for the device page</figcaption>
+<figcaption>JOINING, then the panel's address and its code</figcaption>
 </figure>
 
-If the panel isn't on Wi-Fi yet, it shows **SETUP** and a QR code that joins its own **Apollo Pulse** hotspot, named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`. On a single 64x64 panel the code takes turns with the words, so wait for its turn. Carry on from [Use the panel's hotspot](/get-started/setup/#use-the-panels-hotspot).
+If the panel isn't on Wi-Fi yet, it shows two setup steps and a small QR code. Step 1 is to join its own hotspot, named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, from your phone's Wi-Fi list. Step 2 is the setup page, `192.168.4.1`, which usually opens by itself once you've joined; the code opens it too. On a single 64x64 panel it's all on one card, with the code at the bottom. Carry on from [Use the panel's hotspot](/get-started/setup/#use-the-panels-hotspot).
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
 
-![Setup on one 64x64 panel](../../../assets/panel/setup-turns-64x64.gif)
+![Setup card on one 64x64 panel](../../../assets/panel/setup-64x64.png)
 
 <figcaption>Setup, 64x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+![Setup screen: join the hotspot, then open 192.168.4.1](../../../assets/panel/setup-qr-128x64.png)
 
 <figcaption>Setup, 128x64</figcaption>
 </figure>
-<figcaption>The setup screen with the hotspot's code. Scan the one on your panel, not this sample.</figcaption>
+<figcaption>The setup steps. Your panel shows its own six characters, and its own code.</figcaption>
 </figure>
 
 ## Panel bigger than one 64x64?
 
-The M-1 starts set up for one 64x64 panel. On a 128x64 panel, or two to four panels, the picture shows twice side by side, or on only part of the board, until you change it. That's expected, and either QR code works.
+The M-1 starts set up for one 64x64 panel. On a 128x64 panel, or two to four panels, the picture shows twice side by side, or on only part of the board, until you change it. That's expected, and either code works.
 
 1. Open the device page.
 2. Tap **Setup** to open that card.
@@ -202,7 +202,7 @@ If the installer says **Failed to initialize**, sits at **Preparing installation
 The installer only offers Wi-Fi when the new firmware answers it in time, which often doesn't happen after a download-mode install. Nothing is wrong: you see the installer's short list again instead.
 
 1. Close the installer.
-2. After a download-mode install, the controller may not restart by itself. Unplug the cable and plug it back in, into the computer or the M-1's own power supply. The panel starts and shows **SETUP** with a QR code.
+2. After a download-mode install, the controller may not restart by itself. Unplug the cable and plug it back in, into the computer or the M-1's own power supply. The panel starts and shows the setup steps with a QR code.
 3. Put it on your Wi-Fi from its own **Apollo Pulse** hotspot. See [Use the panel's hotspot](/get-started/setup/#use-the-panels-hotspot).
 
 ### My network isn't in the list

@@ -9,7 +9,7 @@ Pick your team on the panel's device page. Home Assistant can change the same se
 
 ## From the device page
 
-1. Open the device page on any phone or computer on the same Wi-Fi. On a phone, point the camera at the QR code the panel shows when it joins your Wi-Fi. It opens the page by IP address, so there's no `.local` name to type. Or type the panel's address into a browser with `http://` in front: the `gameday-xxxxxx.local` name the panel shows when it starts, with your panel's own six characters, like `http://gameday-2f6a70.local`. If your phone won't open a `.local` address, use the IP address the panel shows instead.
+1. Open the device page on any phone or computer on the same Wi-Fi. On a phone, point the camera at the QR code the panel shows when it starts. It opens the page by IP address, so there's nothing to type. Or type the IP address the panel shows into a browser, like `192.168.1.50`. The panel's name works too, with `http://` in front: `gameday-` and your panel's own six characters, then `.local`, like `http://gameday-2f6a70.local`, on phones and computers that can open `.local` addresses.
 2. Tap **Change team**.
 3. Pick a league tab and tap a logo, or type in **Search teams** to find a team in any league.
 
@@ -46,7 +46,7 @@ The page says **Now following the** and the team's name, and the panel switches.
 
 Picture showing twice, or half the board blank? Pick your panel size under **Matrix** in the Setup card. See [Panel sizes](/using/panel-sizes/).
 
-Lost the address? Hold the button on the controller for about 1.5 seconds and the panel shows it again, with the IP address, for 20 seconds.
+Lost the address? Hold the button on the controller for about 2 seconds and the panel shows it again, with the QR code, for 20 seconds. Your router can change it; see [The address can change](/using/wifi/#the-address-can-change).
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -100,13 +100,13 @@ A new team shows on the panel within a few seconds, with nothing to restart. The
 
 ## Before you pick a team
 
-A panel nobody has picked a team for doesn't follow one. It shows live NFL and college football games, and when nothing is on, the latest final scores and when the next game starts. See [A panel with no team picked](/using/modes/#a-panel-with-no-team-picked). The QR code for the panel's device page comes back over the board for 13 seconds every 3 minutes until you pick a team. It opens the page by IP address: scan it with your phone's camera, on the same Wi-Fi, to pick your team.
+A panel nobody has picked a team for doesn't follow one. It shows live NFL and college football games, and when nothing is on, the latest final scores and when the next game starts. See [A panel with no team picked](/using/modes/#a-panel-with-no-team-picked). The panel's address and its QR code come back over the board for 13 seconds every 3 minutes until you pick a team, with **To set it up, open** and the IP address. Scan the code with your phone's camera, or type the address, on the same Wi-Fi, to pick your team.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
+![To set it up, open the panel's address or scan the code](../../../assets/panel/device-page-qr-128x64.png)
 
-<figcaption>The code for the device page, 128x64</figcaption>
+<figcaption>A new panel's address and its code, 128x64</figcaption>
 </figure>
 
 ## More than one team

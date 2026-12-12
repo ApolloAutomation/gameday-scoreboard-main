@@ -15,6 +15,23 @@ bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there. It starts
 at v2026.10.1, the first release from Apollo Automation.
 
+## v2026.12.1
+
+The panel's setup and address screens are simpler: numbered steps, a smaller code that opens the page, and the panel's address after every restart.
+
+- Setting up is two numbered steps on the panel: **1 Join Wi-Fi**, with the hotspot's name, like `Apollo Pulse 2f6a70`, then **2 Open 192.168.4.1** or scan the code. A single 64x64 panel shows it all on one still card instead of taking turns.
+- The Wi-Fi lost and can't-join screens show the same two steps once the panel's hotspot is up.
+- The code on the panel is smaller, with a wide dark border, and holds only the page's address. Scanning it opens the setup page or the device page. It no longer joins the hotspot for you, so join `Apollo Pulse 2f6a70` from your phone's Wi-Fi list first.
+- Once the panel is on your Wi-Fi it says **To control it, open** and its address, like `192.168.1.50`, with a code for the same page. A panel with no team yet says **To set it up, open**. The `gameday-2f6a70.local` name only shows where a whole line holds it.
+- The panel shows that address for 15 seconds every time it starts, then in the ticker for 30 more. A new panel keeps it up until you pick a team, for up to 45 seconds. During a live game the scoreboard comes straight up and the address is in the ticker.
+- **Show the address when the panel starts**, in the Setup card, turns it off for a panel with a team.
+- Your router can give the panel a new address. If it changed since the last start, the panel shows the address once even with that switch off. The Device card explains how to keep it the same.
+- Holding the button for about 2 seconds shows the same address screen, for 20 seconds.
+- The words on these screens are dimmer than the code, so the code stands out.
+- While the setup or can't-join screen, or the address after a restart or a button hold, is up, the panel turns its brightness up so a phone's camera reads the code. Night hours, idle dimming and the heat and power protection still win. The Wi-Fi lost and sign-in screens keep your brightness.
+- The second area's **Shows** choice for your team's game is called **Scoreboard**.
+- Updating keeps your team, favorites and every other setting.
+
 ## v2026.12.0
 
 The scoreboard is now called Apollo Automation Pulse: Home Assistant and the device page show the new name, and the docs have a step-by-step install guide for the M-1 and pictures of the panel's screens.

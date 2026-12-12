@@ -10,7 +10,7 @@ sidebar:
 ## Showing it
 
 - **On the main board**: in the **Panel** card on the [device page](/using/device-page/), set **Showing** to **Stocks & Crypto**. **Scoreboard** brings your games back.
-- **In the second area**, on three or four panels in a row or two rows of two: set **Shows** in the Quick settings card to **Stocks & Crypto**. While the main board shows Stocks & Crypto, **Shows** offers **Game Day** too, which puts the scoreboard in the second area instead. See [The second area](/using/panel-sizes/#the-second-area).
+- **In the second area**, on three or four panels in a row or two rows of two: set **Shows** in the Quick settings card to **Stocks & Crypto**. While the main board shows Stocks & Crypto, **Shows** offers **Scoreboard** too, which puts the scoreboard in the second area instead. See [The second area](/using/panel-sizes/#the-second-area).
 
 The panel keeps following your games while it shows Stocks & Crypto, and Home Assistant's Game Status and Last Play stay on them. A celebration shows only where the scoreboard is on screen.
 

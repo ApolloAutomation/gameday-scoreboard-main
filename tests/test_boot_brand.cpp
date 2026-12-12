@@ -8,6 +8,8 @@
 
 #include "boot_brand.h"
 #include "boot_render.h"
+#include "connect_card.h"
+#include "guard.h"
 
 using namespace espn;
 using namespace esphome::gameday;
@@ -167,7 +169,8 @@ void test_boxes() {
         }
         BCHECK(qr == !b.qr.empty(), "%s: the code shows when up", tag);
         if (qr)
-          BCHECK(b.qr.w == 64 && b.qr.h == 64, "%s: the code's box 64x64", tag);
+          BCHECK(b.qr.h == 64 && b.qr.w == (s.w < 128 || s.h > 64 ? 64 : kCodeSlotW), "%s: the code's box %dx%d", tag,
+                 b.qr.w, b.qr.h);
         // The words' longest lines fit their column
         const bool split = boot_title_split(b.mode, tall);
         const BoardFont tf = b.mode == BootWords::NARROW ? (tall ? BoardFont::S12 : BoardFont::S8) : BoardFont::S16;
@@ -187,7 +190,7 @@ void test_boxes() {
             BCHECK(i < 3 || !tall || b.mode != BootWords::NARROW || y < 0, "%s: tall holds three lines", tag);
           }
         } else {
-          BCHECK(s.w < 128 && (dog & 1) && !qr, "%s: words only give way on one 64x64", tag);
+          BCHECK(s.w < 128 && ((dog & 1) || qr), "%s: words only give way on one 64x64", tag);
         }
       }
   // Where Apollo goes
@@ -196,11 +199,16 @@ void test_boxes() {
   BCHECK(boot_boxes(128, 64, false, true).mode == BootWords::BESIDE, "128: name beside him");
   BCHECK(boot_boxes(128, 64, true, true).dog.empty() && boot_boxes(128, 64, true, true).qr.x == 0,
          "128: the code takes his place");
+  BCHECK(boot_boxes(64, 64, true, false).mode == BootWords::NONE, "64: the card paints its own words");
+  const BootBoxes w2 = boot_boxes(128, 64, true, true);
+  BCHECK(w2.x0 == kCodeSlotW && w2.cw == 128 - kCodeSlotW && w2.mode == BootWords::WIDE, "128 with the code");
   const BootBoxes w3 = boot_boxes(192, 64, true, true);
-  BCHECK(w3.dog.x == 0 && w3.qr.x == 64 && w3.x0 == 128 && w3.mode == BootWords::NARROW, "192 with the code");
+  BCHECK(w3.dog.x == 0 && w3.qr.x == 64 && w3.x0 == 64 + kCodeSlotW && w3.mode == BootWords::WIDE,
+         "192 with the code");
   BCHECK(boot_boxes(192, 64, false, true).mode == BootWords::WIDE, "192: wide words beside him");
   const BootBoxes w4 = boot_boxes(256, 64, true, true);
-  BCHECK(w4.qr.x == 64 && w4.x0 == 128 && w4.cw == 128 && w4.mode == BootWords::WIDE, "256 with the code");
+  BCHECK(w4.qr.x == 64 && w4.x0 == 64 + kCodeSlotW && w4.cw == 192 - kCodeSlotW && w4.mode == BootWords::WIDE,
+         "256 with the code");
   const BootBoxes q = boot_boxes(128, 128, true, true);
   BCHECK(q.qr.x == 32 && q.qr.y == 0 && q.dog.empty() && q.y0 == 64, "2x2: the code on top");
   BCHECK(boot_boxes(128, 128, false, false).y0 == 32, "2x2 countdown centered");
@@ -217,37 +225,144 @@ void test_boxes() {
          "one 64x64: turns only on a busy screen with no code");
 }
 
+// Where the code lands, as boot_render paints it
+PxBox code_at(const BootBoxes &b, int w) {
+  if (w < 128)
+    return PxBox{(int16_t) (b.qr.x + (kDogSize - kCodeSize) / 2), (int16_t) (b.qr.y + kCardCodeY), kCodeSize, kCodeSize};
+  return PxBox{(int16_t) (b.qr.x + (b.qr.w - kCodeSize) / 2), (int16_t) (b.qr.y + (b.qr.h - kCodeSize) / 2), kCodeSize,
+               kCodeSize};
+}
+
 void test_screens() {
   const ReviewFonts fonts;
   const char *busy[4] = {"", "Looking up", "scores", ""};
+  const char *const ips[] = {"1.1.1.1", "192.168.1.50", "255.255.255.255"};
   for (const Size &s : kSizes)
-    for (int qr = 0; qr < 2; qr++)
-      for (int dog = 0; dog < 4; dog++) {
-        BootShot shot;
-        shot.w = s.w;
-        shot.h = s.h;
-        memcpy(shot.lines, busy, sizeof busy);
-        shot.qr = qr;
-        shot.dog = dog;
-        shot.pct = 100;
-        const Canvas cv = boot_render(shot, fonts);
-        const double d = boot_drive(cv);
-        BCHECK(d < 0.15, "%dx%d qr %d dog %d: drives %.3f of full white", s.w, s.h, qr, dog, d);
-        if (!qr)
-          continue;
-        // Black all round the 29 px code
-        const BootBoxes b = boot_boxes(s.w, s.h, true, boot_dog_wanted(s.w, s.h, dog, true, 1, 1));
-        int lit = 0;
-        for (int y = b.qr.y; y < b.qr.y + 64; y++)
-          for (int x = b.qr.x; x < b.qr.x + 64; x++) {
-            const bool code = x >= b.qr.x + 17 && x < b.qr.x + 46 && y >= b.qr.y + 17 && y < b.qr.y + 46;
-            const uint16_t c = cv.px[(size_t) y * cv.w + x];
-            if (!code)
-              BCHECK(c == 0, "%dx%d: quiet zone lit at %d,%d", s.w, s.h, x, y);
-            lit += c != 0;
-          }
-        BCHECK(lit > 200, "%dx%d: the code is drawn", s.w, s.h);
-      }
+    for (int card = -1; card < kCardKinds; card++)
+      for (int dog = 0; dog < 4; dog++)
+        for (const char *ip : ips) {
+          BootShot shot;
+          shot.w = s.w;
+          shot.h = s.h;
+          memcpy(shot.lines, busy, sizeof busy);
+          shot.card = card;
+          shot.ip = card < 0 && ip != ips[1] ? "" : ip;
+          shot.dog = dog;
+          shot.pct = 100;
+          const Canvas cv = boot_render(shot, fonts);
+          const double d = boot_drive(cv);
+          BCHECK(d < 0.15, "%dx%d card %d dog %d: drives %.3f of full white", s.w, s.h, card, dog, d);
+          const BootUp u = boot_up(shot);
+          if (!u.up || !u.code)
+            continue;
+          // Four dark px round the code, all inside the panel
+          const BootBoxes b = boot_boxes(s.w, s.h, true, boot_dog_wanted(s.w, s.h, dog, true, 1, 1));
+          const PxBox c = code_at(b, s.w);
+          BCHECK(c.x >= kCodeQuiet && c.y >= kCodeQuiet && c.x + c.w + kCodeQuiet <= s.w &&
+                     c.y + c.h + kCodeQuiet <= s.h,
+                 "%dx%d %s: the code and its margin inside", s.w, s.h, ip);
+          int lit = 0;
+          for (int y = c.y - kCodeQuiet; y < c.y + c.h + kCodeQuiet; y++)
+            for (int x = c.x - kCodeQuiet; x < c.x + c.w + kCodeQuiet; x++) {
+              if (x < 0 || y < 0 || x >= s.w || y >= s.h)
+                continue;
+              const uint16_t px = cv.px[(size_t) y * cv.w + x];
+              const bool in = x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h;
+              if (!in)
+                BCHECK(px == 0, "%dx%d card %d: margin lit at %d,%d", s.w, s.h, card, x, y);
+              else
+                BCHECK(px == 0 || px == 0xFFFF, "%dx%d: code px %04x at %d,%d", s.w, s.h, px, x, y);
+              lit += in && px == 0xFFFF;
+            }
+          BCHECK(lit > 100, "%dx%d %s: the code is drawn, %d px", s.w, s.h, ip, lit);
+        }
+}
+
+// Each card line fits, the longest address and name included
+void test_card_text() {
+  const std::string ip = "255.255.255.255", suffix = "ffffff", host = "gameday-ffffff";
+  for (int k = 0; k < kCardKinds; k++) {
+    const Card64 c = card64((CardKind) k, suffix, k <= (int) CardKind::CANT_JOIN ? kHotspotIp : ip);
+    BCHECK(c.n >= 4, "card %d: %d lines", k, c.n);
+    int bottom = -1;
+    for (int i = 0; i < c.n; i++) {
+      const CardLine &l = c.lines[i];
+      BCHECK(px_text_w(l.text.c_str(), 1) <= kDogSize - 2, "card %d: %s is %d px", k, l.text.c_str(),
+             px_text_w(l.text.c_str(), 1));
+      for (char ch : l.text)
+        BCHECK(font3x5_has(ch), "card %d: no glyph for %c", k, ch);
+      BCHECK(l.y > bottom && l.y >= 0, "card %d line %d at %d overlaps", k, i, l.y);
+      if (c.rule_y > bottom && c.rule_y < l.y)
+        bottom = c.rule_y;
+      BCHECK(c.rule_y < 0 || c.rule_y < l.y - 1 || c.rule_y > l.y + 5, "card %d: the rule on line %d", k, i);
+      bottom = l.y + 4;
+    }
+    BCHECK(bottom + kCodeQuiet < kCardCodeY, "card %d: words end %d, code at %d", k, bottom, kCardCodeY);
+  }
+  BCHECK(kCardCodeY + kCodeSize + kCodeQuiet <= kDogSize, "64: the code's bottom margin");
+  for (const Size &s : kSizes) {
+    if (s.w < 128)
+      continue;
+    const BootBoxes b = boot_boxes(s.w, s.h, true, boot_dog_wanted(s.w, s.h, 2, true, 1, 1));
+    BCHECK(b.mode == BootWords::WIDE, "%dx%d: the card's words wide", s.w, s.h);
+    const int room = b.cw - 4;
+    for (int k = 0; k < kCardKinds; k++) {
+      // Off Wi-Fi the hotspot's own address
+      const bool hotspot = k <= (int) CardKind::CANT_JOIN;
+      const CardWide w = card_wide((CardKind) k, suffix, hotspot ? kHotspotIp : ip, host, room / font_px(BoardFont::S8));
+      for (int i = 0; i < 4; i++)
+        BCHECK((int) w.l[i].size() * font_px(BoardFont::S8) <= room, "%dx%d card %d: %s in %d px", s.w, s.h, k,
+               w.l[i].c_str(), room);
+      if (k == (int) CardKind::CONTROL)
+        BCHECK(w.l[3].find(".local") == std::string::npos || (int) w.l[3].size() * 5 <= room,
+               "%dx%d: the .local name on a line of its own", s.w, s.h);
+    }
+  }
+  // Wide enough: the .local name; narrow: none
+  BCHECK(card_wide(CardKind::CONTROL, "2f6a70", "192.168.1.50", "gameday-2f6a70", 31).l[3] ==
+             "or gameday-2f6a70.local",
+         "the name where it fits");
+  BCHECK(card_wide(CardKind::CONTROL, "2f6a70", "192.168.1.50", "gameday-2f6a70", 19).l[3] == "on the same Wi-Fi",
+         "no split name");
+  BCHECK(card_wide(CardKind::SETUP, "2f6a70", "192.168.4.1", "", 19).l[1] == "Apollo Pulse 2f6a70",
+         "the hotspot's whole name");
+}
+
+// No address: words only, never a code
+void test_no_code() {
+  const ReviewFonts fonts;
+  for (const Size &s : kSizes)
+    for (int k = 0; k < kCardKinds; k++) {
+      BootShot shot;
+      shot.w = s.w;
+      shot.h = s.h;
+      shot.card = k;
+      shot.ip = "";
+      const Canvas cv = boot_render(shot, fonts);
+      int white = 0;
+      for (uint16_t px : cv.px)
+        white += px == 0xFFFF;
+      BCHECK(white == 0, "%dx%d card %d: %d code px without an address", s.w, s.h, k, white);
+      BCHECK(!boot_up(shot).code, "%dx%d: no code", s.w, s.h);
+    }
+  uint8_t qr[kCodeBufLen], tmp[kCodeBufLen];
+  BCHECK(!connect_qr("", qr, tmp), "empty: no code");
+}
+
+// A shown code's brightness floor
+void test_card_floor() {
+  BCHECK(card_brightness(128, 128, kCardFloor, 0, false) == kCardFloor, "raised to the floor");
+  BCHECK(card_brightness(240, 240, kCardFloor, 0, false) == 240, "never lowered");
+  BCHECK(card_brightness(40, 128, kCardFloor, 0, false) == 40, "night or idle dimming kept");
+  BCHECK(card_brightness(128, 128, kCardFloor, 1, false) == 128, "not while heat limits it");
+  BCHECK(card_brightness(128, 128, kCardFloor, 0, true) == 128, "not while power limits it");
+  BCHECK(card_floor_wanted((int) CardKind::SETUP, true, true), "setup card raises it");
+  BCHECK(card_floor_wanted((int) CardKind::CONTROL, true, true), "connected card raises it");
+  BCHECK(!card_floor_wanted((int) CardKind::LOST, true, true), "not over a Wi-Fi outage");
+  BCHECK(!card_floor_wanted((int) CardKind::SIGN_IN, true, true), "not on a sign-in network");
+  BCHECK(card_floor_wanted(-1, true, false), "kept through the unplug turn");
+  BCHECK(!card_floor_wanted((int) CardKind::SETUP, false, true), "never without a code");
+  BCHECK(!card_floor_wanted((int) CardKind::SETUP, true, false), "never with the card hidden");
 }
 
 }  // namespace
@@ -257,6 +372,9 @@ int run_boot_brand_tests(int &total_checks) {
   test_timing();
   test_boxes();
   test_screens();
+  test_card_text();
+  test_no_code();
+  test_card_floor();
   total_checks += checks;
   printf("boot brand: %d checks, %d failures\n", checks, failures);
   return failures;

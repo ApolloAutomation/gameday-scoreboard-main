@@ -63,7 +63,7 @@ inline const char *display_name(Display d) {
     case Display::WEATHER:
       return "Weather";
     default:
-      return "Game Day";
+      return "Scoreboard";
   }
 }
 

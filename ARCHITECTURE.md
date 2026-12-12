@@ -70,18 +70,28 @@ caches. CI builds with the ESPHome version pinned as `ESPHOME_VERSION` in
 ### Pages (`firmware/pages/`)
 
 - `boot.yaml`: the boot and setup overlay on LVGL's top layer: starting,
-  setup (QR code, hotspot name), joining, Wi-Fi lost, sign-in Wi-Fi, the
-  address screen, and the boot button hold (10 s Reset Wi-Fi, 20 s factory
-  reset, 30 s cancel). Off Wi-Fi the QR code is a Wi-Fi join code for the
-  panel's open hotspot, shown only once the hotspot is up; on Wi-Fi it is the
-  device page's `http://<ip>/` (`components/gameday/setup_qr.h`). `boot_view`
-  sets it with `lv_qrcode_update`, only when the text changes. The overlay
+  setup, joining, Wi-Fi lost, sign-in Wi-Fi, the address after every
+  restart, and the boot button hold (10 s Reset Wi-Fi, 20 s factory reset,
+  30 s cancel). Each state with an address shows a connect card
+  (`connect_card.h`), after the M-1's WLED setup card: numbered steps, the
+  address and a 21x21 QR code of `HTTP://<ip>`, uppercase so any IPv4
+  address fits version 1 in alphanumeric mode. Off Wi-Fi the address is the
+  hotspot's, 192.168.4.1, shown only once the hotspot is up; on Wi-Fi it is
+  the device page's. The code is encoded with the qrcodegen library
+  (`qrcodegen.c`, LVGL 9.5's copy without its LVGL glue) and painted one LED
+  a module, white on black, by `boot_card.cpp` into a PSRAM canvas: the whole
+  card on one 64x64, the code alone beside LVGL's labels on wider panels.
+  While a code shows, the words are dimmed. On the setup and address cards
+  (not Wi-Fi lost or sign-in, which can last hours) the panel's brightness is
+  held at no less than 220 (`card_floor_wanted` in `connect_card.h`,
+  `card_brightness` in `guard.h`) unless dimming or the heat and power guard
+  is holding it lower. The overlay
   wears the Apollo Automation Pulse brand (APOLLO PULSE on the panel):
   navy, the words APOLLO PULSE, a green-on-blue bar and
   Apollo the dog, a 64x64 canvas (`boot_dog.cpp`) painted from Apollo
   Automation's logo, scaled to 64 rows by `scripts/build_apollo.py` from
   `firmware/art/apollo/apollo.png` into `apollo_logo.h`. `boot_brand.h`
-  places the dog, the QR box and the words for each panel layout.
+  places the dog, the code's slot and the words for each panel layout.
 - `gameday-live.yaml`: the scoreboard page's widgets, for boards 64, 128,
   192 and 256 pixels wide, with the splashes and fireworks (which splashes
   get them: `splash_fireworks`, `alerts.h`). `tt_bind_view` hands the
@@ -865,10 +875,11 @@ answer up to eight DNS lookups per pass of the main loop instead of one.
 `captive.h` notices a network that wants a sign-in page and says so on the
 panel and the page.
 
-After a new join with "Show how to connect" on, the IP address and `.local`
+After a new join with "Show the address when the panel starts" on, or once
+after the address changed (`boot_ip_changed`), the IP address and `.local`
 name lead the ticker for 30 s once the boot screen goes (`setup_qr.h`,
 `show_join_address`), and a live game on a panel that has a team cuts the
-join's QR screen short (`board_live`, `boot.yaml`). The scoreboard page
+join's address screen short (`board_live`, `boot.yaml`). The scoreboard page
 hides the ticker under a full-board message, and lends it to the message
 while the line is on (`join_line`, `ticker_host`), so the address still
 shows under "Can't reach ESPN" or "Getting ready".

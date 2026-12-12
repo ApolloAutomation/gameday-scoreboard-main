@@ -70,26 +70,26 @@ Putting the firmware on an Apollo M-1? See [Install Apollo Pulse on your M-1](/g
 ## From the box to your team
 
 1. **Install the firmware.** An Apollo M-1 comes with WLED. Install Apollo Automation Pulse on it once from your computer's browser, which takes about five minutes. See [Install Apollo Pulse on your M-1](/get-started/install-firmware/). Skip this if your panel already shows **APOLLO PULSE** when it starts.
-2. **Put it on your Wi-Fi.** Right after the install, the installer's Wi-Fi step does it, and its **Visit Device** button opens the panel's page. Otherwise a panel that isn't on Wi-Fi yet shows **SETUP** and a QR code: point your phone's camera at it to join the panel's own **Apollo Pulse** hotspot, and pick your network on the page that opens. See [Connect your panel to Wi-Fi](/get-started/setup/).
+2. **Put it on your Wi-Fi.** Right after the install, the installer's Wi-Fi step does it, and its **Visit Device** button opens the panel's page. Otherwise a panel that isn't on Wi-Fi yet shows two steps: join the panel's own **Apollo Pulse** hotspot from your phone's Wi-Fi list, then pick your network on the page that opens, or at `192.168.4.1`. See [Connect your panel to Wi-Fi](/get-started/setup/).
 3. **Set the panel size, if it's bigger than one 64x64.** An M-1 starts set up for one 64x64 panel. On a 128x64 panel or more panels, pick yours under **Matrix** in the Setup card on the device page. See [Panel sizes](/using/panel-sizes/).
-4. **Pick your team.** Once the panel is on your Wi-Fi, its QR code opens its own web page, the device page. Choose your team there, or from [Home Assistant](/using/home-assistant/). See [Pick your team](/get-started/pick-your-team/).
+4. **Pick your team.** Once the panel is on your Wi-Fi, it shows its IP address and a QR code that opens its own web page, the device page. Choose your team there, or from [Home Assistant](/using/home-assistant/). See [Pick your team](/get-started/pick-your-team/).
 
 Want WLED back later? See [Going back to WLED](/get-started/back-to-wled/).
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
 
-![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+![Setup screen: join the hotspot, then open 192.168.4.1](../../../assets/panel/setup-qr-128x64.png)
 
 <figcaption>Setup, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
+![To set it up, open the panel's address or scan the code](../../../assets/panel/device-page-qr-128x64.png)
 
 <figcaption>On your Wi-Fi, 128x64</figcaption>
 </figure>
-<figcaption>The code that joins the panel's hotspot, then the code that opens its device page</figcaption>
+<figcaption>The setup steps, then the panel's address and the code that opens its device page</figcaption>
 </figure>
 
 The panel, its hotspot and the device page's browser tab shorten the name to Apollo Pulse: the hotspot is named **Apollo Pulse** plus six letters and numbers, like `Apollo Pulse 2f6a70`, the start-up and setup screens say **APOLLO PULSE**, and the browser tab says **Apollo Pulse**. The device page's heading says **Apollo Automation Pulse**.

@@ -17,9 +17,15 @@ all: build/test_parse build/test_networks
 TESTS = test_parse.cpp golden_football.cpp test_set.cpp test_alerts.cpp test_bets.cpp test_watch.cpp test_players.cpp test_mlbstats.cpp test_hockeytech.cpp test_split.cpp test_layout.cpp test_props.cpp test_apps.cpp test_f1.cpp test_app_f1.cpp test_markets.cpp test_markets_app.cpp test_flights.cpp test_plane_art.cpp test_logo_decode.cpp test_pictures.cpp test_field.cpp test_weather.cpp test_app_polls.cpp test_request_size.cpp test_landmarks.cpp test_sky.cpp test_boot_brand.cpp test_ticker.cpp test_live_parts.cpp
 SRCS = $(TESTS) ../components/gameday/espn_parse.cpp ../components/gameday/box_score.cpp ../components/gameday/sport_baseball.cpp ../components/gameday/sport_soccer.cpp ../components/gameday/sport_basketball.cpp ../components/gameday/sport_hockey.cpp ../components/gameday/sport_golf.cpp ../components/gameday/sport_racing.cpp ../components/gameday/source_mlbstats.cpp ../components/gameday/source_hockeytech.cpp ../components/gameday/f1.cpp ../components/gameday/f1_parse.cpp ../components/gameday/app_f1.cpp ../components/gameday/source_markets.cpp ../components/gameday/app_markets.cpp ../components/gameday/flights.cpp ../components/gameday/app_flights.cpp ../components/gameday/plane_art.cpp ../components/gameday/scene.cpp ../components/gameday/field.cpp ../components/gameday/weather.cpp ../components/gameday/weather_art.cpp ../components/gameday/app_weather.cpp ../components/gameday/landmarks.cpp ../components/gameday/sky.cpp
 
-build/test_parse: $(SRCS) $(wildcard ../components/gameday/*.h) $(wildcard ../components/crash_report/*.h) ../components/panel_layout/layouts.h
+# The connect card's QR encoder, in C
+QR_OBJ = build/qrcodegen.o
+$(QR_OBJ): ../components/gameday/qrcodegen.c ../components/gameday/qrcodegen.h
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) $(SRCS) -o $@ $(LDFLAGS)
+	$(CC) -O1 -Wall -Wextra -c $< -o $@
+
+build/test_parse: $(SRCS) $(QR_OBJ) $(wildcard ../components/gameday/*.h) $(wildcard ../components/crash_report/*.h) ../components/panel_layout/layouts.h
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) $(SRCS) $(QR_OBJ) -o $@ $(LDFLAGS)
 
 build/test_networks: test_networks.cpp ../components/saved_networks/network_list.h
 	@mkdir -p build
@@ -40,35 +46,17 @@ build/replay: replay.cpp $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components
 #   REVIEW_FONTS=<dir>     spleen BDFs: labels drawn as on the panel
 #   REVIEW_ONLY=<kind>     one kind: field, map, planes, wide, ticker, sky,
 #                          flights, boot, weather, f1, markets, or a play
-#   QRCODEGEN=<file>       LVGL's qrcodegen.c, for the boot screens' real
-#                          codes; found in an ESPHome build's tree by default
 REVIEW_DIR ?= build/review
-QRCODEGEN ?= $(firstword $(wildcard ../firmware/.esphome/.espressif/*/lvgl__lvgl_9.5.0_*/src/libs/qrcode/qrcodegen.c \
-	../firmware/.esphome/.espressif/*/lvgl__lvgl_*/src/libs/qrcode/qrcodegen.c \
-	../firmware/.esphome/build/*/managed_components/lvgl__lvgl/src/libs/qrcode/qrcodegen.c))
 REVIEW_BIN = build/review_gifs
-ifneq ($(QRCODEGEN),)
-REVIEW_QR_OBJ = build/qr/qrcodegen.o
-REVIEW_QR_FLAGS = -DREVIEW_QR -Ibuild/qr
-REVIEW_BIN = build/review_gifs_qr
-endif
 REVIEW_HDRS = gif_write.h png_write.h scene_render.h field_render.h review_field.h review_map.h review_ticker.h \
-	ticker_render.h land_set.h boot_render.h review_boot.h review_apps.h qr_lvgl.h
+	ticker_render.h land_set.h boot_render.h review_boot.h review_apps.h
 review: $(REVIEW_BIN)
 	@mkdir -p $(REVIEW_DIR)
-	@$(if $(QRCODEGEN),,echo "No LVGL qrcodegen.c found (set QRCODEGEN=<path>): QR codes are a stand-in pattern")
 	./$(REVIEW_BIN) $(REVIEW_DIR) $(REVIEW_ONLY)
 
-# LVGL's QR encoder, its includes swapped for qr_lvgl.h
-build/qr/qrcodegen.o: $(QRCODEGEN) qr_lvgl.h
-	@mkdir -p build/qr
-	sed -e 's|^#include "\.\./.*"|#include "qr_lvgl.h"|' $(dir $(QRCODEGEN))qrcodegen.h > build/qr/qrcodegen.h
-	sed -e 's|^#include "\.\./.*"|#include "qr_lvgl.h"|' $(QRCODEGEN) > build/qr/qrcodegen.c
-	$(CC) -O1 -I. -Ibuild/qr -c build/qr/qrcodegen.c -o $@
-
-$(REVIEW_BIN): review.cpp $(REVIEW_HDRS) $(REVIEW_QR_OBJ) $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components/gameday/*.h)
+$(REVIEW_BIN): review.cpp $(REVIEW_HDRS) $(QR_OBJ) $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components/gameday/*.h)
 	@mkdir -p build
-	$(CXX) $(CXXFLAGS) $(REVIEW_QR_FLAGS) review.cpp $(REVIEW_QR_OBJ) $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
+	$(CXX) $(CXXFLAGS) review.cpp $(QR_OBJ) $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
 
 # Not part of `all`: the scoreboard page as the panel draws it. An ESPHome
 # host build of firmware/pages/gameday-live.yaml with real LVGL, the
@@ -164,9 +152,9 @@ fuzz-long:
 SANITIZE ?= address,undefined
 SAN_CXXFLAGS = -std=c++17 -O1 -g -fno-omit-frame-pointer -fsanitize=$(SANITIZE) -fno-sanitize-recover=all \
 	-D_GLIBCXX_ASSERTIONS -I../components/gameday -I.
-build/test_parse_san: $(SRCS) $(wildcard ../components/gameday/*.h) $(wildcard ../components/crash_report/*.h) ../components/panel_layout/layouts.h
+build/test_parse_san: $(SRCS) $(QR_OBJ) $(wildcard ../components/gameday/*.h) $(wildcard ../components/crash_report/*.h) ../components/panel_layout/layouts.h
 	@mkdir -p build
-	$(FUZZ_CXX) $(SAN_CXXFLAGS) $(SRCS) -o $@
+	$(FUZZ_CXX) $(SAN_CXXFLAGS) $(SRCS) $(QR_OBJ) -o $@
 
 sanitize: build/test_parse_san
 	./build/test_parse_san

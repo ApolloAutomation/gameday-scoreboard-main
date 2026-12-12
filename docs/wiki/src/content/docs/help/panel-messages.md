@@ -9,7 +9,7 @@ The panel says what's going on in words on the screen, or in the ticker along th
 
 ## While it starts and sets up
 
-These show on the start-up screen, under **APOLLO PULSE** in light blue on black, with Apollo, the Apollo Automation dog, beside the words, and a green bar under the name while the panel is busy. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse. Your phone's camera reads every QR code here, so none of them needs an app: off Wi-Fi the code joins the panel's own hotspot, and on Wi-Fi it opens the panel's device page.
+These show on the start-up screen, under **APOLLO PULSE** in light blue on black, with Apollo, the Apollo Automation dog, beside the words, and a green bar under the name while the panel is busy. The full name is Apollo Automation Pulse. The panel, its hotspot and the device page's browser tab shorten it to Apollo Pulse.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -18,7 +18,9 @@ These show on the start-up screen, under **APOLLO PULSE** in light blue on black
 <figcaption>The start-up screen, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
-On a single 64x64 panel the words and the QR code take turns, and the screens that come before any QR code take turns with Apollo, about 4 seconds each: **Starting**, **Connecting**, **Looking up scores**, **JOINING**, **SETUP / Starting / hotspot**, **Wi-Fi / lost / reconnecting** and **Can't join / retrying**. Once a QR code is part of the screen, its word turns never show Apollo: **SETUP / Scan to / join Wi-Fi**, **Join Wi-Fi / Apollo Pulse / 2f6a70**, **Unplug it to / rejoin / saved Wi-Fi**, **Wi-Fi / lost / scan to fix** and **Can't join / scan to fix**. With three lines of words or fewer, the name is in two lines above them.
+When the panel has an address for you, it shows it as a card, like the M-1's setup card in WLED: numbered steps or a short line saying what to do, the address in numbers, and a small QR code that opens the same address. Your phone's camera reads the code with no app. Off Wi-Fi the address is the panel's setup page on its own hotspot, `192.168.4.1`. On Wi-Fi it's the panel's device page, at its IP address, like `192.168.1.50`. The words are dimmer than the code, so the code stands out. While the setup card or the address after a restart or a button hold is up, the panel turns its brightness up, unless the night hours, idle dimming or the heat and power protection are holding it down. **WI-FI LOST** and the sign-in card keep your brightness, since they can stay up for hours.
+
+On a single 64x64 panel the whole card fits on one screen, in small capital letters, with the code at the bottom. Only after **Reset Wi-Fi** does it take turns, with **Unplug it to / rejoin / saved Wi-Fi**. The screens without a card take turns with Apollo, about 4 seconds each: **Starting**, **Connecting**, **Looking up scores**, **JOINING**, **SETUP / Starting / hotspot**, **Wi-Fi / lost / reconnecting** and **Can't join / retrying**. With three lines of words or fewer, the name is in two lines above them.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
@@ -29,14 +31,20 @@ On a single 64x64 panel the words and the QR code take turns, and the screens th
 </figure>
 <figure class="panel-shot" data-panel="64x64">
 
-![Setup on one 64x64 panel](../../../assets/panel/setup-turns-64x64.gif)
+![Setup card on one 64x64 panel](../../../assets/panel/setup-64x64.png)
 
 <figcaption>Setup, 64x64</figcaption>
 </figure>
-<figcaption>On one panel the words take turns with Apollo or with the code</figcaption>
+<figure class="panel-shot" data-panel="64x64">
+
+![The panel's address on one 64x64 panel](../../../assets/panel/connected-64x64.png)
+
+<figcaption>Online, 64x64</figcaption>
+</figure>
+<figcaption>On one panel, Apollo takes turns with the words; a card shows whole</figcaption>
 </figure>
 
-On 128x64, Apollo has the left half when there's no QR code, with **APOLLO / PULSE** in two lines beside him and the words under it, as short as on a 64x64 panel: **Connecting** and the network's name, and **Looking up / scores**. When a QR code is up, it has the left half instead, with no Apollo, and the name sits beside it in two lines above the words. The button's address screen, its countdown and **Updating** keep the whole width, with no Apollo.
+On 128x64, Apollo has the left half when there's no card, with **APOLLO / PULSE** in two lines beside him and the words under it, as short as on a 64x64 panel: **Connecting** and the network's name, and **Looking up / scores**. With a card, the code sits at the left edge, with the name and the words beside it. The button's countdown and **Updating** keep the whole width, with no Apollo.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -53,14 +61,14 @@ On 128x64, Apollo has the left half when there's no QR code, with **APOLLO / PUL
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Setup screen with the Wi-Fi join code](../../../assets/panel/setup-qr-128x64.png)
+![Setup screen: join the hotspot, then open 192.168.4.1](../../../assets/panel/setup-qr-128x64.png)
 
 <figcaption>Setup with the code, 128x64</figcaption>
 </figure>
 <figcaption>On 128x64 the code takes Apollo's place</figcaption>
 </figure>
 
-On three or four panels in a row, Apollo sits at the left end and the QR code beside him. On two rows of two, Apollo or the QR code sits in the middle of the top half, with the words under it.
+On three or four panels in a row, Apollo sits at the left end and the code beside him. On two rows of two, Apollo or the code sits in the middle of the top half, with the words under it. Four panels in a row and two rows of two also show the panel's `.local` name under its IP address.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x128">
@@ -84,27 +92,28 @@ On three or four panels in a row, Apollo sits at the left end and the QR code be
 <figcaption>Apollo in the middle of the top half, and at the left end beside the code</figcaption>
 </figure>
 
-On Wi-Fi, the screens where the panel isn't busy, like the QR code after joining, the address and **Updating**, show a thin orange line under the name instead of the green bar.
+The screens where the panel isn't busy, like the address cards and **Updating**, show a thin orange line under the name instead of the green bar.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![Code for the device page: scan to pick your team](../../../assets/panel/device-page-qr-128x64.png)
+![To set it up, open the panel's address or scan the code](../../../assets/panel/device-page-qr-128x64.png)
 
-<figcaption>The code for the device page, with the orange line, 128x64</figcaption>
+<figcaption>The panel's address, with the orange line, 128x64</figcaption>
 </figure>
 
 | The panel says | What it means | What to do |
 | --- | --- | --- |
 | **Starting** | The panel has power and is starting up. | Wait a few seconds. |
 | **SETUP / Starting / hotspot** | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot is starting. | Wait a moment. |
-| **SETUP / Scan to / join Wi-Fi**, with a QR code | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot is up. The QR code is the hotspot's Wi-Fi code. | Point your phone's camera at the QR code and tap to join, then pick your network on the setup page. If no page opens, open `192.168.4.1` in a browser. Or join the hotspot by name (the panel shows it in turn), or use the installer's Wi-Fi dialog. See [Connect your panel to Wi-Fi](/get-started/setup/). |
-| **Join Wi-Fi / Apollo Pulse / 2f6a70** | The panel's own hotspot is up, named `Apollo Pulse 2f6a70`. It takes turns with the hotspot's QR code. | Scan the code, or join that network from any phone or laptop to set it up. |
-| **Unplug it to / rejoin / saved Wi-Fi** | The panel is in setup after a Wi-Fi reset and still knows its saved networks. It takes turns with **SETUP**. | Set it up on a new network, or unplug it and plug it back in to go back to the networks it knows. It goes back by itself after 15 minutes, or up to 10 minutes later if you're still on its hotspot. See [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). |
+| **1 Join Wi-Fi / Apollo Pulse 2f6a70 / 2 Open 192.168.4.1 / or scan the code**, with a QR code (on one 64x64 panel: **1 JOIN WI-FI / APOLLO PULSE / 2F6A70 / 2 SCAN OR OPEN / 192.168.4.1**) | The panel has no Wi-Fi network yet, or you reset its Wi-Fi, and its hotspot, `Apollo Pulse 2f6a70`, is up. The code opens the setup page at `192.168.4.1`. | Join `Apollo Pulse 2f6a70` from your phone's Wi-Fi list. The setup page usually opens by itself; if not, scan the code or open `192.168.4.1` in a browser. Pick your network on it. Or use the installer's Wi-Fi dialog. See [Connect your panel to Wi-Fi](/get-started/setup/). |
+| **Unplug it to / rejoin / saved Wi-Fi** | The panel is in setup after a Wi-Fi reset and still knows its saved networks. It takes a 5 second turn after every 13 seconds of the setup steps. | Set it up on a new network, or unplug it and plug it back in to go back to the networks it knows. It goes back by itself after 15 minutes, or up to 10 minutes later if you're still on its hotspot. See [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). |
 | **Connecting** and a network name (**Connecting to** on three or four panels, or two rows of two) | The panel is joining a network it already knows. | Wait. |
 | **JOINING** and a network name | The panel is joining a network you just gave it, from the hotspot's setup page, the installer or Home Assistant over Bluetooth. | Wait. If the name is wrong, give it the network again. |
-| **Can't join** and a network name, with **retrying** | The panel couldn't get on the network you gave it and is trying again. Its hotspot isn't up yet. | Wait a moment: the hotspot's QR code and **scan to fix** follow. Then check the password and give it the network again. |
-| A QR code, with **Scan to / pick your / team** beside it on the 128x64 panel | The panel joined your Wi-Fi. The QR code opens its device page by IP address. | Scan it with your phone's camera, on the same Wi-Fi, and pick your team. Or wait for the address. |
-| **Open gameday-2f6a70.local** | The panel's device page address. | Type it into a browser on the same Wi-Fi with `http://` in front, like `http://gameday-2f6a70.local`. |
+| **Can't join** and a network name, with **retrying** | The panel couldn't get on the network you gave it and is trying again. Its hotspot isn't up yet. | Wait a moment: the setup steps under **Can't join** follow. Then check the password and give it the network again. |
+| **Can't join. 1 Join** and the setup steps (on one 64x64 panel: **CAN'T JOIN** over the steps) | The panel couldn't get on the network you gave it, and its hotspot is up again. It keeps trying that network. | Join `Apollo Pulse 2f6a70` again, open `192.168.4.1` or scan the code, check the password and give it the network again. |
+| **APOLLO PULSE / To control it, open** and an IP address, **or scan the code** (on one 64x64 panel: **TO CONTROL IT, / SCAN OR OPEN** and the IP address) | The panel is on your Wi-Fi. This shows for about 15 seconds after every restart, and while you hold the button. The code opens the device page by IP address. | Scan the code with your phone's camera, or type the IP address into a browser, on the same Wi-Fi. |
+| **To set it up, open** and an IP address (on one 64x64 panel: **TO SET IT UP,**) | The same, on a panel with no team yet. It stays up for 45 seconds, or until you pick a team. | Scan the code or open the address, and pick your team. |
+| **or gameday-2f6a70.local** under the IP address | The panel's name, on four panels in a row or two rows of two. It doesn't change when the IP address does. | Type it into a browser with `http://` in front, like `http://gameday-2f6a70.local`. Some phones can't open `.local` names; use the IP address there. |
 | **Looking up scores** | The panel is loading its first scoreboard, at start-up or after you change the team. It shows for up to 10 seconds. | Wait. |
 
 <figure class="panel-row">
@@ -116,12 +125,6 @@ On Wi-Fi, the screens where the panel isn't busy, like the QR code after joining
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![The panel's hotspot name beside its join code](../../../assets/panel/join-wifi-128x64.png)
-
-<figcaption>The hotspot's name, 128x64</figcaption>
-</figure>
-<figure class="panel-shot" data-panel="128x64">
-
 ![Unplug it to rejoin saved Wi-Fi](../../../assets/panel/unplug-rejoin-128x64.png)
 
 <figcaption>After Reset Wi-Fi, 128x64</figcaption>
@@ -129,7 +132,7 @@ On Wi-Fi, the screens where the panel isn't busy, like the QR code after joining
 <figcaption>Your panel shows its own six characters in place of 2f6a70</figcaption>
 </figure>
 
-A panel joining Wi-Fi for the first time, from the hotspot's setup page or the installer's Wi-Fi dialog, says **JOINING** and the network's name. If it still isn't on after about 30 seconds, it says **Can't join** and the network's name, with **scan to fix** and the hotspot's QR code taking turns with **Join Wi-Fi / Apollo Pulse / 2f6a70**. It keeps trying that network. If you mistyped the password or picked the wrong network, scan the code and give it again on the setup page. See [The panel won't join my Wi-Fi](/help/troubleshooting/#the-panel-wont-join-my-wi-fi).
+A panel joining Wi-Fi for the first time, from the hotspot's setup page or the installer's Wi-Fi dialog, says **JOINING** and the network's name. If it still isn't on after about 30 seconds, it says **Can't join** with the setup steps and the code once its hotspot is up again. It keeps trying that network. If you mistyped the password or picked the wrong network, join the hotspot again and give it the network on the setup page. See [The panel won't join my Wi-Fi](/help/troubleshooting/#the-panel-wont-join-my-wi-fi).
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -140,7 +143,7 @@ A panel joining Wi-Fi for the first time, from the hotspot's setup page or the i
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Can't join the Wi-Fi, with the hotspot's join code](../../../assets/panel/cant-join-128x64.png)
+![Can't join the Wi-Fi, with the setup steps](../../../assets/panel/cant-join-128x64.png)
 
 <figcaption>Can't join, 128x64</figcaption>
 </figure>
@@ -151,9 +154,9 @@ A panel joining Wi-Fi for the first time, from the hotspot's setup page or the i
 
 | The panel says | What it means | What to do |
 | --- | --- | --- |
-| **Wi-Fi / lost / reconnecting** | The panel has been off its Wi-Fi for more than about 10 seconds and is trying to get back on. | If the router or internet is down, wait: the panel rejoins by itself. If you changed your router or Wi-Fi password, wait a few minutes: the panel brings up its hotspot and shows a QR code to scan (next row). |
-| **Wi-Fi / lost / scan to fix**, with a QR code, taking turns with **Join Wi-Fi / Apollo Pulse / 2f6a70** | The panel is still off its Wi-Fi and its hotspot is up. It keeps trying its saved networks. The QR code is the hotspot's Wi-Fi code. | If you changed the router or the password, scan the code with your phone's camera, join, and give the panel the new one on the page that opens. If the router is only down, wait. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password). |
-| **Wi-Fi needs / sign-in / use home or / a hotspot**, with a QR code | The panel joined the network, but the network wants a sign-in on a web page, like many bar, hotel and dorm networks. The panel can't sign in. The QR code opens the panel's device page by IP address. | Set it up on a home network or a phone hotspot. From a phone on the same Wi-Fi, scan the code and tap **Reset Wi-Fi** in the Device card to put the panel back into setup. If the page won't open, use the button's [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). The message goes by itself once scores come through. |
+| **Wi-Fi / lost / reconnecting** | The panel has been off its Wi-Fi for more than about 10 seconds and is trying to get back on. | If the router or internet is down, wait: the panel rejoins by itself. If you changed your router or Wi-Fi password, wait a few minutes: the panel brings up its hotspot and shows the setup steps (next row). |
+| **Wi-Fi lost. 1 Join** and the setup steps, with a QR code (on one 64x64 panel: **WI-FI LOST** over the steps) | The panel is still off its Wi-Fi and its hotspot is up. It keeps trying its saved networks. The code opens the setup page at `192.168.4.1`. | If you changed the router or the password, join `Apollo Pulse 2f6a70` from your phone's Wi-Fi list and give the panel the new one on the page that opens, or open `192.168.4.1`. If the router is only down, wait. See [New router or Wi-Fi password](/get-started/setup/#new-router-or-wi-fi-password). |
+| **Wi-Fi needs / sign-in / use home or / a hotspot**, with a QR code (on one 64x64 panel: **WI-FI NEEDS / A SIGN-IN PAGE / TO CHANGE WI-FI / SCAN OR OPEN** and the IP address) | The panel joined the network, but the network wants a sign-in on a web page, like many bar, hotel and dorm networks. The panel can't sign in. The code opens the panel's device page by IP address. | Set it up on a home network or a phone hotspot. From a phone on the same Wi-Fi, scan the code and tap **Reset Wi-Fi** in the Device card to put the panel back into setup. If the page won't open, use the button's [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). The message goes by itself once scores come through. |
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -164,9 +167,9 @@ A panel joining Wi-Fi for the first time, from the hotspot's setup page or the i
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![Wi-Fi lost, with the hotspot's join code](../../../assets/panel/wifi-lost-fix-128x64.png)
+![Wi-Fi lost, with the setup steps](../../../assets/panel/wifi-lost-fix-128x64.png)
 
-<figcaption>Scan to fix, 128x64</figcaption>
+<figcaption>The setup steps, 128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
@@ -205,7 +208,7 @@ These show on the board or in the ticker.
 | **Postponed**, **Canceled** or **Suspended** | The game ended without being played out. A canceled or postponed golf tournament or race shows its name and **Canceled** or **Postponed**. | Nothing. |
 | **Sat TBD** | ESPN hasn't set the game's start time yet. | Nothing. The time shows once ESPN has it. |
 | **Today TBD** for a minor league team | Game 2 of a minor league doubleheader, which has no start time until it starts. | Nothing. See [Baseball: minor leagues](/using/minor-league-baseball/). |
-| **IP 192.168.1.50 \| gameday-2f6a70.local** at the start of the ticker | The panel just joined Wi-Fi, and these are its IP address and `.local` name. It goes after 30 seconds. It also runs under a message that fills the board, like **Getting ready** or **Can't reach ESPN**, which otherwise has no ticker. | To open the device page, type either one into a browser on the same Wi-Fi, the `.local` one with `http://` in front; use the IP address if your phone won't open the `.local` one. |
+| **Open 192.168.1.50 \| gameday-2f6a70.local** at the start of the ticker | The panel just started or joined Wi-Fi, and these are its IP address and `.local` name. It goes after 30 seconds. It also runs under a message that fills the board, like **Getting ready** or **Can't reach ESPN**, which otherwise has no ticker. | To open the device page, type either one into a browser on the same Wi-Fi, the `.local` one with `http://` in front; use the IP address if your phone won't open the `.local` one. |
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -250,7 +253,7 @@ The button on the controller shows the panel's address and resets it. Nothing re
 
 | The panel says | What it means |
 | --- | --- |
-| **On your phone, open** the address **or** the IP address **then pick your team** | You held the button for about 1.5 seconds. The address shows for 20 seconds. On a 64x64 panel it shows the address over two lines, then the IP address and **pick a team**. |
+| **To control it, open** and the IP address, **or scan the code**, with a QR code (on one 64x64 panel: **TO CONTROL IT, / SCAN OR OPEN** and the IP address) | You held the button for about 1.5 seconds. The panel's address and its code show for 20 seconds. A panel with no team yet says **To set it up, open**. |
 | **Keep holding / Wi-Fi reset / in 5s**, counting down, with a bar filling | You've held it for 5 seconds. Let go now and nothing resets. |
 | **Release to / reset Wi-Fi / Hold 10s to / erase all**, counting down | You've held it for 10 seconds. Let go now to reset Wi-Fi. |
 | **Release to / erase all / Hold 10s to / cancel**, counting down | You've held it for 20 seconds. Let go now for a factory reset, which erases everything. |

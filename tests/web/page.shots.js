@@ -42,7 +42,7 @@ const LIVE = {
   c: "8:12 - 2nd", d: "3rd & 4 at PHI 18", lp: "Prescott pass to Lamb for 12 yards",
 };
 const DISPLAYS = [
-  { id: 0, key: "gameday", name: "Game Day", split: 5 },
+  { id: 0, key: "gameday", name: "Scoreboard", split: 5 },
   { id: 1, key: "f1", name: "F1", split: 6 },
   { id: 2, key: "markets", name: "Stocks & Crypto", split: 7 },
   { id: 3, key: "flights", name: "Flight Tracker", split: 8 },
