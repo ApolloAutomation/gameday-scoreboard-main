@@ -29,11 +29,21 @@
 #include <string>
 
 #include "esphome/core/component.h"
+#include "esphome/core/defines.h"
 #include "esphome/core/preferences.h"
 
 #include "capture.h"
 
 namespace esphome {
+namespace gameday {
+// This start follows an arcade launch
+#ifdef USE_GAMEDAY_ARCADE
+bool arcade_returned();
+#else
+inline bool arcade_returned() { return false; }
+#endif
+}  // namespace gameday
+
 namespace crash_report {
 
 class CrashReport : public Component {
