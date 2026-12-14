@@ -3,6 +3,7 @@
 # beta channel from the beta branch, never to the flasher or the release
 # manifest.
 substitutions:
+  arcade: "false"
   update_source: "${site_base}/firmware/beta/${variant}/manifest.json"
 
 packages:

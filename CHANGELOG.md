@@ -15,6 +15,17 @@ bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there. It starts
 at v2026.10.1, the first release from Apollo Automation.
 
+## v2026.12.2
+
+Can it run DOOM? On an Apollo M-1, yes: a button in Home Assistant starts Pulse Arcade.
+
+- The Apollo M-1's firmware has a **Can it run DOOM?** button in Home Assistant, in the panel's Configuration card. It starts Pulse Arcade, a separate open-source firmware that plays the free Freedoom game on the panel. See [Can it run DOOM?](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/arcade/).
+- The first press downloads the arcade, about 5 MB, checks it and restarts into it. That takes a minute or so. Later presses start it at once, until a firmware update reuses the space.
+- Play with an Xbox Wireless Controller over Bluetooth: left stick moves, right stick turns, right trigger fires. Pair it each time the arcade starts.
+- To go back to the scoreboard, hold the controller's **View** button for 2 seconds, or unplug the panel and plug it back in. The arcade also goes back by itself after 10 minutes untouched. Your settings stay as they were.
+- The button won't start the arcade while an update is installing or just after one.
+- DOOM is a trademark of id Software. Pulse Arcade is not affiliated with or endorsed by id Software or ZeniMax, and ships Freedoom's game data.
+
 ## v2026.12.1
 
 The panel's setup and address screens are simpler: numbered steps, a smaller code that opens the page, and the panel's address after every restart.

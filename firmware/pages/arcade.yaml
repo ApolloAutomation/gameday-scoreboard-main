@@ -1,0 +1,8 @@
+# The button that starts Pulse Arcade (M-1 pinout only).
+# arcade_image_url names the .ota.bin; its .md5 sits beside
+button:
+  - platform: gameday
+    name: "${ arcade_button_name | default('Can it run DOOM?') }"
+    id: gd_arcade
+    gameday_id: gameday_ctl
+    url: "${ arcade_image_url | default('https://apolloautomation.github.io/pulse-arcade/arcade.ota.bin') }"
