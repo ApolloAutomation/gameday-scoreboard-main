@@ -67,7 +67,7 @@ void CrashReport::setup() {
   this->record_->version[VERSION_SIZE - 1] = '\0';
 
   const esp_reset_reason_t reason = esp_reset_reason();
-  const Save save = save_for_start(reason, planned);
+  const Save save = gameday::arcade_returned() ? Save::NOTHING : save_for_start(reason, planned);
   if (save != Save::NOTHING) {
     Record &r = *this->record_;
     r.count++;

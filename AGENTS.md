@@ -42,7 +42,8 @@ the same ground for people; this file is the short version.
   a 2x2 and its wiring), applied at boot from a saved preference.
 - `components/saved_networks`: the up-to-five Wi-Fi networks the panel
   remembers (ESPHome keeps one), handed to the Wi-Fi component at boot.
-- `firmware/pages`: the LVGL pages drawn on the panel.
+- `firmware/pages`: the LVGL pages drawn on the panel, and packages
+  such as `arcade.yaml` (the arcade launch button).
 - `firmware/web`: the device page. `bundle.js` is generated from `app.js`
   and the team and timezone tables, and `bundle-demo.js` is the same plus
   `demo.js` (both by `scripts/build_web.py`, with comments and indentation

@@ -61,6 +61,10 @@
 #if defined(GAMEDAY_BETA_CHANNEL) || defined(GAMEDAY_UPDATE_MIRROR)
 #include "esphome/components/http_request/update/http_request_update.h"
 #endif
+#ifdef USE_GAMEDAY_ARCADE
+#include "arcade.h"
+#include "arcade_button.h"
+#endif
 
 namespace esphome {
 namespace gameday {
@@ -80,6 +84,13 @@ enum class SelectType : uint8_t { TEAM, TIMEZONE, MODE, FAVORITE };
 static constexpr uint8_t FAV_MAX = 16;
 
 class GamedayComponent;
+
+// Arcade returns read as restarts (arcade.h)
+#ifdef USE_GAMEDAY_ARCADE
+#define GAMEDAY_RESET_REASON ::espn::arcade_start_reason((int) esp_reset_reason(), arcade_returned())
+#else
+#define GAMEDAY_RESET_REASON ((int) esp_reset_reason())
+#endif
 
 using ::espn::parse_team_ref;
 
@@ -366,6 +377,11 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   // Marks the restart as asked for, in the boot log (health.h).
   void on_shutdown() override;
   float get_setup_priority() const override { return setup_priority::LATE; }
+#ifdef USE_GAMEDAY_ARCADE
+  // Pauses other downloads, as an install does
+  void arcade_hold(bool on);
+  http_request::HttpRequestComponent *arcade_http() { return this->http_; }
+#endif
 
   // AsyncWebHandler (HTTP task)
   bool canHandle(AsyncWebServerRequest *request) const override;
