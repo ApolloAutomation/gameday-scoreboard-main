@@ -302,7 +302,7 @@ void GamedayComponent::setup() {
 #endif
   this->idle_snaps_.resize(4);  // before anything can draw (side, today, jump, area card)
   // A restart keeps the wall clock, so a crash a moment ago has its time now.
-  this->start_reason_ = ::espn::boot_log_start(boot_log, (int) esp_reset_reason(), (uint32_t) App.get_build_time(),
+  this->start_reason_ = ::espn::boot_log_start(boot_log, GAMEDAY_RESET_REASON, (uint32_t) App.get_build_time(),
                                                (int64_t) ::time(nullptr));
   ESP_LOGI(TAG, "Started by %s, start %u since the power came on", ::espn::restart_key(this->start_reason_),
            (unsigned) boot_log.boots);
@@ -2978,7 +2978,11 @@ void GamedayComponent::settle_update_mark_() {
   const std::string running = ESPHOME_PROJECT_VERSION;
   // A power cut in the new firmware's first minute rolls it back too, but
   // says nothing against the release, so that one is tried again.
-  const bool rolled_back = esp_ota_get_last_invalid_partition() != nullptr && esp_reset_reason() != ESP_RST_POWERON;
+  bool rolled_back = esp_ota_get_last_invalid_partition() != nullptr && esp_reset_reason() != ESP_RST_POWERON;
+#ifdef USE_GAMEDAY_ARCADE
+  // An arcade trip leaves its slot invalid
+  rolled_back = rolled_back && !arcade_last_invalid();
+#endif
   switch (::espn::update_mark_boot(this->update_mark_, running, rolled_back)) {
     case ::espn::UpdateOutcome::NONE:
       break;
