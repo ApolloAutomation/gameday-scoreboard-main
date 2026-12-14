@@ -5,10 +5,6 @@ sidebar:
   order: 18
 ---
 
-:::note[Coming in the next release]
-The **Can it run DOOM?** button comes with the next release, in the firmware the Apollo M-1 uses (the MoonHub75 pinout).
-:::
-
 Yes, it can. Pulse Arcade is a separate, open-source firmware that runs the Doom engine on the panel, with the free [Freedoom](https://freedoom.github.io) game. A button in Home Assistant starts it, and the panel goes back to Apollo Automation Pulse whenever you want.
 
 ## What you need
