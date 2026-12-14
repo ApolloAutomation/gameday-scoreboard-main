@@ -106,7 +106,7 @@ Changing the team or the mode turns a panel that's off back on, since it means s
 | **WizMote Auto-Discovery**, **WizMote MAC Address**, **Clear WizMote Pairing** | Pairing a WizMote remote: discovery on, the paired remote's address, and forgetting it. See [WizMote remote](/using/remote/). |
 | **Reset Wi-Fi** | Restarts the panel into Wi-Fi setup for 15 minutes, for a new router or password. It keeps your settings and saved networks. See [Reset Wi-Fi](/using/buttons-and-resets/#reset-wi-fi). |
 | **Factory Reset** | Erases everything, Wi-Fi included, and restarts the panel as it came out of the box. See [Factory reset](/using/buttons-and-resets/#factory-reset). |
-| **Can it run DOOM?** | Coming in the next release. Only on the MoonHub75 firmware, which the Apollo M-1 uses. Starts Pulse Arcade, the Doom engine with Freedoom, on the panel. See [Can it run DOOM?](/using/arcade/). |
+| **Can it run DOOM?** | Only on the MoonHub75 firmware, which the Apollo M-1 uses. Starts Pulse Arcade, the Doom engine with Freedoom, on the panel. See [Can it run DOOM?](/using/arcade/). |
 
 <figure class="page-shot">
 
@@ -391,7 +391,7 @@ A panel added under its old name keeps it until it updates; see [Names and entit
 
 ### Entities are missing
 
-**RSSI** and the three free memory sensors are off by default; see [Diagnostic](#diagnostic) to turn them on. **Microphone Enabled** is only on the MoonHub75 firmware, and so is **Can it run DOOM?**, coming in the next release. Many settings have no entity at all; see [Settings only on the device page](#settings-only-on-the-device-page). An entity that showed up after an update appears once Home Assistant reconnects to the panel.
+**RSSI** and the three free memory sensors are off by default; see [Diagnostic](#diagnostic) to turn them on. **Microphone Enabled** is only on the MoonHub75 firmware, and so is **Can it run DOOM?**. Many settings have no entity at all; see [Settings only on the device page](#settings-only-on-the-device-page). An entity that showed up after an update appears once Home Assistant reconnects to the panel.
 
 ### Removing the panel from Home Assistant
 
