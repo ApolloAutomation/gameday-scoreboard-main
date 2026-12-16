@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "apps.h"
@@ -414,6 +415,72 @@ void test_app_slots() {
   ACHECK(doc["markets"]["v"].as<int>() == 42);
 }
 
+// Sixteen displays fit the mask and the skipped bits.
+void test_wide_mask() {
+  ACHECK((std::is_same<decltype(AppSlots{}.mask()), uint16_t>::value));
+  ACHECK((std::is_same<decltype(AppTimes::skipped), uint16_t>::value));
+  ACHECK((std::is_same<decltype(AreaInputs::displays), uint16_t>::value));
+  ACHECK(display_has(0xFFFF, kDisplayCount - 1) && !display_has(0xFFFF, kDisplayCount));
+  ACHECK(split_allowed(kSplitCount - 1, 0xFFFF) && !split_allowed(kSplitCount, 0xFFFF));
+  // Bits past the eighth survive skip and started.
+  AppTimes t;
+  t.skipped = 0x0100;
+  t.skip(Display::F1);
+  ACHECK(t.skipped == 0x0102);
+  t.started(Display::F1);
+  ACHECK(t.skipped == 0x0100);
+  // Saved display bytes read as before.
+  for (int d = 0; d < kDisplayCount; d++) {
+    ACHECK(display_effective((uint8_t) d, 0xFFFF) == (Display) d);
+    ACHECK(display_effective((uint8_t) d, kGameDayOnly) == Display::GAMEDAY);
+  }
+  ACHECK(display_effective(255, 0xFFFF) == Display::GAMEDAY);
+}
+
+// A display whose every read is ESPN's.
+class EspnApp final : public App {
+ public:
+  bool espn{true};
+  Display id() const override { return Display::F1; }
+  const char *const *hosts() const override {
+    static const char *const kHosts[] = {nullptr};
+    return kHosts;
+  }
+  bool reads_espn() const override { return this->espn; }
+  uint32_t poll_ms(int64_t) const override { return 60000; }
+  bool request(int64_t, AppRequest &out) override {
+    out.url = "https://site.api.espn.com/apis/v2/scoreboard/header?sport=golf&league=pga";
+    return true;
+  }
+  void apply(bool, int64_t) override {}
+  void frame(int, int, int64_t, AppFrame &) const override {}
+};
+
+void test_espn_wait() {
+  EspnApp a;
+  HostWait w;
+  // Game Day's ESPN wait holds it.
+  ACHECK(app_read_due(a, true, false, w, 0, 0, 1000, 0));
+  ACHECK(!app_read_due(a, true, false, w, 30000, 0, 1000, 0));
+  ACHECK(!app_read_due(a, false, true, w, 1, 0, 1000, 0));
+  // Other hosts' displays read on.
+  a.espn = false;
+  ACHECK(app_read_due(a, true, false, w, 30000, 0, 1000, 0));
+  // Only ESPN's 429 starts Game Day's wait.
+  const std::string url = "https://site.api.espn.com/apis/v2/scoreboard/header?sport=racing&league=nascar-premier";
+  ACHECK(app_refused_espn(url, 429));
+  ACHECK(app_refused_espn("https://sports.core.api.espn.com/v2/x", 429));
+  ACHECK(!app_refused_espn(url, 403) && !app_refused_espn(url, 500) && !app_refused_espn(url, 200));
+  ACHECK(!app_refused_espn("https://api.jolpi.ca/ergast/f1/current/next.json", 429));
+  ACHECK(!app_refused_espn("https://notespn.com/x", 429));
+  // Whole seconds, rounded up.
+  app_env().espn_wait_ms = 0;
+  ACHECK(app_espn_wait_until(100) == 0);
+  app_env().espn_wait_ms = 1500;
+  ACHECK(app_espn_wait_until(100) == 102);
+  app_env().espn_wait_ms = 0;
+}
+
 void test_health_apps() {
   std::string out = "{";
   health_app_json(out, "f1", 200, -1);  // none read yet
@@ -445,6 +512,8 @@ int run_app_tests(int &total_checks) {
   test_timing();
   test_app_slots();
   test_health_apps();
+  test_wide_mask();
+  test_espn_wait();
   total_checks += checks;
   return failures;
 }

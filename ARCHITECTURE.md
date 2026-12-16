@@ -325,10 +325,11 @@ jumps the area (`a2_jump_`) instead of taking the main board.
 **Other displays.** Each area shows one display: the scoreboard (everything
 above) or another, an `App` (`apps.h`) that `register_apps` in
 `app_list.cpp` puts in its `Display` slot at boot; the firmware lists the
-ones it has (`AppSlots::mask`) in the state document's `displays`, and the
+ones it has (`AppSlots::mask`, a bit each, up to 16) in the state document's `displays`, and the
 page offers only those. The main area's choice is `display` (the `display`
 set key, `SplitPrefs::display`, refused for one the firmware lacks); the
-second area's are `SplitShow` 5 to 8, the scoreboard (the board's own game, the
+second area's are `SplitShow` 5 and up (one or two digits,
+`read_choice`), the scoreboard (the board's own game, the
 area's `AreaView::GAME`, while the main area shows another) and one per
 display (`AreaView::APP`, never the one the main area shows). `main_view`
 puts the clock up in the night hours unless the display says it's busy,
@@ -347,7 +348,12 @@ read), whether it refused the panel and its Retry-After. A failed read
 backs off the display's `HostWait`, unless `failed` asks for another host
 now (the wait ends at once) or the display backs off each of its hosts
 itself (`own_backoff`: the failure is timed and logged, the shared wait
-left alone). Each read then rebuilds the state document
+left alone). ESPN is the scoreboard's host too, so a display never adds to
+its refusals: while the scoreboard's ESPN backoff runs, `app_env` carries
+what's left of it (`espn_wait_ms`), a display whose reads are all ESPN's
+(`reads_espn`) isn't read at all, and one with several hosts holds its ESPN
+reads alone (F1, `app_espn_wait_until`); a display's own ESPN 429 starts
+that backoff (`app_refused_espn`, `espn_refused_`). Each read then rebuilds the state document
 (`rebuild_state_`). `frame` fills an `AppFrame`: the leaderboard's title,
 six rows (at the display's own columns and colors if it gives them,
 `BoardLines::cols`, `pos_color` and `detail_color`) and ticker, one

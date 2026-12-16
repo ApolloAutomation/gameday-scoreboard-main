@@ -528,6 +528,28 @@ void test_reads_and_screens() {
   PCHECK(a.busy(at("2026-11-22T06:30:00Z")) && !a.busy(at("2026-11-22T07:30:00Z")), "busy three hours for the race");
 }
 
+// Game Day's ESPN wait holds only F1's ESPN reads.
+void test_espn_wait() {
+  app_env().tz = 13;
+  F1App a;
+  Net net;
+  const int64_t t0 = at("2026-11-12T04:00:00Z");
+  app_env().espn_wait_ms = 600000;
+  settle(a, t0, net);
+  bool espn = false, jolpica = false;
+  for (const AppRequest &rq : net.asked) {
+    espn = espn || url_host(rq.url).find("espn.com") != std::string::npos;
+    jolpica = jolpica || url_host(rq.url) == "api.jolpi.ca";
+  }
+  PCHECK(!espn && jolpica, "jolpica reads, ESPN waits: %zu", net.asked.size());
+  AppRequest rq;
+  PCHECK(!a.request(t0 + 599, rq) || url_host(rq.url).find("espn.com") == std::string::npos, "still waiting");
+  app_env().espn_wait_ms = 0;
+  net.asked.clear();
+  settle(a, t0 + 600, net);
+  PCHECK(!net.asked.empty() && net.asked[0].url.find("scoreboard/header") != std::string::npos, "then the header");
+}
+
 void test_live() {
   app_env().tz = 13;
   F1App a;
@@ -831,6 +853,7 @@ int run_app_f1_tests(int &total_checks) {
   test_header_schedule();
   test_host();
   test_reads_and_screens();
+  test_espn_wait();
   test_live();
   test_failover();
   test_off_season();

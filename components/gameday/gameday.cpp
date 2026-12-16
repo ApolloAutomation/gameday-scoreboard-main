@@ -414,7 +414,7 @@ void GamedayComponent::setup() {
     this->idle_prefs_.night_end = ::espn::kNightEndDefault;
   }
   this->split_pref_ = global_preferences->make_preference<SplitPrefs>(fnv1_hash("gameday_split_v1"));
-  if (!this->split_pref_.load(&this->split_prefs_) || this->split_prefs_.show >= ::espn::kSplitCount)
+  if (!this->split_pref_.load(&this->split_prefs_) || !::espn::split_saved_ok(this->split_prefs_.show))
     this->split_prefs_ = SplitPrefs{};
   this->a2_set_team_();
   this->apps_setup_();
@@ -6398,6 +6398,8 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
     return 0;
   const ::espn::AppSlots &slots = ::espn::app_slots();
   const int64_t tnow = (int64_t) this->time_->timestamp_now();
+  const uint32_t espn_wait = this->espn_wait_left_();
+  ::espn::app_env().espn_wait_ms = espn_wait;
   int held = 0;
   for (int i = 1; i < ::espn::kDisplayCount; i++) {
     ::espn::App *a = slots.app[i];
@@ -6406,7 +6408,7 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
       continue;
     const bool on = this->app_on_screen_(d);
     if (!::espn::app_read_due(*a, on, !on && this->app_night_(d), this->host_wait_[(size_t) ::espn::display_source(d)],
-                              this->app_last_ms_[i], now, tnow))
+                              espn_wait, this->app_last_ms_[i], now, tnow))
       continue;
     if (!::espn::watch_read_fits(now, due, this->app_times_.expect(d))) {
       this->app_times_.skip(d);
@@ -6451,12 +6453,24 @@ void GamedayComponent::run_app_job_() {
            (unsigned) reader.total());
 }
 
+// A display's ESPN 429: Game Day waits too.
+void GamedayComponent::espn_refused_(uint32_t retry_after_ms) {
+  if (this->backing_off_())
+    return;
+  const uint32_t ms = this->fail_run_.fail(true, retry_after_ms, random_uint32());
+  this->backoff_since_ms_ = millis();
+  this->backoff_ms_ = ms;
+  ESP_LOGW(TAG, "ESPN is refusing a display's reads: ESPN reads wait %us", (unsigned) (ms / 1000));
+}
+
 // Also for a worker given up on.
 void GamedayComponent::app_failed_(::espn::Display d, uint32_t took_ms) {
   this->app_times_.took(d, took_ms, false);
   const ::espn::Source src = ::espn::display_source(d);
   const Job::HostJob &h = this->job_.host[(size_t) src];
   ::espn::App *a = ::espn::app_slots().get(d);
+  if (h.throttled && ::espn::app_refused_espn(this->job_.app_req.url, this->host_status_[(size_t) src].load()))
+    this->espn_refused_(h.retry_after_ms);
   const uint32_t ms = ::espn::app_read_failed(a, this->host_wait_[(size_t) src], h.throttled, h.retry_after_ms,
                                               random_uint32(), millis());
   if (a != nullptr && a->own_backoff()) {

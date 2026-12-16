@@ -518,6 +518,15 @@ void test_area_covered() {
   PCHECK(kSplashMs > kRotCardMs / 2 && kSplashMs >= recap_card_ms(RecapKind::FINAL));
 }
 
+// Every choice panels saved before still loads.
+void test_saved_choice() {
+  for (int show = 0; show <= (int) SplitShow::WEATHER; show++) {
+    PCHECK(split_saved_ok((uint8_t) show));
+    PCHECK(split_effective((uint8_t) show, SplitAt::RIGHT2) == (SplitShow) show);
+  }
+  PCHECK(!split_saved_ok((uint8_t) kSplitCount) && !split_saved_ok(255));
+}
+
 void test_recap_one_league() {
   // A one-league scan shares the later-today cap.
   const int64_t now = 1762700000;  // a Sunday afternoon
@@ -563,6 +572,7 @@ int run_split_tests(int &total_checks) {
   test_area2_busy();
   test_area_covered();
   test_recap_one_league();
+  test_saved_choice();
   total_checks += checks;
   return failures;
 }

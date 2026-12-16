@@ -970,6 +970,12 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool backing_off_() const {
     return this->backoff_ms_ != 0 && (millis() - this->backoff_since_ms_) < this->backoff_ms_;
   }
+  // That wait's milliseconds left; 0 none.
+  uint32_t espn_wait_left_() const {
+    const uint32_t since = millis() - this->backoff_since_ms_;
+    return this->backoff_ms_ != 0 && since < this->backoff_ms_ ? this->backoff_ms_ - since : 0;
+  }
+  void espn_refused_(uint32_t retry_after_ms);
   // Favorite teams skips that favorite until it ends.
   bool host_waiting_(League league) const {
     ::espn::Source s = ::espn::league_source(league);

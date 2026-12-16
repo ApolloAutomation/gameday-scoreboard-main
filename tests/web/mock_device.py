@@ -1067,13 +1067,13 @@ def apply_set(kv):
             if 0 <= atoi(v) < WIRING_COUNT:
                 STATE["wiring"] = atoi(v)
         elif k == "split":
-            # One ASCII digit; never a display the firmware lacks.
-            if re.fullmatch(r"[0-9]", v, re.ASCII) and int(v) < LIMITS["kSplitCount"] and \
+            # set_request.h's read_choice; never a display the firmware lacks.
+            if re.fullmatch(r"0|[1-9][0-9]?", v, re.ASCII) and int(v) < LIMITS["kSplitCount"] and \
                     (int(v) < SPLIT_GAMEDAY or int(v) - SPLIT_GAMEDAY in display_ids()):
                 STATE["split"] = int(v)
         elif k == "display":
-            # One ASCII digit, a display the firmware has.
-            if re.fullmatch(r"[0-9]", v, re.ASCII) and int(v) < LIMITS["kDisplayCount"] and int(v) in display_ids():
+            # As for split, a display the firmware has.
+            if re.fullmatch(r"0|[1-9][0-9]?", v, re.ASCII) and int(v) < LIMITS["kDisplayCount"] and int(v) in display_ids():
                 STATE["display"] = int(v)
         elif k == "splitteam":
             # Never a golf tour, racing series or own team

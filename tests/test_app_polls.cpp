@@ -106,7 +106,7 @@ struct Run {
         drawn = tnow;
       }
       espn::AppRequest req;
-      if (!espn::app_read_due(*this->a, this->on, false, this->wait, this->last_ms, g_ms, tnow) ||
+      if (!espn::app_read_due(*this->a, this->on, false, this->wait, 0, this->last_ms, g_ms, tnow) ||
           !this->a->request(tnow, req)) {
         g_ms += 100;
         continue;
