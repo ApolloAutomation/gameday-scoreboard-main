@@ -653,7 +653,7 @@ void oval_paint(Px565 &out, const AppSky &s, uint32_t t) {
   // Six cars, a lap each 6 s, drafting
   static const uint32_t kCars[6] = {0xF0B020, 0x2F6FD0, 0xE04A20, 0xF0F0F0, 0x30B050, 0xA040C0};
   const float rc = b - tw / 2.0f, per = 4.0f * half + 6.2831853f * rc;
-  const int cs = H >= 40 ? 2 : 1;
+  const int cs = H >= 28 ? 2 : 1;
   for (int k = 5; k >= 0; k--) {
     const float lap = (float) (t % 6000) / 6000 - k * 0.055f + 0.012f * sinf(t / 900.0f + k * 1.3f);
     float u = (lap - floorf(lap)) * per, x, y;
