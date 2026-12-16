@@ -50,6 +50,10 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 | Up to 2 days after the race | **Final** for 15 seconds, then the order for 10 and Following for 8. |
 | Before the race and between races | **Next** for 15 seconds, then **Last race** for 10 seconds once the panel has seen a race end. |
 
+:::note[Coming in the next release]
+The small oval in the pictures below comes with the next release. See [Animations](#animations).
+:::
+
 **Running order.** A gray band along the top with the lap, like "Lap 143/500", "White flag" with one lap to go and "Checkered" once the race is over, and on 128 wide the race's name on the left of it, like "Martinsville". Under it six rows with the place and the last name, and on 128 wide the car number and the laps down, like "+2L". A driver you follow is in gold. When some are further back, the first of them takes the last row, with their own place, like "22". The NASCAR display leaves out caution and red-flag colors.
 
 <figure class="panel-row">
@@ -113,6 +117,46 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 **Full screen on two rows of two.** With **Full screen** on, the NASCAR display fills all four panels, 128x128. The order has 10 rows, or 8 and a gold line under them for each driver you follow, like "22 Dillon #10 +2L". Following spaces its rows out, and Next and Final use bigger letters. On three and four panels in a row, the rows stay 128 wide in the middle.
 
 The ticker has the race as on the [racing board](#during-a-session), then "Next race:" with the next one's days once known, and on Next and Last race "Last:" with the last winner. Before the panel has read anything the board says "NASCAR" and the ticker "Reading the NASCAR schedule".
+
+### Animations
+
+:::note[Coming in the next release]
+The NASCAR display's animations and its **Animations** switch come with the next release.
+:::
+
+While NASCAR is on the main board during a race, two moments play a short pixel-art scene across the whole panel, with a caption across the top:
+
+- **A new leader.** Two cars run down the straightaway, the second drafting on the first's bumper, then it pulls out and slingshots past, under **NEW LEADER** and the driver's name.
+- **The winner.** The winning car does a burnout in a cloud of smoke beside a waving checkered flag, then confetti falls, under **WINNER!** and the driver's name.
+
+A new leader plays at most once every 90 seconds after the last one that played; the winner always plays. Each lasts 3 to just over 4 seconds, then the card comes back. The cars carry no numbers or paint schemes.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![NASCAR new leader animation on a 128x64 panel](../../../assets/panel/nascar-anim-pass-128x64.gif)
+
+<figcaption>A new leader, 128x64</figcaption>
+</figure>
+
+<figure class="panel-shot" data-panel="128x64">
+
+![NASCAR winner animation on a 128x64 panel](../../../assets/panel/nascar-anim-win-128x64.gif)
+
+<figcaption>The winner, 128x64</figcaption>
+</figure>
+
+Between them, where a card leaves room, a small oval fills it with six cars drafting round, a lap every 6 seconds. It never covers words, so on a card with no room there is none.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![NASCAR display Following card with the oval under it](../../../assets/panel/nascar-scene-128x64.gif)
+
+<figcaption>The oval under the Following card, 128x64</figcaption>
+</figure>
+
+Nothing plays on the first read after the panel starts, after you change who you follow, after NASCAR has been off the panel, or when a read comes long after the last one. Nothing plays when NASCAR is only in the second area, in the [night hours](/using/brightness-and-clock/#night-hours) unless a race keeps NASCAR on the panel, while the panel is off or dim, or while the second area shows a live game or another display that's busy. In the night hours and while the panel is off or dim the oval holds still.
+
+**Animations** in the NASCAR card turns them all off, the oval too. It starts on. **Try it** under it plays each one now as a sample, its name line marked **SAMPLE**: **New leader** and **Winner**. See [The Golf and NASCAR cards](/using/device-page/#the-golf-and-nascar-cards).
 
 ### Following drivers
 

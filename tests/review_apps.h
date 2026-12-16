@@ -263,8 +263,18 @@ inline void board_stills(const std::string &dir, const char *what, const BoardAp
       a.frame(sz[0], sz[1], t, f);
       app_frame_trim(f);
       char name[96];
+      review_map::g_ms = 0;
       snprintf(name, sizeof name, "/%s_%s_%dx%d.png", what, lb_card_key(c), sz[0], sz[1]);
       still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
+      if (f.sky.w == 0)
+        continue;
+      // The green's or oval's motion, a ball's cycle
+      std::vector<Canvas> shots;
+      for (review_map::g_ms = 0; review_map::g_ms < 12000; review_map::g_ms += 2 * kSkyFrameMs)
+        shots.push_back(review_map::compose(f, sz[0], sz[1], nullptr, false, fonts));
+      review_map::g_ms = 0;
+      snprintf(name, sizeof name, "/%s_%s_%dx%d.gif", what, lb_card_key(c), sz[0], sz[1]);
+      cycle(dir, name, sz[0], sz[1], shots, 20, n);
     }
   }
 }

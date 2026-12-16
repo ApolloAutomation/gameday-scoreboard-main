@@ -5749,6 +5749,72 @@ test("a golfer outside the top 10 is followed by searching this week's field, an
   await expect(page.locator("#golfFindHint")).toHaveText("This week's field appears Wednesday. The names come once Golf has been on the panel.");
 });
 
+test("the Golf and NASCAR cards switch their animations and try each one", async ({ page, request }) => {
+  const actions = async () => (await (await request.get("/_log")).json()).filter((p) => p.path === "/gameday/action").map((p) => p.q);
+  await reset(request, { displays: ALL_DISPLAYS, golf: GOLF_LIVE, nascar: NASCAR_LIVE });
+  await page.goto("/");
+  const golf = page.locator("#golfCard"), nascar = page.locator("#nascarCard");
+  const gsw = golf.getByRole("switch", { name: "Golf animations" });
+  await expect(gsw).toBeChecked();
+  await expect(page.locator("#golfAnim").locator("..")).toContainText("A ball flies to the pin when the lead changes");
+  await gsw.click();
+  await expectSet(request, { golfanim: "0" });
+  await expect(gsw).not.toBeChecked();
+  expect((await deviceState(request)).golf.anim).toBe(false);
+  await gsw.click();
+  await expectSet(request, { golfanim: "1" });
+  await expect(gsw).toBeChecked();
+  // Each sample through the Try it path
+  for (const [name, play] of [["New leader", "golflead"], ["Birdie", "golfbirdie"], ["Winner", "golfwin"]]) {
+    await golf.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("#toast")).toHaveText("Playing on the panel");
+    await expect.poll(actions).toContainEqual({ do: "anim", play });
+  }
+  const nsw = nascar.getByRole("switch", { name: "NASCAR animations" });
+  await expect(nsw).toBeChecked();
+  await expect(page.locator("#nascarAnim").locator("..")).toContainText("cars draft round an oval");
+  await nsw.click();
+  await expectSet(request, { nascaranim: "0" });
+  await expect(nsw).not.toBeChecked();
+  // The hint the docs quote
+  await expect(nascar.locator(".ctl", { has: page.locator("[data-anim]") }).locator("label small"))
+    .toHaveText(/^Plays a sample now on the Scoreboard page, its name line marked SAMPLE, /);
+  for (const [name, play] of [["New leader", "nascarpass"], ["Winner", "nascarwin"]]) {
+    await nascar.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("#toast")).toHaveText("Playing on the panel");
+    await expect.poll(actions).toContainEqual({ do: "anim", play });
+  }
+  // Saved off, and firmware that sends no switch: on
+  await reset(request, { displays: ALL_DISPLAYS, golf: { ...GOLF_LIVE, anim: false }, nascar: { ...NASCAR_LIVE, anim: null } });
+  await page.reload();
+  expect((await deviceState(request)).nascar).not.toHaveProperty("anim");
+  await expect(page.getByRole("switch", { name: "Golf animations" })).not.toBeChecked();
+  await expect(page.getByRole("switch", { name: "NASCAR animations" })).toBeChecked();
+});
+
+test("the Golf and NASCAR Try it play nothing off the Scoreboard page or while the panel is dark", async ({ page, request }) => {
+  const actions = async () => (await (await request.get("/_log")).json()).filter((p) => p.path === "/gameday/action").map((p) => p.q);
+  await reset(request, { displays: ALL_DISPLAYS, golf: GOLF_LIVE, nascar: NASCAR_LIVE });
+  await onClockPage(page);
+  await page.goto("/");
+  await expect(page.getByRole("combobox", { name: "Showing" })).toHaveValue("Clock");
+  await page.locator("#golfCard").getByRole("button", { name: "Winner", exact: true }).click();
+  await expect(page.locator("#toast")).toHaveText("Set Showing to Scoreboard to try it");
+  await page.locator("#nascarCard").getByRole("button", { name: "New leader", exact: true }).click();
+  await expect(page.locator("#toast")).toHaveText("Set Showing to Scoreboard to try it");
+  // Golf on the main board with Off or dim: dark
+  await reset(request, { displays: ALL_DISPLAYS, golf: GOLF_LIVE, nascar: NASCAR_LIVE, display: 5, idle: 4, idle_view: "clock", dark: true });
+  await page.unroute("**/events");
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Showing" })).toHaveValue("display:5");
+  await page.locator("#golfCard").getByRole("button", { name: "Birdie", exact: true }).click();
+  await expect(page.locator("#toast")).toHaveText("The panel is dark now, so there's nothing to see");
+  await page.locator("#nascarCard").getByRole("button", { name: "Winner", exact: true }).click();
+  await expect(page.locator("#toast")).toHaveText("The panel is dark now, so there's nothing to see");
+  await sleep(300);
+  expect((await actions()).filter((q) => q.do === "anim")).toEqual([]);
+});
+
 test("the NASCAR card follows a driver by car number and says the lap", async ({ page, request }) => {
   await reset(request, { displays: ALL_DISPLAYS, nascar: NASCAR_LIVE });
   await page.goto("/");

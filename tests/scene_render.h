@@ -32,11 +32,17 @@ constexpr ScenePlay kScenePlays[] = {{"pass", "BUF", 21, "Chase"},  {"run", "BUF
                                      {"soccer", "ARS", 1, "Saka"},  {"hockey", "COL", 2, "MacKinnon"},
                                      {"fg", "BUF", 21, "Prater"},   {"pat", "BUF", 27, "Prater"},
                                      {"two", "BUF", 27, "Kincaid"}, {"tworun", "BUF", 27, "Cook"}};
+// Golf's and NASCAR's, with stand-in names
+constexpr ScenePlay kCoursePlays[] = {{"golflead", "", 0, "Golfer"},
+                                      {"golfbirdie", "", 0, "Golfer"},
+                                      {"golfwin", "", 0, "Golfer"},
+                                      {"nascarpass", "", 0, "Driver"},
+                                      {"nascarwin", "", 0, "Driver"}};
 
 // Named: a real play's caption; else the Try it's
 inline Scene scene_of(const ScenePlay &p, int w, int h, const Kit2 &kit, bool named, bool mirror, int feet = 0) {
   AnimSample a = anim_sample(p.play, named ? p.name : "");
-  if (named)
+  if (named && !course_kind(a.args.kind))
     a.score = say_score(p.abbr, p.score + a.gain, a.gain);
   if (mirror)
     a.args.flags |= kAnimMirror;

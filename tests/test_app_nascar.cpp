@@ -255,13 +255,17 @@ void test_set() {
   NCHECK(a.set("golftour", "pga") == AppSet::REFUSED && a.set("golffollow", "1:A") == AppSet::REFUSED, "golf's keys");
   NCHECK(a.set("nascarunfollow", "4721") == AppSet::CHANGED && board_follow_count(a.picks()) == 0, "unfollow");
   NCHECK(std::string(a.set_keys()[0]) == "nascarfollow" && std::string(a.set_keys()[1]) == "nascarunfollow" &&
-             a.set_keys()[2] == nullptr,
+             std::string(a.set_keys()[2]) == "nascaranim" && a.set_keys()[3] == nullptr,
          "keys");
+  NCHECK(a.anim_on() && a.set("nascaranim", "0") == AppSet::CHANGED && !a.anim_on() &&
+             a.set("golfanim", "0") == AppSet::REFUSED,
+         "animations switch");
   NascarApp b;
   a.set("nascarfollow", "4721:William Byron");
   memcpy(b.prefs(), a.prefs(), a.prefs_size());
   b.setup();
-  NCHECK(b.picks().follow[0].id == 4721 && std::string(b.picks().follow[0].name) == "William Byron", "round trip");
+  NCHECK(b.picks().follow[0].id == 4721 && std::string(b.picks().follow[0].name) == "William Byron" && !b.anim_on(),
+         "round trip");
 }
 
 // Board team NASCAR too: one header read per poll.

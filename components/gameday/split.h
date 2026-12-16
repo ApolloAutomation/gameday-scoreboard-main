@@ -196,6 +196,14 @@ inline bool area_app(SplitShow show, Display &d) { return split_display(show, d)
 // The clock, or the date under the board's clock.
 inline bool area_clock(AreaView v) { return v == AreaView::CLOCK || v == AreaView::DATE; }
 
+// A live game or busy display there; busy: a2_busy_
+inline bool area_live(AreaView v, bool busy) {
+  // LIVE comes only for a jump or live games
+  if (v == AreaView::LIVE)
+    return true;
+  return busy && (v == AreaView::GAME || v == AreaView::TEAM || v == AreaView::DETAIL || v == AreaView::APP);
+}
+
 // Half a loop apart, so both never show one card.
 inline int scores_step(size_t step, size_t cards, bool main_shows) {
   if (cards == 0 || (main_shows && cards < 2))

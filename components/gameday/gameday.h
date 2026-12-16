@@ -281,6 +281,8 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool anim_on() const { return (this->prefs9_.flags & ALERT9_NOANIM) == 0; }
   void set_anim(bool on);
   void try_anim_(const std::string &play);
+  // A display's celebration after its read, if it may
+  void app_cue_(::espn::Display d);
   // Game board: 0 Scoreboard, 1 Field view (football)
   bool field_view() const { return this->split_prefs_.game_board == 1; }
   void set_sport_view(int view);

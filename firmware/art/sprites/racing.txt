@@ -1,0 +1,24 @@
+# NASCAR's celebration art (scripts/build_sprites.py). Original pixel art
+# for this project: a generic stock car seen from the side, facing right,
+# with no number, sponsor or paint scheme. B is the body's color, L its
+# light edge, D its shade, W the glass, t the tires and h their hubs; the
+# two frames turn the wheels.
+@legend .BLDWthHabcdefgi
+
+@frame car.roll0 16x7 anchor 0,6 float
+.DD....BBBBB....
+.D....BWWWWWB...
+LLLLLLLLLLLLLLL.
+BBBBBBBBBBBBBBBB
+DDtttDDDDDDtttDD
+..tht......tht..
+..ttt......ttt..
+
+@frame car.roll1 16x7 anchor 0,6 float
+.DD....BBBBB....
+.D....BWWWWWB...
+LLLLLLLLLLLLLLL.
+BBBBBBBBBBBBBBBB
+DDhthDDDDDDhthDD
+..ttt......ttt..
+..hth......hth..

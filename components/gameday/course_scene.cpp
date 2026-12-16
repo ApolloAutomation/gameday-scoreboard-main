@@ -1,0 +1,783 @@
+// Golf's and NASCAR's celebrations: drawn for this project.
+#include "course_scene.h"
+
+#include <cmath>
+#include <cstdlib>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC optimize("Os")
+#endif
+
+namespace espn {
+
+namespace {
+
+constexpr uint32_t kLeadMs = 3600, kBirdieMs = 3000, kGolfWinMs = 4000, kPassMs = 3200, kRaceWinMs = 4200;
+constexpr uint32_t kFlagRed = 0xE02424, kFlagShade = 0xA01818, kPole = 0xE8E8E8, kBallRgb = 0xF4F4F4;
+constexpr uint32_t kSpark = 0xFFD84A;
+constexpr float kTau = 6.2831853f;
+
+int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+uint32_t mixc(uint32_t a, uint32_t b, int t) {
+  t = clampi(t, 0, 256);
+  const uint32_t u = (uint32_t) (256 - t), v = (uint32_t) t;
+  return ((((a & 0xFF00FF) * u + (b & 0xFF00FF) * v) >> 8) & 0xFF00FF) |
+         ((((a & 0x00FF00) * u + (b & 0x00FF00) * v) >> 8) & 0x00FF00);
+}
+
+uint32_t hash(uint32_t x) {
+  x ^= x >> 16;
+  x *= 0x7FEB352Du;
+  x ^= x >> 15;
+  x *= 0x846CA68Bu;
+  x ^= x >> 16;
+  return x;
+}
+
+// 0 to 1, slowing to its end
+float ease_out(float p) {
+  p = p < 0 ? 0 : p > 1 ? 1 : p;
+  return 1 - (1 - p) * (1 - p);
+}
+
+float ease_io(float p) {
+  p = p < 0 ? 0 : p > 1 ? 1 : p;
+  return p * p * (3 - 2 * p);
+}
+
+float phase(uint32_t t, uint32_t a, uint32_t b) { return t <= a ? 0.0f : t >= b ? 1.0f : (float) (t - a) / (b - a); }
+
+PxBox box_of(int x, int y, int w, int h) { return PxBox{(int16_t) x, (int16_t) y, (int16_t) w, (int16_t) h}; }
+
+// One scene's places, from its size
+struct Geo {
+  int w, h, s;
+  int cs;      // a car's or trophy's scale
+  int hz;      // the horizon's row
+  int ground;  // a resting ball's or car's bottom row
+  int pin_x, pin_top, cup_y;
+  int tee_x;
+  int far, near;  // the cars' lanes, bottom rows
+  int stand, wall;
+};
+
+Geo geo(const Scene &sc) {
+  const StageGeom &g = sc.g;
+  Geo G{};
+  G.w = g.w;
+  G.h = g.h;
+  G.s = g.s;
+  const int s = g.s;
+  const AnimKind k = sc.args.kind;
+  if (k == AnimKind::RACE_PASS || k == AnimKind::RACE_WIN) {
+    G.cs = g.w >= 128 ? 2 : 1;
+    G.near = g.h - 3 * s;
+    G.far = G.near - 5 * G.cs;
+    G.wall = g.field_y - 3 * s;
+    G.stand = g.crowd_y - 8 * s;
+    return G;
+  }
+  G.cs = 2 * s;
+  G.hz = k == AnimKind::GOLF_BIRDIE ? g.crowd_y : g.crowd_y + 4 * s;
+  G.ground = g.feet_y;
+  if (k == AnimKind::GOLF_BIRDIE) {
+    G.pin_x = g.w * 3 / 4;
+    G.cup_y = g.feet_y - 8 * s;
+    G.pin_top = G.cup_y - 22 * s;
+  } else {
+    G.pin_x = g.w - clampi(g.w / 6, 12 * s, 40 * s);
+    G.cup_y = g.feet_y - s;
+    G.pin_top = g.feet_y - 18 * s;
+  }
+  G.tee_x = clampi(g.w / 10, 8 * s, 30 * s);
+  return G;
+}
+
+// ---- Backgrounds: still, a function of the pixel alone ----
+
+uint32_t sky_rgb(const Geo &G, int y, uint32_t top, uint32_t low) { return mixc(top, low, y * 256 / (G.hz > 1 ? G.hz : 1)); }
+
+int tree_h(const Geo &G, int x) {
+  const int s = G.s;
+  return s * (2 + (int) (hash((uint32_t) (x / (2 * s)) + 11) % 3)) + ((hash((uint32_t) (x / (5 * s)) + 99) & 1) ? s : 0);
+}
+
+bool in_ellipse(int x, int y, int cx, int cy, int rx, int ry) {
+  const int dx = x - cx, dy = y - cy;
+  return rx > 0 && ry > 0 && dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry;
+}
+
+uint32_t golf_rgb(const Scene &sc, const Geo &G, int x, int y) {
+  const int s = G.s;
+  const bool close = sc.args.kind == AnimKind::GOLF_BIRDIE;
+  // The flagstick, white
+  if (x >= G.pin_x && x < G.pin_x + s && y >= G.pin_top && y < G.cup_y)
+    return kPole;
+  const int th = G.hz - tree_h(G, x);
+  if (y < th)
+    return sky_rgb(G, y, 0x061430, 0x1E4C84);
+  if (y < G.hz)
+    return y == th ? 0x1A5A2C : 0x0E3A1C;
+  const int depth = clampi((G.hz + 6 * s - y) * 256 / (6 * s), 0, 256);
+  if (close) {
+    // The cup, its rim, then the green's grain
+    if (in_ellipse(x, y, G.pin_x, G.cup_y, 3 * s, s))
+      return 0x080808;
+    if (in_ellipse(x, y, G.pin_x, G.cup_y, 4 * s, 2 * s))
+      return 0x2E8A3C;
+    const uint32_t c = ((x + (y - G.hz) * 2) / (4 * s)) & 1 ? 0x46B454 : 0x3EA84C;
+    return mixc(c, 0x1C5A28, depth * 3 / 4);
+  }
+  if (in_ellipse(x, y, G.pin_x, G.cup_y, 2 * s, s))
+    return 0x080808;
+  if (in_ellipse(x, y, G.pin_x, G.ground, 13 * s, 3 * s))
+    return mixc(0x4CC45A, 0x2E8A3C, depth);
+  if (x >= G.tee_x - 4 * s && x < G.tee_x + 6 * s && y >= G.ground - s && y < G.ground + s)
+    return 0x3AA04A;
+  const uint32_t c = (x / (8 * s)) & 1 ? 0x2C8A3C : 0x257836;
+  return mixc(c, 0x103018, depth);
+}
+
+// A trophy under a light, on green
+uint32_t win_rgb(const Geo &G, int x, int y) {
+  const int s = G.s;
+  if (y >= G.ground)
+    return y == G.ground ? 0x2A7A36 : 0x1C5426;
+  const int cx = G.w / 2, cy = G.ground - 19 * G.cs / 2;
+  const int r = 22 * G.cs;
+  const int dx = (x - cx), dy = (y - cy) * 3 / 2;
+  const int d2 = dx * dx + dy * dy, r2 = r * r;
+  if (d2 >= r2)
+    return 0x060A18;
+  (void) s;
+  return mixc(0x060A18, 0x283466, (r2 - d2) * 256 / r2 * (r2 - d2) / r2);
+}
+
+uint32_t race_rgb(const Geo &G, int x, int y) {
+  const int s = G.s;
+  if (y < G.stand)
+    return mixc(0x050A1C, 0x14203C, y * 256 / (G.stand > 1 ? G.stand : 1));
+  if (y < G.wall) {
+    // Rows of seats, and the crowd in them
+    if ((y - G.stand) % (3 * s) == 0)
+      return 0x1C1C22;
+    static const uint32_t kCrowd[] = {0x6A2A2A, 0x2A3A6A, 0x7A6A3A, 0x3A5A3A, 0x5A5A5A, 0x6A4A2A};
+    const uint32_t hv = hash((uint32_t) (x / s) * 131u + (uint32_t) (y / s) * 7919u);
+    return hv % 3 == 0 ? kCrowd[(hv >> 8) % 6] : 0x2A2A30;
+  }
+  if (y < G.wall + s)
+    return 0xD8D8D8;
+  if (y < G.wall + 3 * s)
+    return 0x9A9AA0;
+  if (y >= G.h - s)
+    return 0x5A5A5E;
+  const uint32_t hv = hash((uint32_t) x * 2654435761u + (uint32_t) y);
+  const uint32_t base = y >= G.near - 2 * s && y < G.near ? 0x2A2A30 : 0x34343A;
+  return (hv & 15) == 0 ? 0x3E3E44 : base;
+}
+
+uint32_t bg_rgb(const Scene &sc, const Geo &G, int x, int y) {
+  switch (sc.args.kind) {
+    case AnimKind::GOLF_WIN:
+      return win_rgb(G, x, y);
+    case AnimKind::RACE_PASS:
+    case AnimKind::RACE_WIN:
+      return race_rgb(G, x, y);
+    default:
+      return golf_rgb(sc, G, x, y);
+  }
+}
+
+// ---- Things that move ----
+
+// The red pin flag; amp: how far it waves
+PxBox flag_box(const Geo &G, int amp) {
+  return box_of(G.pin_x + G.s, G.pin_top - amp, 7 * G.s, 4 * G.s + 2 * amp);
+}
+
+void draw_flag(Px565 &p, const Geo &G, uint32_t t, int amp, uint32_t period) {
+  const int s = G.s, fw = 7 * s;
+  for (int c = 0; c < fw; c++) {
+    const float a = kTau * (float) (t % period) / period - (float) c / s * 0.9f;
+    const int dy = (int) lroundf(amp * sinf(a) * c / fw);
+    const int x = G.pin_x + s + c;
+    // Narrower toward its tip: a pennant
+    const int hgt = 4 * s - c * 2 / 7;
+    for (int r = 0; r < hgt; r++)
+      p.put(x, G.pin_top + dy + r + (4 * s - hgt) / 2, rgb565(r >= hgt - s ? kFlagShade : kFlagRed));
+  }
+}
+
+void draw_ball(Px565 &p, int x, int y, int d) {
+  p.fill(x, y, d, d, rgb565(kBallRgb));
+  if (d >= 3)
+    for (int cx : {x, x + d - 1})
+      for (int cy : {y, y + d - 1})
+        p.put(cx, cy, rgb565(0xA8A8A8));
+}
+
+// GOLF_LEAD: the ball's top left at t, else false
+bool lead_ball(const Geo &G, uint32_t t, int &x, int &y, bool &air) {
+  const int s = G.s, d = 2 * s, rest = G.ground - d;
+  const int land = G.pin_x - 14 * s;
+  air = false;
+  if (t < 300) {
+    x = G.tee_x;
+    y = rest - s;  // up on its tee
+    return true;
+  }
+  if (t < 2000) {
+    const float u = phase(t, 300, 2000);
+    const int apex = 15 * s;
+    x = G.tee_x + (int) lroundf((land - G.tee_x) * u);
+    y = rest - (int) lroundf((rest - apex) * 4 * u * (1 - u));
+    air = true;
+    return true;
+  }
+  // Two hops, then a roll up to the pin
+  struct Hop {
+    uint32_t a, b;
+    int dx, hgt;
+  };
+  const Hop hops[2] = {{2000, 2350, 6 * s, 5 * s}, {2350, 2600, 3 * s, 2 * s}};
+  int at = land;
+  for (const Hop &hp : hops) {
+    if (t < hp.b) {
+      const float u = phase(t, hp.a, hp.b);
+      x = at + (int) lroundf(hp.dx * u);
+      y = rest - (int) lroundf(hp.hgt * 4 * u * (1 - u));
+      air = true;
+      return true;
+    }
+    at += hp.dx;
+  }
+  x = at + (int) lroundf(3 * s * ease_out(phase(t, 2600, 3100)));
+  y = rest;
+  return true;
+}
+
+// The club's head at t; false outside its swing
+bool club_at(const Geo &G, uint32_t t, int &px, int &py, int &hx, int &hy) {
+  if (t >= 480)
+    return false;
+  const int s = G.s, len = 19 * s;
+  px = G.tee_x - 3 * s;
+  py = G.ground - s - len;
+  const float q = t < 300 ? (float) t / 300 : 0;
+  const float a = t < 300 ? -1.1f * (1 - q * q) : 1.1f * (float) (t - 300) / 180;
+  hx = px + (int) lroundf(len * sinf(a));
+  hy = py + (int) lroundf(len * cosf(a));
+  return true;
+}
+
+void draw_line(Px565 &p, int x0, int y0, int x1, int y1, int s, uint16_t c) {
+  const int dx = std::abs(x1 - x0), dy = -std::abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  int err = dx + dy;
+  for (;;) {
+    p.fill(x0, y0, s, s, c);
+    if (x0 == x1 && y0 == y1)
+      break;
+    const int e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x0 += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y0 += sy;
+    }
+  }
+}
+
+PxBox span_box(int x0, int y0, int x1, int y1, int pad) {
+  const int a = x0 < x1 ? x0 : x1, b = x0 < x1 ? x1 : x0, c = y0 < y1 ? y0 : y1, d = y0 < y1 ? y1 : y0;
+  return box_of(a - pad, c - pad, b - a + 1 + 2 * pad, d - c + 1 + 2 * pad);
+}
+
+// GOLF_BIRDIE: the ball's middle; size 0 once it drops
+void putt_ball(const Geo &G, uint32_t t, int &cx, int &cy, int &d) {
+  const int s = G.s;
+  if (t >= 2150) {
+    d = 0;
+    cx = G.pin_x;
+    cy = G.cup_y;
+    return;
+  }
+  if (t >= 1900) {
+    d = t < 2030 ? 2 * s : s;
+    cx = G.pin_x;
+    cy = G.cup_y;
+    return;
+  }
+  const float u = ease_out(phase(t, 0, 1900));
+  const int x0 = 5 * s, y0 = G.ground - 2 * s;
+  cx = x0 + (int) lroundf((G.pin_x - x0) * u);
+  cy = y0 + (int) lroundf((G.cup_y - y0) * u - sinf(3.1415926f * u) * 4 * s);
+  d = 3 * s;
+}
+
+constexpr uint32_t kPopMs = 2150, kPopEnd = 2700;
+// The putt's pop: six sparks out from the cup
+void pop_at(const Geo &G, uint32_t t, int k, int &x, int &y) {
+  const float r = 12.0f * G.s * phase(t, kPopMs, kPopEnd);
+  const float a = kTau * k / 6 + 0.5f;
+  x = G.pin_x + (int) lroundf(r * cosf(a));
+  y = G.cup_y - G.s + (int) lroundf(r * 0.5f * sinf(a));
+}
+
+// GOLF_WIN: the trophy's top left
+void trophy_at(const Geo &G, uint32_t t, int &x, int &y) {
+  const Sprite &sp = kSprGolf[SPR_GOLF_TROPHY];
+  x = (G.w - sp.w * G.cs) / 2;
+  const int top = G.ground + G.s - sp.h * G.cs;
+  y = G.h + 2 + (int) lroundf((top - G.h - 2) * ease_out(phase(t, 0, 1500)));
+}
+
+const int kSparks = 6;
+// A sparkle's middle, and its size now (0 none)
+int spark_at(const Geo &G, uint32_t t, int k, int &x, int &y) {
+  const Sprite &sp = kSprGolf[SPR_GOLF_TROPHY];
+  const int s = G.s, tw = sp.w * G.cs;
+  int tx, ty;
+  trophy_at(G, 1500, tx, ty);
+  static const int8_t kAt[kSparks][2] = {{-1, 2}, {1, 2}, {-2, 9}, {2, 9}, {-1, -3}, {1, -3}};
+  const int side = kAt[k][0], sg = side < 0 ? -1 : 1, far = side == 2 || side == -2;
+  x = G.w / 2 + sg * (tw / 2 + (far ? 6 : 3) * s);
+  y = ty + kAt[k][1] * G.cs;
+  if (t < 1500)
+    return 0;
+  const uint32_t q = (t - 1500 + (uint32_t) k * 230) % 1200;
+  return q >= 420 ? 0 : q < 140 || q >= 280 ? s : 2 * s;
+}
+
+void draw_spark(Px565 &p, int x, int y, int r, int s) {
+  const uint16_t gold = rgb565(kSpark), white = rgb565(0xFFFFFF);
+  for (int k = 1; k <= r; k++) {
+    p.fill(x - k, y, 1, 1, gold);
+    p.fill(x + k, y, 1, 1, gold);
+    p.fill(x, y - k, 1, 1, gold);
+    p.fill(x, y + k, 1, 1, gold);
+  }
+  p.fill(x, y, 1, 1, white);
+  (void) s;
+}
+
+// The cup, with a light sweeping across it
+void draw_trophy(Px565 &p, const Geo &G, uint32_t t) {
+  const Sprite &sp = kSprGolf[SPR_GOLF_TROPHY];
+  static const uint32_t kInk[8] = {0, 0xFFE070, 0xE0B028, 0x9A6A10, 0xFFF8D8, 0x3A2414, 0x20140A, 0xC8A050};
+  int x0, y0;
+  trophy_at(G, t, x0, y0);
+  const float sweep = phase(t, 1700, 2300);
+  const int band = t >= 1700 && t < 2300 ? (int) lroundf(-6 + (sp.w + sp.h + 12) * sweep) : -100;
+  const int c = G.cs;
+  for (int sy = 0; sy < sp.h; sy++)
+    for (int sx = 0; sx < sp.w; sx++) {
+      const int i = sy * sp.w + sx;
+      const uint8_t v = (sp.px[i >> 1] >> ((i & 1) ? 0 : 4)) & 15;
+      if (v == 0)
+        continue;
+      uint32_t ink = kInk[v & 7];
+      const int d = sx + sy - band;
+      if (v <= 4 && d >= 0 && d < 3)
+        ink = mixc(ink, 0xFFFFFF, 200);
+      p.fill(x0 + sx * c, y0 + sy * c, c, c, rgb565(ink));
+    }
+}
+
+// ---- Cars ----
+
+void car_pal(uint16_t pal[16], uint32_t body) {
+  for (int i = 0; i < 16; i++)
+    pal[i] = 0;
+  pal[1] = rgb565(body);
+  pal[2] = rgb565(mixc(body, 0xFFFFFF, 110));
+  pal[3] = rgb565(mixc(body, 0, 110));
+  pal[4] = rgb565(0x1A2A40);
+  pal[5] = rgb565(0x161616);
+  pal[6] = rgb565(0x9A9A9A);
+}
+
+constexpr uint32_t kCarA = 0x2F6FD0, kCarB = 0xE04A20, kCarWin = 0xF0B020;
+
+int car_w(const Geo &G) { return kSprCar[0].w * G.cs; }
+int car_h(const Geo &G) { return kSprCar[0].h * G.cs; }
+
+// RACE_PASS: both cars' left edges and bottoms
+void pass_cars(const Geo &G, uint32_t t, int &xa, int &ya, int &xb, int &yb) {
+  const int cw = car_w(G), cs = G.cs;
+  const int base = (G.w - cw) / 2 - cw / 2 + (int) lroundf(G.w / 10.0f * t / kPassMs);
+  xa = base;
+  ya = G.near;
+  const float wob = t < 1100 ? sinf(t / 180.0f) * cs : 0;
+  const int behind = -(cw + 2 * cs), ahead = cw + 4 * cs;
+  const float rel = behind + wob + (ahead - behind) * ease_io(phase(t, 1500, 2500));
+  xb = base + (int) lroundf(rel);
+  const float lane = ease_io(phase(t, 1100, 1500)) - ease_io(phase(t, 2500, 2900));
+  yb = G.near - (int) lroundf((G.near - G.far) * lane);
+}
+
+// Streaks behind a car going fast
+PxBox streak_box(const Geo &G, int x, int y) { return box_of(x - 12 * G.cs, y - car_h(G) + 1, 12 * G.cs, car_h(G)); }
+
+void draw_streaks(Px565 &p, const Geo &G, int x, int y, uint32_t t, int seed) {
+  const int cs = G.cs;
+  static const int8_t kRow[3] = {2, 3, 5};
+  for (int k = 0; k < 3; k++) {
+    const int len = (3 + (int) (hash((t / 66) * 3 + k + seed) % 6)) * cs;
+    const int gap = (1 + (int) (hash((t / 66) * 5 + k + seed + 17) % 3)) * cs;
+    p.fill(x - gap - len, y - car_h(G) + 1 + kRow[k] * cs, len, 1, rgb565(k == 1 ? 0x8090A8 : 0x5A6478));
+  }
+}
+
+void draw_car(Px565 &p, const Geo &G, int x, int y, uint32_t body, int frame) {
+  uint16_t pal[16];
+  car_pal(pal, body);
+  px_sprite(p, kSprCar[frame & 1], x, y, pal, G.cs, false);
+}
+
+PxBox car_box(const Geo &G, int x, int y) { return sprite_box(kSprCar[0], x, y, G.cs, false); }
+
+// RACE_WIN: the car, smoke, the flag and confetti
+int win_car_x(const Geo &G) { return (G.w - car_w(G)) / 2 - 2 * G.cs; }
+
+constexpr uint32_t kBurnMs = 2600, kPuffEvery = 110, kPuffLife = 1000;
+// Puff i at t: false while unborn or gone
+bool puff_at(const Geo &G, uint32_t t, int i, int &x, int &y, int &r, int &fade) {
+  const uint32_t born = (uint32_t) i * kPuffEvery;
+  if (born >= kBurnMs || t < born || t >= born + kPuffLife)
+    return false;
+  const int cs = G.cs, age = (int) (t - born);
+  const int wx = win_car_x(G) + 3 * cs;
+  x = wx - age * 16 * cs / (int) kPuffLife - (i % 3) * cs;
+  y = G.near - cs - age * 7 * cs / (int) kPuffLife - (i % 2) * cs;
+  r = cs + age * 2 * cs / (int) kPuffLife;
+  fade = age * 256 / (int) kPuffLife;
+  return true;
+}
+
+PxBox smoke_box(const Geo &G, uint32_t t) {
+  PxBox b{};
+  for (int i = 0; i * kPuffEvery < kBurnMs; i++) {
+    int x, y, r, f;
+    if (puff_at(G, t, i, x, y, r, f))
+      b = box_join(b, box_of(x - r, y - r, 2 * r + 1, 2 * r + 1));
+  }
+  return b;
+}
+
+void draw_smoke(Px565 &p, const Scene &sc, const Geo &G, uint32_t t) {
+  for (int i = 0; i * kPuffEvery < kBurnMs; i++) {
+    int cx, cy, r, f;
+    if (!puff_at(G, t, i, cx, cy, r, f))
+      continue;
+    for (int y = cy - r; y <= cy + r; y++)
+      for (int x = cx - r; x <= cx + r; x++) {
+        const int dx = x - cx, dy = y - cy;
+        if (dx * dx + dy * dy > r * r || x < p.clip.x || y < p.clip.y || x >= p.clip.x + p.clip.w ||
+            y >= p.clip.y + p.clip.h)
+          continue;
+        const uint32_t was = bg_rgb(sc, G, x, y);
+        p.put(x, y, rgb565(mixc(0xD0D0D4, was, 24 + f * 7 / 8)));
+      }
+  }
+}
+
+// The checkered flag on its pole, by the wall
+int flag_pole(const Geo &G) {
+  const int cw = car_w(G);
+  const int a = G.w - 12 * G.cs, b = win_car_x(G) + cw + 10 * G.cs;
+  return a < b ? a : b;
+}
+
+PxBox checker_box(const Geo &G) {
+  const int cs = G.cs;
+  return box_of(flag_pole(G) + cs, G.wall - 14 * cs - cs, 10 * cs, 8 * cs + 2 * cs);
+}
+
+void draw_checker(Px565 &p, const Geo &G, uint32_t t) {
+  const int cs = G.cs, px = flag_pole(G), top = G.wall - 14 * cs;
+  p.fill(px, top, cs, 14 * cs, rgb565(0xC8C8C8));
+  for (int c = 0; c < 10 * cs; c++) {
+    const float a = kTau * (float) (t % 700) / 700 - (float) c / cs * 0.7f;
+    const int dy = (int) lroundf(cs * sinf(a) * (c + cs) / (10 * cs));
+    for (int r = 0; r < 8 * cs; r++) {
+      const bool white = (((c / (2 * cs)) + (r / (2 * cs))) & 1) == 0;
+      p.put(px + cs + c, top + dy + r, rgb565(white ? 0xF0F0F0 : 0x181818));
+    }
+  }
+}
+
+constexpr uint32_t kConfettiMs = 2300;
+int clusters(const Geo &G) { return G.w >= 192 ? 6 : 4; }
+
+// Cluster k's top left; false before it falls
+bool cluster_at(const Geo &G, uint32_t t, int k, int &x, int &y) {
+  const uint32_t start = kConfettiMs + (uint32_t) k * 150;
+  if (t < start)
+    return false;
+  const int n = clusters(G);
+  x = G.w * (2 * k + 1) / (2 * n) - 4 * G.cs;
+  y = -4 * G.cs + (int) ((t - start) * (uint32_t) (G.h * 7 / 10) / 1700);
+  return y < G.h;
+}
+
+PxBox cluster_box(const Geo &G, uint32_t t, int k) {
+  int x, y;
+  if (!cluster_at(G, t, k, x, y))
+    return PxBox{};
+  return box_of(x - G.cs, y - G.cs, 10 * G.cs, 8 * G.cs);
+}
+
+void draw_confetti(Px565 &p, const Geo &G, uint32_t t) {
+  static const uint32_t kBits[] = {0xFFD000, 0xF0F0F0, 0xE03030, 0x3070F0, 0x30C050};
+  const int cs = G.cs;
+  for (int k = 0; k < clusters(G); k++) {
+    int x0, y0;
+    if (!cluster_at(G, t, k, x0, y0))
+      continue;
+    for (int j = 0; j < 5; j++) {
+      const float sway = sinf(t / 160.0f + j * 1.7f + k) * cs;
+      const int x = x0 + (int) ((hash((uint32_t) (k * 5 + j)) % 7) * cs) + (int) lroundf(sway);
+      const int y = y0 + (int) ((hash((uint32_t) (k * 5 + j) + 40) % 5) * cs);
+      const bool flat = ((t / 100 + (uint32_t) j) & 1) != 0;
+      p.fill(x, y, flat ? 2 * cs : cs, flat ? cs : 2 * cs, rgb565(kBits[(k + j) % 5]));
+    }
+  }
+}
+
+}  // namespace
+
+uint32_t course_ms(AnimKind k) {
+  switch (k) {
+    case AnimKind::GOLF_LEAD:
+      return kLeadMs;
+    case AnimKind::GOLF_BIRDIE:
+      return kBirdieMs;
+    case AnimKind::GOLF_WIN:
+      return kGolfWinMs;
+    case AnimKind::RACE_PASS:
+      return kPassMs;
+    case AnimKind::RACE_WIN:
+      return kRaceWinMs;
+    default:
+      return 0;
+  }
+}
+
+int course_boxes(const Scene &sc, uint32_t t, PxBox *out) {
+  const Geo G = geo(sc);
+  const int s = G.s;
+  int n = 0;
+  switch (sc.args.kind) {
+    case AnimKind::GOLF_LEAD: {
+      out[n++] = flag_box(G, s);
+      int x, y, px, py, hx, hy;
+      bool air;
+      if (lead_ball(G, t, x, y, air)) {
+        PxBox b = box_of(x, y, 2 * s, 2 * s);
+        // The trail and the shadow
+        for (uint32_t back : {40u, 80u}) {
+          int tx, ty;
+          bool ta;
+          if (t >= back && lead_ball(G, t - back, tx, ty, ta) && ta)
+            b = box_join(b, box_of(tx, ty, 2 * s, 2 * s));
+        }
+        out[n++] = b;
+        if (air)
+          out[n++] = box_of(x, G.ground, 2 * s, s);
+        if (t < 300)
+          out[n++] = box_of(x, y + 2 * s, s, s);
+      }
+      if (club_at(G, t, px, py, hx, hy))
+        out[n++] = box_join(span_box(px, py, hx, hy, s), box_of(hx - 2 * s, hy - s, 4 * s, 3 * s));
+      break;
+    }
+    case AnimKind::GOLF_BIRDIE: {
+      out[n++] = flag_box(G, 2 * s);
+      int cx, cy, d;
+      putt_ball(G, t, cx, cy, d);
+      if (d > 0)
+        out[n++] = box_of(cx - d / 2, cy - d / 2, d, d);
+      if (t >= kPopMs && t < kPopEnd + 40)
+        out[n++] = box_of(G.pin_x - 13 * s, G.cup_y - 8 * s, 27 * s, 14 * s);
+      break;
+    }
+    case AnimKind::GOLF_WIN: {
+      const Sprite &sp = kSprGolf[SPR_GOLF_TROPHY];
+      int x, y;
+      trophy_at(G, t, x, y);
+      if (t < 1540 || (t >= 1700 && t < 2340))
+        out[n++] = box_of(x, y, sp.w * G.cs, sp.h * G.cs);
+      for (int k = 0; k < kSparks; k++) {
+        int sx, sy;
+        spark_at(G, t, k, sx, sy);
+        if (t >= 1500)
+          out[n++] = box_of(sx - 2 * s, sy - 2 * s, 4 * s + 1, 4 * s + 1);
+      }
+      break;
+    }
+    case AnimKind::RACE_PASS: {
+      int xa, ya, xb, yb;
+      pass_cars(G, t, xa, ya, xb, yb);
+      out[n++] = box_join(car_box(G, xa, ya), streak_box(G, xa, ya));
+      out[n++] = box_join(car_box(G, xb, yb), streak_box(G, xb, yb));
+      break;
+    }
+    case AnimKind::RACE_WIN: {
+      out[n++] = checker_box(G);
+      if (t < kBurnMs + 60)
+        out[n++] = car_box(G, win_car_x(G), G.near);
+      out[n++] = smoke_box(G, t);
+      for (int k = 0; k < clusters(G) && n < kSceneBoxes; k++)
+        out[n++] = cluster_box(G, t, k);
+      break;
+    }
+    default:
+      break;
+  }
+  int m = 0;
+  const PxBox all{0, 0, (int16_t) G.w, (int16_t) G.h};
+  for (int i = 0; i < n; i++) {
+    const PxBox b = box_clip(out[i], all);
+    if (!b.empty())
+      out[m++] = b;
+  }
+  return m;
+}
+
+void course_draw(Px565 &p, const Scene &sc, uint32_t t) {
+  const Geo G = geo(sc);
+  const int s = G.s;
+  p.mirror = false;
+  const PxBox c = box_clip(p.clip, PxBox{0, 0, p.w, p.h});
+  for (int y = c.y; y < c.y + c.h; y++)
+    for (int x = c.x; x < c.x + c.w; x++)
+      p.px[y * p.stride + x] = rgb565(bg_rgb(sc, G, x, y));
+  switch (sc.args.kind) {
+    case AnimKind::GOLF_LEAD: {
+      draw_flag(p, G, t, s, 900);
+      int px, py, hx, hy, x, y;
+      bool air;
+      if (lead_ball(G, t, x, y, air)) {
+        if (t < 300)
+          p.fill(x, y + 2 * s, s, s, rgb565(0xD8D8D8));  // the tee peg
+        if (air) {
+          p.fill(x, G.ground, 2 * s, s, rgb565(0x184A22));
+          for (uint32_t back : {80u, 40u}) {
+            int tx, ty;
+            bool ta;
+            if (t >= back && lead_ball(G, t - back, tx, ty, ta) && ta)
+              p.fill(tx + s / 2, ty + s / 2, s, s, rgb565(back == 80 ? 0x4A4A4A : 0x8A8A8A));
+          }
+        }
+        draw_ball(p, x, y, 2 * s);
+      }
+      if (club_at(G, t, px, py, hx, hy)) {
+        draw_line(p, px, py, hx, hy, s, rgb565(0xB4B4B4));
+        p.fill(hx - 2 * s, hy - s, 4 * s, 2 * s, rgb565(0x5A5A62));
+      }
+      break;
+    }
+    case AnimKind::GOLF_BIRDIE: {
+      const bool shake = t >= kPopMs && t < kPopMs + 700;
+      draw_flag(p, G, t, shake ? 2 * s : s, shake ? 240 : 1000);
+      int cx, cy, d;
+      putt_ball(G, t, cx, cy, d);
+      if (d > 0)
+        draw_ball(p, cx - d / 2, cy - d / 2, d);
+      if (t >= kPopMs && t < kPopEnd)
+        for (int k = 0; k < 6; k++) {
+          int x, y;
+          pop_at(G, t, k, x, y);
+          p.fill(x, y, s, s, rgb565(mixc(kSpark, 0x3EA84C, (int) (256 * phase(t, kPopMs, kPopEnd)))));
+        }
+      break;
+    }
+    case AnimKind::GOLF_WIN: {
+      draw_trophy(p, G, t);
+      for (int k = 0; k < kSparks; k++) {
+        int x, y;
+        const int r = spark_at(G, t, k, x, y);
+        if (r > 0)
+          draw_spark(p, x, y, r, s);
+      }
+      break;
+    }
+    case AnimKind::RACE_PASS: {
+      int xa, ya, xb, yb;
+      pass_cars(G, t, xa, ya, xb, yb);
+      const int frame = (int) (t / 60);
+      // The far lane first
+      const bool b_far = yb < ya;
+      for (int k = 0; k < 2; k++) {
+        const bool b = (k == 0) == b_far;
+        draw_streaks(p, G, b ? xb : xa, b ? yb : ya, t, b ? 7 : 3);
+        draw_car(p, G, b ? xb : xa, b ? yb : ya, b ? kCarB : kCarA, frame + k);
+      }
+      break;
+    }
+    case AnimKind::RACE_WIN: {
+      draw_checker(p, G, t);
+      draw_smoke(p, sc, G, t);
+      draw_car(p, G, win_car_x(G), G.near, kCarWin, t < kBurnMs ? (int) (t / 50) : 0);
+      draw_confetti(p, G, t);
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+CoursePose course_pose(const Scene &sc, uint32_t t) {
+  const Geo G = geo(sc);
+  CoursePose r;
+  switch (sc.args.kind) {
+    case AnimKind::GOLF_LEAD: {
+      int x, y;
+      bool air;
+      r.shown = lead_ball(G, t, x, y, air);
+      r.x = (int16_t) x;
+      r.y = (int16_t) y;
+      r.x2 = (int16_t) G.pin_x;
+      break;
+    }
+    case AnimKind::GOLF_BIRDIE: {
+      int x, y, d;
+      putt_ball(G, t, x, y, d);
+      r.shown = d > 0;
+      r.x = (int16_t) x;
+      r.y = (int16_t) y;
+      r.x2 = (int16_t) G.pin_x;
+      break;
+    }
+    case AnimKind::GOLF_WIN: {
+      int x, y;
+      trophy_at(G, t, x, y);
+      r.shown = y < G.h;
+      r.x = (int16_t) x;
+      r.y = (int16_t) y;
+      break;
+    }
+    case AnimKind::RACE_PASS: {
+      int xa, ya, xb, yb;
+      pass_cars(G, t, xa, ya, xb, yb);
+      r.shown = true;
+      r.x = (int16_t) xb;
+      r.y = (int16_t) yb;
+      r.x2 = (int16_t) xa;
+      break;
+    }
+    case AnimKind::RACE_WIN:
+      r.shown = true;
+      r.x = (int16_t) win_car_x(G);
+      r.y = (int16_t) G.near;
+      break;
+    default:
+      break;
+  }
+  return r;
+}
+
+}  // namespace espn

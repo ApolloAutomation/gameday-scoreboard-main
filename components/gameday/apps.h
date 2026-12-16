@@ -22,6 +22,7 @@
 #include "idle.h"
 #include "leagues.h"
 #include "panel_text.h"
+#include "anim_kind.h"
 #include "poll_timing.h"
 #include "recap.h"
 #include "source_hockeytech.h"
@@ -244,7 +245,11 @@ struct AppSky {
   uint32_t tail{0};
   uint32_t seed{0};  // the plane's: clouds and stars
   uint32_t home{0};  // the home's: its land
+  uint8_t scene{0};  // kSkyPlane, kSkyGreen or kSkyOval
+  uint8_t pad2[3]{};
 };
+// The plane's sky, a golf green, a racing oval
+enum : uint8_t { kSkyPlane = 0, kSkyGreen = 1, kSkyOval = 2 };
 static_assert(std::has_unique_object_representations_v<AppSky>, "AppSky compares as bytes");
 constexpr int kAppSkyMaxW = 128, kAppSkyMaxH = 48;
 
@@ -600,6 +605,22 @@ inline struct tm app_local(int64_t epoch) {
   return out;
 }
 
+// A celebration a display asks to play once.
+struct AppCue {
+  AnimArgs args;
+  std::string say, score;  // the caption's lines; say holds '|' choices
+};
+
+// What decides whether a display's cue plays now.
+struct CueGate {
+  bool main{false};        // it fills the main area
+  bool dim{false};         // Off or dim
+  bool area2_live{false};  // the second area shows a live game
+  bool busy{false};        // a scene or splash is up
+};
+// All must hold, else the cue is dropped.
+inline bool app_cue_ok(const CueGate &g) { return g.main && !g.dim && !g.area2_live && !g.busy; }
+
 // Main loop only, except parse (the fetch task).
 class App {
  public:
@@ -667,6 +688,10 @@ class App {
   virtual void photo_failed(int64_t /*now*/) {}
   // The sky at home now, if it knows; false for none.
   virtual bool sky(int64_t /*now*/, SkyNow & /*out*/) const { return false; }
+  // After apply: a celebration to play, taken once.
+  virtual bool cue(AppCue & /*out*/) { return false; }
+  // The cue it took played
+  virtual void cue_played(AnimKind /*k*/) {}
 };
 
 // The displays this firmware has, by Display.

@@ -16,7 +16,7 @@ class NascarApp final : public BoardApp {
   ~NascarApp() override;
   Display id() const override { return Display::NASCAR; }
   const char *const *set_keys() const override;
-  // keys: nascarfollow, nascarunfollow
+  // keys: nascarfollow, nascarunfollow, nascaranim
   AppSet set(const std::string &key, const std::string &value) override;
   // While a race runs, as a game on
   bool busy(int64_t now) const override;
@@ -49,6 +49,9 @@ class NascarApp final : public BoardApp {
   const char *last_head_() const override { return "LAST RACE"; }
   bool checker_() const override { return true; }
   std::string ticker_(LbCard c, int64_t now) const override;
+  CueView cue_view_() const override;
+  AnimKind cue_of_(const CueView &prev, const CueView &cur, AppCue *out) const override;
+  uint8_t scene_() const override;
 
  private:
   bool race_window_(int64_t now) const;

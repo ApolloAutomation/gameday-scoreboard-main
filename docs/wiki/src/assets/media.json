@@ -2032,12 +2032,12 @@
  {
   "file": "panel/golf-display-live-128x128.png",
   "alt": "Golf display leaderboard filling a 2x2 panel",
-  "shows": "Eight rows and the gold line T15 Wannasaen -8 thru 14 under them.",
+  "shows": "Eight rows and the gold line T15 Wannasaen -8 thru 14 under them. The green below.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 2025,
+  "bytes": 4423,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2050,12 +2050,12 @@
  {
   "file": "panel/golf-display-follow-128x64.png",
   "alt": "Golf display Following card",
-  "shows": "Following, Round 3, and 15 Wannasaen -8 14 in gold.",
+  "shows": "Following, Round 3, and 15 Wannasaen -8 14 in gold. The green below.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 880,
+  "bytes": 2808,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2068,12 +2068,12 @@
  {
   "file": "panel/golf-display-next-128x64.png",
   "alt": "Golf display: the next event",
-  "shows": "NEXT Thu, Charles Schwab Cup Championship, Nov 12-15 and Phoenix Country Club.",
+  "shows": "NEXT Thu, Charles Schwab Cup Championship, Nov 12-15 and Phoenix Country Club. The green to the right.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 945,
+  "bytes": 2636,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2086,12 +2086,12 @@
  {
   "file": "panel/golf-display-final-128x64.png",
   "alt": "Golf display: the final",
-  "shows": "FINAL, HITT, Won at -20, and places 2 to 5 on the right.",
+  "shows": "FINAL, HITT, Won at -20, and places 2 to 5 on the right. The green below Won at.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1280,
+  "bytes": 3029,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2140,12 +2140,12 @@
  {
   "file": "panel/nascar-live-128x128.png",
   "alt": "NASCAR display running order filling a 2x2 panel",
-  "shows": "Eight rows and the gold line 22 Dillon #10 +2L under them.",
+  "shows": "Eight rows and the gold line 22 Dillon #10 +2L under them. The oval below.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 2281,
+  "bytes": 3574,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2158,12 +2158,12 @@
  {
   "file": "panel/nascar-follow-128x64.png",
   "alt": "NASCAR display Following card",
-  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold.",
+  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold. The oval below.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1118,
+  "bytes": 2027,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2176,12 +2176,12 @@
  {
   "file": "panel/nascar-next-128x64.png",
   "alt": "NASCAR display: the next race and its countdown",
-  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway.",
+  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval to the right.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1174,
+  "bytes": 1861,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2194,12 +2194,12 @@
  {
   "file": "panel/nascar-next-128x128.png",
   "alt": "NASCAR display: the next race filling a 2x2 panel",
-  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the track.",
+  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the track. The oval below.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 1558,
+  "bytes": 2931,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2212,18 +2212,144 @@
  {
   "file": "panel/nascar-final-128x64.png",
   "alt": "NASCAR display: the final",
-  "shows": "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip.",
+  "shows": "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip. The oval beside the strip.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1467,
+  "bytes": 2391,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
    {
     "page": "using/racing.md",
     "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-lead-128x64.gif",
+  "alt": "Golf new leader animation on a 128x64 panel",
+  "shows": "NEW LEADER: the club swings, the ball flies to the pin, hops and rolls up beside it.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 26891,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-birdie-128x64.gif",
+  "alt": "Golf birdie animation on a 128x64 panel",
+  "shows": "BIRDIE!: the putt rolls across the green and drops, and the flag shakes.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 21028,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-win-128x128.gif",
+  "alt": "Golf winner animation on a 2x2 panel",
+  "shows": "WINNER!: a two-handled cup rises into the light and sparkles.",
+  "kind": "animation",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 81295,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-scene-256x64.gif",
+  "alt": "Golf display leaderboard with the green beside it across four panels",
+  "shows": "The leaderboard in the middle, the green and its waving flag to the right, a ball flying in.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 32101,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-anim-pass-128x64.gif",
+  "alt": "NASCAR new leader animation on a 128x64 panel",
+  "shows": "NEW LEADER: the second car drafts, pulls out and slingshots past.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 66582,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-anim-win-128x64.gif",
+  "alt": "NASCAR winner animation on a 128x64 panel",
+  "shows": "WINNER!: a burnout in smoke, the checkered flag waving, then confetti.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 153163,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-scene-128x64.gif",
+  "alt": "NASCAR display Following card with the oval under it",
+  "shows": "Following and Lap 143/500 over the oval, six cars drafting round.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 33703,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
    }
   ]
  },
@@ -2734,8 +2860,8 @@
   "kind": "screenshot",
   "panel": null,
   "width": 1090,
-  "height": 1003,
-  "bytes": 43673,
+  "height": 1500,
+  "bytes": 73850,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -2756,8 +2882,8 @@
   "kind": "screenshot",
   "panel": null,
   "width": 1090,
-  "height": 908,
-  "bytes": 35690,
+  "height": 1417,
+  "bytes": 65148,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
