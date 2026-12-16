@@ -13,6 +13,7 @@
 #include "app_flights.h"
 #include "app_weather.h"
 #include "app_markets.h"
+#include "creators.h"
 #include "follow.h"
 #include "players.h"
 #include "set_request.h"
@@ -83,6 +84,7 @@ struct Settings {
   flights::Prefs flights;
   // Weather's own (app_weather.h)
   wx::Prefs weather;
+  creators::Prefs creators;  // Creator Stats' accounts (creators.h)
 };
 constexpr int kFavMax = 16;
 constexpr int kMaxCols = 4;
@@ -234,6 +236,13 @@ void load(Settings &s, JsonObjectConst o) {
       if (market_put(s.markets.blob, 0, market_symbol(m["sym"] | "", kind)) == 0)
         printf("FAIL set_cases.json: a start symbol doesn't fit: %s\n", m["sym"] | "");
     }
+  }
+  if (o["creators"].is<JsonArrayConst>()) {
+    s.creators = creators::Prefs{};
+    for (JsonObjectConst a : o["creators"].as<JsonArrayConst>())
+      if (creators::creators_set(s.creators, "cr", std::string("0,") + (a["svc"] | "") + "," + (a["handle"] | "")) !=
+          AppSet::CHANGED)
+        printf("FAIL set_cases.json: a start account doesn't parse: %s\n", a["handle"] | "");
   }
   if (o["flights"].is<JsonObjectConst>()) {
     JsonObjectConst f = o["flights"];
@@ -511,6 +520,13 @@ void state_doc(const Settings &s, JsonDocument &doc) {
     o["sym"] = (const char *) shown.syms[i].sym;
     o["kind"] = market_kind_key((MarketKind) shown.syms[i].kind);
   }
+  JsonArray accounts = doc["creators"].to<JsonArray>();
+  for (int i = 0; i < creators::slot_count(s.creators); i++) {
+    JsonObject o = accounts.add<JsonObject>();
+    o["slot"] = i + 1;
+    o["svc"] = creators::svc_key(creators::slot_svc(s.creators.slots[i]));
+    o["handle"] = (const char *) s.creators.slots[i].handle;
+  }
 }
 
 void test_fixture_cases() {
@@ -542,6 +558,9 @@ void test_fixture_cases() {
     if (display_has(s.displays, (int) Display::WEATHER))
       for (const char *const *k = wx::kWeatherSetKeys; *k != nullptr; k++)
         take(*k);
+    if (display_has(s.displays, (int) Display::CREATORS))
+      for (const char *const *k = creators::kCreatorSetKeys; *k != nullptr; k++)
+        take(*k);
     int status = kv.empty() ? 400 : 200;
     SCHECK(status == (c["status"] | 200), "%s: status %d", name, status);
     SetOp op;
@@ -550,6 +569,8 @@ void test_fixture_cases() {
         apply(s, op);
       else if (p.first.rfind("mkt", 0) == 0)  // app_set_: the display's own set
         markets_set(s.markets, market_defaults(), p.first, p.second);
+      else if (p.first.rfind("cr", 0) == 0)
+        creators::creators_set(s.creators, p.first, p.second);
       else if (p.first == "wxticker" && (p.second == "0" || p.second == "1"))
         s.weather.ticker = p.second == "1";
       else
