@@ -176,7 +176,7 @@ static void read_score(JsonVariantConst v, GolfRow &r) {
 }
 
 // "-3(7)" or "E(F)": this round to par.
-static void read_today(const std::string &s, GolfRow &r) {
+static void read_today(const std::string &s, GolfRowExt &r) {
   if (!s.empty() && s[0] == 'E') {
     r.today_known = true;
     return;
@@ -189,8 +189,7 @@ static void read_today(const std::string &s, GolfRow &r) {
   r.today_known = true;
 }
 
-// One competitor's row; the ext fields read 0 without them.
-static void read_golf_row(JsonVariantConst c, uint8_t place, uint32_t id, GolfRow &r) {
+static void read_golf_row(JsonVariantConst c, uint8_t place, GolfRow &r) {
   JsonVariantConst st = field(c, "status");
   r.place = place;
   std::string name = ascii_fold(text(c, "lastName"));
@@ -203,16 +202,27 @@ static void read_golf_row(JsonVariantConst c, uint8_t place, uint32_t id, GolfRo
   r.thru = (uint8_t) clamp_int(field(st, "thru"), 0, 18, 0);
   r.tee_epoch = when(st, "teeTime");
   r.winner = flag(c, "winner");
-  r.id = id;
-  read_today(text(st, "todayDetail"), r);
-  r.move = (int8_t) clamp_int(field(c, "movement"), -99, 99, 0);
-  r.start_hole = (uint8_t) clamp_int(field(st, "startHole"), 0, 18, 0);
+}
+
+// The Golf display's extras for one competitor.
+static GolfRowExt read_golf_x(JsonVariantConst c, uint32_t id) {
+  JsonVariantConst st = field(c, "status");
+  GolfRowExt x;
+  x.id = id;
+  read_today(text(st, "todayDetail"), x);
+  x.move = (int8_t) clamp_int(field(c, "movement"), -99, 99, 0);
+  x.start_hole = (uint8_t) clamp_int(field(st, "startHole"), 0, 18, 0);
+  return x;
 }
 
 int golf_from_doc(JsonObjectConst root, GameSnapshot &out, GolfExt *ext) {
   if (ext != nullptr) {
-    for (GolfRow &f : ext->follow)
-      f = GolfRow{};
+    for (size_t k = 0; k < kFollowMax; k++) {
+      ext->follow[k] = GolfRow{};
+      ext->follow_x[k] = GolfRowExt{};
+    }
+    for (GolfRowExt &x : ext->rows_x)
+      x = GolfRowExt{};
     ext->n_field = 0;
   }
   JsonVariantConst league = root["sports"][0]["leagues"][0];
@@ -285,12 +295,22 @@ int golf_from_doc(JsonObjectConst root, GameSnapshot &out, GolfExt *ext) {
     if (!keep_row && follow < 0)
       continue;
     GolfRow r;
-    read_golf_row(c, place, id, r);
-    if (follow >= 0)
+    read_golf_row(c, place, r);
+    const GolfRowExt x = ext != nullptr ? read_golf_x(c, id) : GolfRowExt{};
+    if (follow >= 0) {
       ext->follow[follow] = r;
+      ext->follow_x[follow] = x;
+    }
     if (!keep_row)
       continue;
+    const size_t ai = (size_t) (at - kept.begin());
     kept.insert(at, std::make_pair(order, r));
+    if (ext != nullptr) {
+      // Extras move with their rows
+      for (size_t i = kept.size() - 1; i > ai; i--)
+        ext->rows_x[i] = ext->rows_x[i - 1];
+      ext->rows_x[ai] = x;
+    }
     if (kept.size() > kGolfRows)
       kept.pop_back();
   }
@@ -307,7 +327,7 @@ int golf_from_doc(JsonObjectConst root, GameSnapshot &out, GolfExt *ext) {
     g.rows.push_back(k.second);
   }
   for (size_t k = 0; ext != nullptr && k < kFollowMax; k++)
-    if (ext->follow[k].id != 0)
+    if (ext->follow_x[k].id != 0)
       settle(ext->follow[k]);
   s.valid = true;
   out = std::move(s);

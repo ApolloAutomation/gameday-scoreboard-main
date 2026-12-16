@@ -384,9 +384,10 @@ LbCard BoardApp::card(int64_t now, uint32_t *left) const {
 }
 
 BoardApp::Read BoardApp::next_read(int64_t now, int64_t &at) const {
-  const int64_t h = this->refresh_ || this->ok_[(int) Read::HEADER] == 0
-                        ? 0
-                        : this->ok_[(int) Read::HEADER] + (int64_t) (this->header_poll_ms_(now) / 1000);
+  // After Game Day's read, its next one comes first
+  const uint32_t poll = this->header_poll_ms_(now);
+  const int64_t wait = (int64_t) (this->shared_ ? poll / 2 * 3 : poll) / 1000;
+  const int64_t h = this->refresh_ || this->ok_[(int) Read::HEADER] == 0 ? 0 : this->ok_[(int) Read::HEADER] + wait;
   int64_t c = kNever;
   if (this->ok_[(int) Read::HEADER] != 0 && this->needs_calendar_()) {
     const int64_t tried = this->last_[(int) Read::CALENDAR];
@@ -428,7 +429,7 @@ bool BoardApp::request(int64_t now, AppRequest &out) {
   out = AppRequest{};
   if (r == Read::HEADER) {
     out.url = header_url(this->league_());
-    this->refresh_ = false;
+    this->refresh_ = this->shared_ = false;
   } else {
     out.url = golf_calendar_url(this->league_(), now, this->cal_pass_ == 1);
     this->cal_after_ = this->snap_.event_id;
@@ -437,6 +438,14 @@ bool BoardApp::request(int64_t now, AppRequest &out) {
   this->inflight_ = r;
   this->last_[(int) r] = now;
   this->last_any_ = now;
+  return true;
+}
+
+bool BoardApp::share(League league) {
+  if (league != this->league_() || this->inflight_ != Read::NONE)
+    return false;
+  this->inflight_ = Read::HEADER;
+  this->shared_ = true;
   return true;
 }
 
@@ -489,6 +498,7 @@ void BoardApp::apply(bool ok, int64_t now) {
     return;
   }
   this->stale_reads_ = 0;
+  this->refresh_ = false;
   this->header_take_(now);
 }
 
@@ -600,20 +610,20 @@ static std::string event_days(int64_t start, int64_t end) {
 
 static std::string signed_par(int n) { return n == 0 ? std::string("E") : (n > 0 ? "+" : "") + std::to_string(n); }
 
-std::string golf_follow_text(const GolfRow &r, GolfPhase phase) {
+std::string golf_follow_text(const GolfRow &r, const GolfRowExt &x, GolfPhase phase) {
   std::string s = std::string(r.name) + " " + golf_place_text(r) + " " + golf_score_text(r);
   if (phase == GolfPhase::FINAL)
     return s;
-  if (r.today_known && r.state != 'p')
-    s += ", today " + signed_par(r.today);
+  if (x.today_known && r.state != 'p')
+    s += ", today " + signed_par(x.today);
   if (r.state == 'i' && r.thru > 0)
     s += " thru " + std::to_string(r.thru);
   else if (r.state == 'p' && r.tee[0] != '\0')
     s += ", tees off " + std::string(r.tee);
-  if (r.move < 0)
-    s += ", up " + std::to_string(-r.move);
-  else if (r.move > 0)
-    s += ", down " + std::to_string(r.move);
+  if (x.move < 0)
+    s += ", up " + std::to_string(-x.move);
+  else if (x.move > 0)
+    s += ", down " + std::to_string(x.move);
   return s;
 }
 
@@ -651,9 +661,7 @@ AppSet GolfApp::set(const std::string &key, const std::string &value) {
     this->prefs_.tour = (uint8_t) tour;
     // Another tour: its own event, field and winner
     this->reset_reads_();
-    for (GolfRow &r : this->ext_.follow)
-      r = GolfRow{};
-    this->ext_.n_field = 0;
+    this->ext_ = GolfExt{};
     return AppSet::CHANGED;
   }
   if (key == "golffollow" || key == "golfunfollow")
@@ -686,8 +694,11 @@ void GolfApp::header_take_(int64_t /*now*/) {
     this->snap_ = std::move(this->p_snap_);
   else
     this->snap_.clear();
-  for (size_t k = 0; k < kFollowMax; k++)
+  for (size_t k = 0; k < kFollowMax; k++) {
     this->ext_.follow[k] = this->p_ext_.follow[k];
+    this->ext_.follow_x[k] = this->p_ext_.follow_x[k];
+  }
+  memcpy(this->ext_.rows_x, this->p_ext_.rows_x, sizeof(this->ext_.rows_x));
   // Between events the last field stays for the search
   if (this->p_ext_.n_field > 0) {
     memcpy(this->ext_.field, this->p_ext_.field, sizeof(this->ext_.field));
@@ -753,8 +764,8 @@ bool GolfApp::needs_calendar_() const {
 
 size_t GolfApp::following_() const {
   size_t n = 0;
-  for (const GolfRow &r : this->ext_.follow)
-    n += this->followed_(r.id) ? 1 : 0;
+  for (const GolfRowExt &x : this->ext_.follow_x)
+    n += this->followed_(x.id) ? 1 : 0;
   return n;
 }
 
@@ -764,14 +775,17 @@ const FieldName *GolfApp::field_(size_t &n) const {
 }
 
 void GolfApp::follow_state_(JsonObject o, size_t k) const {
-  for (const GolfRow &r : this->ext_.follow)
-    if (r.id != 0 && r.id == this->prefs_.follow[k].id) {
+  for (size_t i = 0; i < kFollowMax; i++) {
+    const GolfRow &r = this->ext_.follow[i];
+    const uint32_t id = this->ext_.follow_x[i].id;
+    if (id != 0 && id == this->prefs_.follow[k].id) {
       o["pos"] = golf_place_text(r);
       o["score"] = golf_score_text(r);
       const std::string thru = golf_thru_text(r, this->snap_.golf.phase);
       if (!thru.empty())
         o["thru"] = thru;
     }
+  }
 }
 
 void GolfApp::phase_state_(JsonObject out) const {
@@ -795,9 +809,9 @@ void GolfApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const {
     l.status_color = golf_round_color(this->snap_);
     if (wide)
       l.title = "Following";
-    for (const GolfRow &r : this->ext_.follow)
-      if (this->followed_(r.id) && l.name.size() < rows)
-        golf_row(l, r, phase, wide, kLbFollowInk);
+    for (size_t k = 0; k < kFollowMax; k++)
+      if (this->followed_(this->ext_.follow_x[k].id) && l.name.size() < rows)
+        golf_row(l, this->ext_.follow[k], phase, wide, kLbFollowInk);
     return;
   }
   l = golf_lines(this->snap_, wide);
@@ -807,7 +821,7 @@ void GolfApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const {
   bool shown[kFollowMax]{};
   for (size_t i = 0; i < l.name.size(); i++)
     for (size_t k = 0; k < kFollowMax; k++)
-      if (this->followed_(all[i].id) && this->ext_.follow[k].id == all[i].id) {
+      if (this->followed_(this->ext_.rows_x[i].id) && this->ext_.follow_x[k].id == this->ext_.rows_x[i].id) {
         shown[k] = true;
         if (!all[i].winner)
           l.name_color[i] = (int) kLbFollowInk;
@@ -815,7 +829,7 @@ void GolfApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const {
   // One followed further down takes the last row
   for (size_t k = 0; k < kFollowMax && l.name.size() == rows && rows > 1 && rows <= kGolfBoardRows; k++) {
     const GolfRow &r = this->ext_.follow[k];
-    if (shown[k] || !this->followed_(r.id))
+    if (shown[k] || !this->followed_(this->ext_.follow_x[k].id))
       continue;
     drop_row(l);
     golf_row(l, r, phase, wide, kLbFollowInk);
@@ -825,7 +839,7 @@ void GolfApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const {
 
 std::string GolfApp::strip_line_(size_t k, size_t chars) const {
   const GolfRow &r = this->ext_.follow[k];
-  if (!this->followed_(r.id))
+  if (!this->followed_(this->ext_.follow_x[k].id))
     return "";
   std::string s = golf_place_text(r) + " " + r.name + " " + golf_score_text(r);
   const std::string thru = golf_thru_text(r, this->snap_.golf.phase);
@@ -862,9 +876,9 @@ std::string GolfApp::ticker_(LbCard c, int64_t /*now*/) const {
   const GolfPhase phase = s.golf.phase;
   std::string t;
   if (c == LbCard::FOLLOW) {
-    for (const GolfRow &r : this->ext_.follow)
-      if (this->followed_(r.id))
-        detail::add_part(t, golf_follow_text(r, phase));
+    for (size_t k = 0; k < kFollowMax; k++)
+      if (this->followed_(this->ext_.follow_x[k].id))
+        detail::add_part(t, golf_follow_text(this->ext_.follow[k], this->ext_.follow_x[k], phase));
     return t;
   }
   const bool pre = s.valid && phase == GolfPhase::PRE;
@@ -902,16 +916,16 @@ static std::string ordinal(unsigned n) {
   return std::to_string(n) + suf;
 }
 
-std::string nascar_follow_text(const RaceRow &r) {
+std::string nascar_follow_text(const RaceRow &r, const RaceRowExt &x) {
   std::string s = (r.num[0] != '\0' ? "#" + std::string(r.num) + " " : std::string()) + r.name + " P" +
                   racing_pos_text(r);
   const std::string d = racing_detail_long(r);
   if (!d.empty())
     s += ", " + d;
-  if (r.laps_led > 0)
-    s += ", led " + std::to_string(r.laps_led) + (r.laps_led == 1 ? " lap" : " laps");
-  if (r.start > 0)
-    s += ", started " + ordinal(r.start);
+  if (x.laps_led > 0)
+    s += ", led " + std::to_string(x.laps_led) + (x.laps_led == 1 ? " lap" : " laps");
+  if (x.start > 0)
+    s += ", started " + ordinal(x.start);
   return s;
 }
 
@@ -947,7 +961,25 @@ AppSet NascarApp::set(const std::string &key, const std::string &value) {
 
 bool NascarApp::busy(int64_t now) const {
   const int64_t heard = this->ok_[(int) Read::HEADER];
-  return heard != 0 && now - heard < 15 * 60 && racing_on_track(this->snap_, now);
+  if (heard != 0 && now - heard < 15 * 60 && racing_on_track(this->snap_, now))
+    return true;
+  return this->race_window_(now);
+}
+
+// Reads that stop mid-race keep it up
+bool NascarApp::race_window_(int64_t now) const {
+  const GameSnapshot &s = this->snap_;
+  const int64_t start = s.race.race_epoch;
+  if (!s.valid || start <= 0 || s.race.phase == RacePhase::FINAL || s.race.phase == RacePhase::OFF)
+    return false;
+  return now >= start - 10 * 60 && now < start + 5 * kHour;
+}
+
+uint32_t NascarApp::night_poll_ms(int64_t now) const {
+  if (!this->race_window_(now))
+    return 0;
+  const uint32_t ms = this->poll_ms(now);
+  return ms == 0 ? 1 : ms;
 }
 
 void NascarApp::header_filter_(JsonDocument &f) const { detail::fill_racing_filter_ext(f); }
@@ -972,8 +1004,11 @@ void NascarApp::header_take_(int64_t /*now*/) {
     this->snap_.clear();
   // NASCAR's flag field is unproven: lap words only
   this->snap_.race.flag = 0;
-  for (size_t k = 0; k < kFollowMax; k++)
+  for (size_t k = 0; k < kFollowMax; k++) {
     this->ext_.follow[k] = this->p_ext_.follow[k];
+    this->ext_.follow_x[k] = this->p_ext_.follow_x[k];
+  }
+  memcpy(this->ext_.rows_x, this->p_ext_.rows_x, sizeof(this->ext_.rows_x));
   if (this->p_ext_.n_field > 0) {
     memcpy(this->ext_.field, this->p_ext_.field, sizeof(this->ext_.field));
     this->ext_.n_field = this->p_ext_.n_field;
@@ -982,9 +1017,12 @@ void NascarApp::header_take_(int64_t /*now*/) {
   if (g.phase != RacePhase::FINAL || g.kind != RaceKind::RACE)
     return;
   const RaceRow *win = nullptr;
-  for (const RaceRow &r : g.rows)
-    if (r.winner && win == nullptr)
-      win = &r;
+  uint16_t led = 0;
+  for (size_t i = 0; i < g.rows.size(); i++)
+    if (g.rows[i].winner && win == nullptr) {
+      win = &g.rows[i];
+      led = i < kRaceRows ? this->ext_.rows_x[i].laps_led : 0;
+    }
   if (win == nullptr)
     return;
   LbWin &x = this->won_;
@@ -993,8 +1031,8 @@ void NascarApp::header_take_(int64_t /*now*/) {
   GolfRow::put(x.event, sizeof(x.event), racing_event_name(this->snap_.game_name, sizeof(x.event) - 1));
   GolfRow::put(x.winner, sizeof(x.winner), racing_name_fit(win->name, sizeof(x.winner) - 1));
   std::string line = win->num[0] != '\0' ? "#" + std::string(win->num) : std::string();
-  if (win->laps_led > 0)
-    line += (line.empty() ? "Led " : ", led ") + std::to_string(win->laps_led) + " laps";
+  if (led > 0)
+    line += (line.empty() ? "Led " : ", led ") + std::to_string(led) + " laps";
   GolfRow::put(x.line, sizeof(x.line), line);
   for (const RaceRow &r : g.rows) {
     if (&r == win || x.n_top >= 4)
@@ -1032,8 +1070,8 @@ bool NascarApp::needs_calendar_() const {
 
 size_t NascarApp::following_() const {
   size_t n = 0;
-  for (const RaceRow &r : this->ext_.follow)
-    n += this->followed_(r.id) ? 1 : 0;
+  for (const RaceRowExt &x : this->ext_.follow_x)
+    n += this->followed_(x.id) ? 1 : 0;
   return n;
 }
 
@@ -1043,15 +1081,18 @@ const FieldName *NascarApp::field_(size_t &n) const {
 }
 
 void NascarApp::follow_state_(JsonObject o, size_t k) const {
-  for (const RaceRow &r : this->ext_.follow)
-    if (r.id != 0 && r.id == this->prefs_.follow[k].id) {
+  for (size_t i = 0; i < kFollowMax; i++) {
+    const RaceRow &r = this->ext_.follow[i];
+    const RaceRowExt &x = this->ext_.follow_x[i];
+    if (x.id != 0 && x.id == this->prefs_.follow[k].id) {
       o["pos"] = racing_pos_text(r);
-      if (r.laps_led > 0)
-        o["led"] = r.laps_led;
+      if (x.laps_led > 0)
+        o["led"] = x.laps_led;
       const std::string d = racing_detail_long(r);
       if (!d.empty())
         o["detail"] = d;
     }
+  }
 }
 
 void NascarApp::phase_state_(JsonObject out) const {
@@ -1074,9 +1115,9 @@ void NascarApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const
     band_words(l, this->snap_, false);
     if (wide)
       l.title = "Following";
-    for (const RaceRow &r : this->ext_.follow)
-      if (this->followed_(r.id) && l.name.size() < rows)
-        race_row(l, r, wide, kLbFollowInk);
+    for (size_t k = 0; k < kFollowMax; k++)
+      if (this->followed_(this->ext_.follow_x[k].id) && l.name.size() < rows)
+        race_row(l, this->ext_.follow[k], wide, kLbFollowInk);
     return;
   }
   l = racing_lines(this->snap_, wide);
@@ -1087,7 +1128,7 @@ void NascarApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const
   bool shown[kFollowMax]{};
   for (size_t i = 0; i < l.name.size(); i++)
     for (size_t k = 0; k < kFollowMax; k++)
-      if (this->followed_(all[i].id) && this->ext_.follow[k].id == all[i].id) {
+      if (this->followed_(this->ext_.rows_x[i].id) && this->ext_.follow_x[k].id == this->ext_.rows_x[i].id) {
         shown[k] = true;
         if (!all[i].winner)
           l.name_color[i] = (int) kLbFollowInk;
@@ -1095,7 +1136,7 @@ void NascarApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const
   // One followed further back takes the last row
   for (size_t k = 0; k < kFollowMax && l.name.size() == rows && rows > 1 && rows <= kGolfBoardRows; k++) {
     const RaceRow &r = this->ext_.follow[k];
-    if (shown[k] || !this->followed_(r.id))
+    if (shown[k] || !this->followed_(this->ext_.follow_x[k].id))
       continue;
     drop_row(l);
     race_row(l, r, wide, kLbFollowInk);
@@ -1105,7 +1146,8 @@ void NascarApp::lines_(size_t rows, bool wide, bool follow, BoardLines &l) const
 
 std::string NascarApp::strip_line_(size_t k, size_t chars) const {
   const RaceRow &r = this->ext_.follow[k];
-  if (!this->followed_(r.id))
+  const uint16_t led = this->ext_.follow_x[k].laps_led;
+  if (!this->followed_(this->ext_.follow_x[k].id))
     return "";
   std::string s = racing_pos_text(r) + " " + r.name;
   if (r.num[0] != '\0')
@@ -1113,8 +1155,8 @@ std::string NascarApp::strip_line_(size_t k, size_t chars) const {
   const std::string d = racing_detail_text(r);
   if (!d.empty())
     s += " " + d;
-  if (r.laps_led > 0)
-    s += " led " + std::to_string(r.laps_led);
+  if (led > 0)
+    s += " led " + std::to_string(led);
   return f1_fit(s, chars);
 }
 
@@ -1150,9 +1192,9 @@ std::string NascarApp::ticker_(LbCard c, int64_t now) const {
   const GameSnapshot &s = this->snap_;
   std::string t;
   if (c == LbCard::FOLLOW) {
-    for (const RaceRow &r : this->ext_.follow)
-      if (this->followed_(r.id))
-        detail::add_part(t, nascar_follow_text(r));
+    for (size_t k = 0; k < kFollowMax; k++)
+      if (this->followed_(this->ext_.follow_x[k].id))
+        detail::add_part(t, nascar_follow_text(this->ext_.follow[k], this->ext_.follow_x[k]));
     return t;
   }
   const bool pre = s.valid && s.race.phase == RacePhase::PRE;

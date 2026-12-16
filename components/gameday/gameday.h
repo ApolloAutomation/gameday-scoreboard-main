@@ -626,6 +626,11 @@ class GamedayComponent : public Component, public AsyncWebHandler {
     // none listed, the calendar for the next event (espn::board_next).
     bool need_board{false};
     bool board_next_ok{false};
+    // Display reading this header along; 0 none.
+    uint8_t share{0};
+    bool share_ok{false};
+    uint32_t share_gen{0};
+    int64_t share_now{0};
     // Scores rotation read, between the mode's reads.
     bool side{false};
     // For My team today: also fetch today's final.
@@ -741,7 +746,10 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void run_board_job_();
   void apply_board_job_(uint32_t now);
   // 1 the league's event, 0 it lists none, -1 the read failed.
-  int fetch_board_(League league, GameSnapshot &out);
+  int fetch_board_(League league, GameSnapshot &out, ::espn::App *share = nullptr, int64_t now = 0,
+                   bool *share_ok = nullptr);
+  void board_share_(Job &j);
+  void board_shared_(const Job &j);
   // The next event after after_event (a race weekend also starting no
   // earlier than after_start, its start), from this season's calendar or the
   // next one's; false when a read failed.

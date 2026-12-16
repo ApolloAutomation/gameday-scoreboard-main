@@ -84,6 +84,8 @@ class BoardApp : public App {
   bool reads_espn() const override { return true; }
   void apply(bool ok, int64_t now) override;
   void dropped() override { this->inflight_ = Read::NONE; }
+  // Its league: filter, parse_doc and apply as a header read.
+  bool share(League league) override;
   void frame(int w, int h, int64_t now, AppFrame &out) const override;
   uint32_t redraw_ms() const override { return this->redraw_; }
 
@@ -136,6 +138,7 @@ class BoardApp : public App {
   int found_{0};
   Read inflight_{Read::NONE};
   bool refresh_{false};
+  bool shared_{false};  // the last header came from Game Day
   uint8_t cal_pass_{0};  // 1: next season's list
   uint8_t stale_reads_{0};
   uint8_t fails_{0};

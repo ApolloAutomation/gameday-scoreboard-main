@@ -8,7 +8,7 @@ namespace espn {
 // The band's words: "Lap 143/400", "White flag", "Checkered".
 std::string nascar_status_text(const GameSnapshot &s);
 // "#24 Byron P12, led 40 laps, started 8th"
-std::string nascar_follow_text(const RaceRow &r);
+std::string nascar_follow_text(const RaceRow &r, const RaceRowExt &x);
 
 class NascarApp final : public BoardApp {
  public:
@@ -20,6 +20,8 @@ class NascarApp final : public BoardApp {
   AppSet set(const std::string &key, const std::string &value) override;
   // While a race runs, as a game on
   bool busy(int64_t now) const override;
+  // Through a race's hours behind the night clock
+  uint32_t night_poll_ms(int64_t now) const override;
   const RaceExt &ext() const { return this->ext_; }
 
  protected:
@@ -49,6 +51,7 @@ class NascarApp final : public BoardApp {
   std::string ticker_(LbCard c, int64_t now) const override;
 
  private:
+  bool race_window_(int64_t now) const;
   RaceExt ext_, p_ext_;
 };
 

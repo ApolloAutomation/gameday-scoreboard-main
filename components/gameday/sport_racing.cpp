@@ -201,7 +201,7 @@ static bool timed(RaceKind k) {
 }
 
 // One competitor's row; ms a timed session's lap time.
-static void read_race_row(JsonVariantConst c, int order, bool by_time, uint32_t id, RaceRow &row, int32_t &ms) {
+static void read_race_row(JsonVariantConst c, int order, bool by_time, RaceRow &row, int32_t &ms) {
   ms = -1;
   row.place = (uint8_t) clamp_int(field(c, "place"), 0, 255, 0);
   if (row.place == 0 && order >= 1 && order <= 99)
@@ -232,16 +232,26 @@ static void read_race_row(JsonVariantConst c, int order, bool by_time, uint32_t 
       gap.clear();
   }
   GolfRow::put(row.gap, sizeof(row.gap), gap);
-  row.id = id;
+}
+
+// The NASCAR display's extras for one competitor.
+static RaceRowExt read_race_x(JsonVariantConst c, uint32_t id) {
+  RaceRowExt x;
+  x.id = id;
   const long led = whole(field(c, "lapsLed"), 0);
-  row.laps_led = (uint16_t) (led < 0 ? 0 : led > 9999 ? 9999 : led);
-  row.start = (uint8_t) clamp_int(field(c, "startOrder"), 0, 255, 0);
+  x.laps_led = (uint16_t) (led < 0 ? 0 : led > 9999 ? 9999 : led);
+  x.start = (uint8_t) clamp_int(field(c, "startOrder"), 0, 255, 0);
+  return x;
 }
 
 int racing_from_doc(JsonObjectConst root, GameSnapshot &out, RaceExt *ext) {
   if (ext != nullptr) {
-    for (RaceRow &f : ext->follow)
-      f = RaceRow{};
+    for (size_t k = 0; k < kFollowMax; k++) {
+      ext->follow[k] = RaceRow{};
+      ext->follow_x[k] = RaceRowExt{};
+    }
+    for (RaceRowExt &x : ext->rows_x)
+      x = RaceRowExt{};
     ext->n_field = 0;
   }
   JsonVariantConst league = root["sports"][0]["leagues"][0];
@@ -403,16 +413,23 @@ int racing_from_doc(JsonObjectConst root, GameSnapshot &out, RaceExt *ext) {
       if (at >= kRaceRows && follow < 0)
         continue;
       Kept k{order, -1, RaceRow{}};
-      read_race_row(c, order, by_time, id, k.row, k.ms);
+      read_race_row(c, order, by_time, k.row, k.ms);
+      const RaceRowExt x = ext != nullptr ? read_race_x(c, id) : RaceRowExt{};
       if (follow >= 0) {
         ext->follow[follow] = k.row;
+        ext->follow_x[follow] = x;
         follow_ms[follow] = k.ms;
       }
       if (at >= kRaceRows)
         continue;
-      for (size_t i = nk; i > at; i--)
+      for (size_t i = nk; i > at; i--) {
         kept[i] = kept[i - 1];
+        if (ext != nullptr)
+          ext->rows_x[i] = ext->rows_x[i - 1];
+      }
       kept[at] = k;
+      if (ext != nullptr)
+        ext->rows_x[at] = x;
       if (nk < kRaceRows)
         nk++;
     }
@@ -432,7 +449,7 @@ int racing_from_doc(JsonObjectConst root, GameSnapshot &out, RaceExt *ext) {
     }
     for (size_t i = 0; ext != nullptr && i < kFollowMax; i++) {
       RaceRow &f = ext->follow[i];
-      if (f.id == 0)
+      if (ext->follow_x[i].id == 0)
         continue;
       if (by_time && follow_ms[i] >= 0 && lead >= 0 && follow_ms[i] > lead)
         GolfRow::put(f.gap, sizeof(f.gap), gap_text(follow_ms[i] - lead));

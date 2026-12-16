@@ -65,8 +65,7 @@ void test_parse_ext() {
   // The team board's read: no ids, nothing new
   GameSnapshot team;
   GCHECK(parse_golf(body, team) == 1 && team.golf.rows.size() == kGolfRows, "team read");
-  for (const GolfRow &r : team.golf.rows)
-    GCHECK(r.id == 0 && !r.today_known && r.move == 0 && r.start_hole == 0, "team rows carry no extras");
+  GCHECK(sizeof(GolfRow) == 56, "golf rows keep their size: %d", (int) sizeof(GolfRow));
   // The display's read: same rows, and the extras
   JsonDocument filter, doc;
   espn::detail::fill_golf_filter_ext(filter);
@@ -80,14 +79,15 @@ void test_parse_ext() {
   for (size_t i = 0; i < g.golf.rows.size() && i < team.golf.rows.size(); i++)
     GCHECK(strcmp(g.golf.rows[i].name, team.golf.rows[i].name) == 0 && g.golf.rows[i].place == team.golf.rows[i].place,
            "row %d", (int) i);
-  const GolfRow &top = g.golf.rows[0];
+  const GolfRowExt &top = ext.rows_x[0];
   GCHECK(top.id == kIwai && top.today_known && top.today == -3 && top.move == -4 && top.start_hole == 1, "Iwai's extras");
-  GCHECK(g.golf.rows[1].today_known && g.golf.rows[1].today == 0, "E(4) is even today");
-  GCHECK(g.golf.rows[9].start_hole == 10, "a back-nine start");
+  GCHECK(ext.rows_x[1].today_known && ext.rows_x[1].today == 0, "E(4) is even today");
+  GCHECK(ext.rows_x[9].start_hole == 10, "a back-nine start");
   const GolfRow &w = ext.follow[0];
-  GCHECK(w.id == kWannasaen && std::string(w.name) == "Wannasaen" && w.place == 15 && w.tie, "followed at T15");
-  GCHECK(w.to_par == -8 && w.today == -4 && w.thru == 14 && w.move == -16, "her numbers");
-  GCHECK(ext.follow[1].id == 0 && ext.follow[2].id == kIwai, "want order kept, none for 0");
+  const GolfRowExt &wx = ext.follow_x[0];
+  GCHECK(wx.id == kWannasaen && std::string(w.name) == "Wannasaen" && w.place == 15 && w.tie, "followed at T15");
+  GCHECK(w.to_par == -8 && wx.today == -4 && w.thru == 14 && wx.move == -16, "her numbers");
+  GCHECK(ext.follow_x[1].id == 0 && ext.follow_x[2].id == kIwai, "want order kept, none for 0");
   GCHECK(ext.n_field == 21 && ext.field[0].id == kIwai && std::string(ext.field[0].name) == "Aki Iwai", "field: %d",
          (int) ext.n_field);
   // The field stops at its cap
@@ -96,7 +96,7 @@ void test_parse_ext() {
   deserializeJson(d2, big, DeserializationOption::Filter(filter));
   GolfExt e2;
   espn::detail::golf_from_doc(d2.as<JsonObjectConst>(), g, &e2);
-  GCHECK(e2.n_field == 24, "24 names at most: %d", (int) e2.n_field);
+  GCHECK(e2.n_field == 25, "the whole 25 listed: %d", (int) e2.n_field);
   // read_today's edges and odd ids
   GolfExt e3;
   JsonDocument d3;
@@ -108,8 +108,8 @@ void test_parse_ext() {
   e3.want[1] = 8;
   GameSnapshot g3;
   GCHECK(espn::detail::golf_from_doc(d3.as<JsonObjectConst>(), g3, &e3) == 1, "small doc");
-  GCHECK(e3.follow[0].today == 12 && e3.follow[0].move == 99 && e3.follow[1].id == 0, "edges");
-  GCHECK(!g3.golf.rows[1].today_known && e3.n_field == 1, "odd today, odd id");
+  GCHECK(e3.follow_x[0].today == 12 && e3.follow_x[0].move == 99 && e3.follow_x[1].id == 0, "edges");
+  GCHECK(!e3.rows_x[1].today_known && e3.n_field == 1, "odd today, odd id");
 }
 
 void test_live() {
@@ -131,7 +131,7 @@ void test_live() {
          a.picks().follow[0].name);
   GCHECK(a.poll_ms(now) == 0, "reads again for their row");
   settle(a, now, net);
-  GCHECK(a.ext().follow[0].id == kWannasaen, "their row");
+  GCHECK(a.ext().follow_x[0].id == kWannasaen, "their row");
   GCHECK(a.rotation(now, list, 5) == 2 && list[1] == LbCard::FOLLOW, "follow card");
   GCHECK(BoardApp::card_s(LbCard::LIVE, true) == 20 && BoardApp::card_s(LbCard::FOLLOW, true) == 8, "durations");
   check_cards(a, now, "golf live followed");
@@ -353,7 +353,22 @@ void test_between_events_field() {
   settle(a, now, net);
   GCHECK(a.snap().golf.phase == GolfPhase::PRE && a.ext().n_field == 21, "the last field stays for the search");
   LbCard list[5];
-  GCHECK(a.ext().follow[0].id == 0 && a.rotation(now, list, 5) == 1 && list[0] == LbCard::NEXT, "nobody to show");
+  GCHECK(a.ext().follow_x[0].id == 0 && a.rotation(now, list, 5) == 1 && list[0] == LbCard::NEXT, "nobody to show");
+}
+
+// The board's header serves the display's tour alone.
+void test_share_tour() {
+  GolfApp a;
+  GCHECK(!a.share(League::LPGA) && !a.share(League::NASCAR), "PGA by default");
+  GCHECK(a.share(League::PGA), "its tour");
+  a.dropped();
+  a.set("golftour", "lpga");
+  GCHECK(!a.share(League::PGA) && a.share(League::LPGA), "the LPGA once picked");
+  Net net = golf_net("fixtures/golf_header_lpga_live.json");
+  const int64_t now = at("2026-11-07T03:00:00Z");
+  GCHECK(read_body(a, body_for(net, "scoreboard/header"), now), "parsed");
+  a.apply(true, now);
+  GCHECK(a.snap().valid && a.ext().n_field == 21 && a.poll_ms(now) != 0, "taken, no read of its own now");
 }
 
 }  // namespace
@@ -366,6 +381,7 @@ int run_app_golf_tests(int &total_checks) {
   test_refused_and_failing();
   test_set_and_prefs();
   test_between_events_field();
+  test_share_tour();
   app_env() = AppEnv{};
   total_checks += checks;
   printf("golf display: %d checks, %d failures\n", checks, failures);

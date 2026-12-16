@@ -474,13 +474,19 @@ void test_espn_wait() {
   // Other hosts' displays read on.
   a.espn = false;
   ACHECK(app_read_due(a, true, false, w, 30000, 0, 1000, 0));
-  // Only ESPN's 429 starts Game Day's wait.
+  // Only ESPN's 403 or 429 starts Game Day's wait.
   const std::string url = "https://site.api.espn.com/apis/v2/scoreboard/header?sport=racing&league=nascar-premier";
   ACHECK(app_refused_espn(url, 429));
+  ACHECK(app_refused_espn(url, 403));
   ACHECK(app_refused_espn("https://sports.core.api.espn.com/v2/x", 429));
-  ACHECK(!app_refused_espn(url, 403) && !app_refused_espn(url, 500) && !app_refused_espn(url, 200));
+  ACHECK(!app_refused_espn(url, 500) && !app_refused_espn(url, 200) && !app_refused_espn(url, 404));
   ACHECK(!app_refused_espn("https://api.jolpi.ca/ergast/f1/current/next.json", 429));
   ACHECK(!app_refused_espn("https://notespn.com/x", 429));
+  // The board's ESPN read due sooner waits too
+  ACHECK(app_refusal_moves_board(true, 30000, 1000, 600000));
+  ACHECK(!app_refusal_moves_board(false, 30000, 1000, 600000));
+  ACHECK(!app_refusal_moves_board(true, 700000, 1000, 600000));
+  ACHECK(app_refusal_moves_board(true, 0xFFFFFF00u + 30000, 0xFFFFFF00u, 600000));
   // Whole seconds, rounded up.
   app_env().espn_wait_ms = 0;
   ACHECK(app_espn_wait_until(100) == 0);

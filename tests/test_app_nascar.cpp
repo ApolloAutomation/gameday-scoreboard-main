@@ -80,8 +80,7 @@ void test_parse_ext() {
   const std::string body = slurp("fixtures/racing_header_nascar_final.json");
   GameSnapshot team;
   NCHECK(parse_racing(body, team) == 1 && team.race.rows.size() == kRaceRows, "team read");
-  for (const RaceRow &r : team.race.rows)
-    NCHECK(r.id == 0 && r.laps_led == 0 && r.start == 0, "team rows carry no extras");
+  NCHECK(sizeof(RaceRow) == 42, "race rows keep their size: %d", (int) sizeof(RaceRow));
   JsonDocument filter, doc;
   espn::detail::fill_racing_filter_ext(filter);
   NCHECK(!deserializeJson(doc, body, DeserializationOption::Filter(filter)), "ext doc");
@@ -94,23 +93,26 @@ void test_parse_ext() {
   for (size_t i = 0; i < g.race.rows.size(); i++)
     NCHECK(strcmp(g.race.rows[i].name, team.race.rows[i].name) == 0 && g.race.rows[i].place == team.race.rows[i].place,
            "row %d", (int) i);
-  const RaceRow &w = g.race.rows[0];
-  NCHECK(w.id == kByron && w.laps_led == 362 && w.start == 8 && w.winner, "the winner's extras");
+  const RaceRowExt &w = ext.rows_x[0];
+  NCHECK(w.id == kByron && w.laps_led == 362 && w.start == 8 && g.race.rows[0].winner, "the winner's extras");
+  for (size_t i = 1; i < g.race.rows.size(); i++)
+    NCHECK(ext.rows_x[i].id != 0 && ext.rows_x[i].id != kByron, "row %d's extras by index", (int) i);
   const RaceRow &d = ext.follow[1];
-  NCHECK(d.id == kDillon && d.place == 22 && std::string(d.num) == "10" && d.laps_down == 2 && d.start == 28,
+  NCHECK(ext.follow_x[1].id == kDillon && d.place == 22 && std::string(d.num) == "10" && d.laps_down == 2 &&
+             ext.follow_x[1].start == 28,
          "followed in P22: %d", d.place);
-  NCHECK(ext.follow[0].id == 0 && ext.follow[3].id == kByron && ext.follow[3].winner, "want order kept");
+  NCHECK(ext.follow_x[0].id == 0 && ext.follow_x[3].id == kByron && ext.follow[3].winner, "want order kept");
   NCHECK(ext.n_field == 37 && std::string(ext.field[0].name) == "William Byron" && std::string(ext.field[0].num) == "24",
          "the whole field: %d", (int) ext.n_field);
   // Before the race: no rows, no field
   JsonDocument pre;
   deserializeJson(pre, slurp("fixtures/racing_header_nascar_pre.json"), DeserializationOption::Filter(filter));
-  NCHECK(espn::detail::racing_from_doc(pre.as<JsonObjectConst>(), g, &ext) == 1 && ext.n_field == 0 && ext.follow[3].id == 0,
+  NCHECK(espn::detail::racing_from_doc(pre.as<JsonObjectConst>(), g, &ext) == 1 && ext.n_field == 0 && ext.follow_x[3].id == 0,
          "pre");
   // F1's read is untouched by the ext keys
   GameSnapshot f1;
   std::string f1_body = slurp("fixtures/racing_header_f1_final.json");
-  NCHECK(parse_racing(f1_body, f1) == 1 && f1.race.rows[0].id == 0, "f1 read");
+  NCHECK(parse_racing(f1_body, f1) == 1 && !f1.race.rows.empty(), "f1 read");
 }
 
 void test_status_words() {
@@ -132,13 +134,15 @@ void test_status_words() {
   strcpy(r.name, "Byron");
   strcpy(r.num, "24");
   r.place = 12;
-  r.laps_led = 40;
-  r.start = 8;
-  NCHECK(nascar_follow_text(r) == "#24 Byron P12, led 40 laps, started 8th", "%s", nascar_follow_text(r).c_str());
+  RaceRowExt x;
+  x.laps_led = 40;
+  x.start = 8;
+  NCHECK(nascar_follow_text(r, x) == "#24 Byron P12, led 40 laps, started 8th", "%s", nascar_follow_text(r, x).c_str());
   r.out = 'R';
-  r.laps_led = 1;
-  r.start = 22;
-  NCHECK(nascar_follow_text(r) == "#24 Byron P12, DNF, led 1 lap, started 22nd", "%s", nascar_follow_text(r).c_str());
+  x.laps_led = 1;
+  x.start = 22;
+  NCHECK(nascar_follow_text(r, x) == "#24 Byron P12, DNF, led 1 lap, started 22nd", "%s",
+         nascar_follow_text(r, x).c_str());
 }
 
 void test_live() {
@@ -147,7 +151,16 @@ void test_live() {
   int64_t now = at("2026-11-01T21:00:00Z");
   settle(a, now, net);
   NCHECK(net.asked.size() == 1 && net.asked[0].find("league=nascar-premier") != std::string::npos, "one header read");
-  NCHECK(a.busy(now) && !a.busy(now + 20 * 60), "busy while the race runs and the read is fresh");
+  const int64_t start = a.snap().race.race_epoch;
+  NCHECK(start > 0 && now > start && now < start + 5 * 3600, "the race's start: %lld", (long long) start);
+  NCHECK(a.busy(now), "busy while the race runs");
+  // Reads held 20 minutes, past the night start: still up
+  NCHECK(a.busy(now + 20 * 60) && a.night_poll_ms(now + 20 * 60) != 0, "a stale read in the race's hours");
+  NCHECK(!a.busy(start + 5 * 3600) && a.night_poll_ms(start + 5 * 3600) == 0, "not five hours on");
+  // Reads behind the night clock, so busy returns
+  const HostWait idle_wait;
+  NCHECK(app_read_due(a, false, true, idle_wait, 0, 1000, 1000 + 31000, now + 20 * 60), "read at night in the race");
+  NCHECK(!app_read_due(a, false, true, idle_wait, 0, 1000, 1000 + 31000, start + 6 * 3600), "not after it");
   NCHECK(a.poll_ms(now + 30) == 0 && a.poll_ms(now) == 30000, "every 30 seconds: %u", a.poll_ms(now));
   check_cards(a, now, "nascar live");
   AppFrame f;
@@ -251,6 +264,47 @@ void test_set() {
   NCHECK(b.picks().follow[0].id == 4721 && std::string(b.picks().follow[0].name) == "William Byron", "round trip");
 }
 
+// Board team NASCAR too: one header read per poll.
+void test_shared_read() {
+  NascarApp a;
+  Net net = nascar_net(live_body(143));
+  const std::string body = live_body(143);
+  const int64_t t0 = at("2026-11-01T21:00:00Z");
+  NCHECK(!a.share(League::F1) && !a.share(League::PGA), "another league's header isn't its own");
+  int board = 0, own = 0;
+  for (int64_t t = t0; t < t0 + 10 * 60; t++) {
+    // Game Day's board, every 30 seconds
+    if ((t - t0) % 30 == 0 && a.share(League::NASCAR)) {
+      a.apply(read_body(a, body, t), t);
+      board++;
+    }
+    AppRequest rq;
+    if (a.request(t, rq)) {
+      own++;
+      a.apply(read_body(a, body_for(net, rq.url), t), t);
+    }
+  }
+  NCHECK(board == 20 && own == 0, "the board's read serves both: %d board, %d own", board, own);
+  NCHECK(a.snap().valid && a.ext().n_field == 37 && a.fails() == 0, "the display took it: %d", (int) a.ext().n_field);
+  // A follow change re-reads now, through either
+  NCHECK(a.set("nascarfollow", std::to_string(kDillon)) == AppSet::CHANGED && a.poll_ms(t0 + 600) == 0, "refresh");
+  NCHECK(a.share(League::NASCAR), "taken by the board's next read");
+  NCHECK(read_body(a, body, t0 + 601), "parsed with the follow");
+  a.apply(true, t0 + 601);
+  NCHECK(a.ext().follow_x[0].id == kDillon && a.poll_ms(t0 + 601) != 0, "their row, no read of its own");
+  // A dropped share leaves it to read itself
+  NCHECK(a.share(League::NASCAR) && !a.share(League::NASCAR), "one at a time");
+  a.dropped();
+  // Game Day stops: its own read within half a poll more
+  int64_t t = t0 + 602;
+  AppRequest rq;
+  while (t < t0 + 700 && !a.request(t, rq))
+    t++;
+  NCHECK(t >= t0 + 601 + 30 && t <= t0 + 601 + 45, "own read %d s on", (int) (t - t0 - 601));
+  a.apply(read_body(a, body_for(net, rq.url), t), t);
+  NCHECK(a.poll_ms(t) == 30000, "back to its own poll: %u", a.poll_ms(t));
+}
+
 }  // namespace
 
 int run_app_nascar_tests(int &total_checks) {
@@ -260,6 +314,7 @@ int run_app_nascar_tests(int &total_checks) {
   test_final_and_after();
   test_pre();
   test_set();
+  test_shared_read();
   app_env() = AppEnv{};
   total_checks += checks;
   printf("nascar display: %d checks, %d failures\n", checks, failures);

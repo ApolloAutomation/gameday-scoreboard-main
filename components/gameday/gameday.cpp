@@ -3857,7 +3857,8 @@ bool GamedayComponent::fetch_ht_game_(League league, const Schedule &schedule, G
   return true;
 }
 
-int GamedayComponent::fetch_board_(League league, GameSnapshot &out) {
+int GamedayComponent::fetch_board_(League league, GameSnapshot &out, ::espn::App *share, int64_t now,
+                                   bool *share_ok) {
   std::string url = ::espn::header_url(league);
   ESP_LOGD(TAG, "Fetching header: %s", url.c_str());
   auto container = this->open_(url);
@@ -3866,7 +3867,22 @@ int GamedayComponent::fetch_board_(League league, GameSnapshot &out) {
   ContainerReader reader(container, this->espn_bytes_);
   GameSnapshot g;
   const bool racing = ::espn::is_racing(league);
-  int r = racing ? ::espn::parse_racing(reader, g) : ::espn::parse_golf(reader, g);
+  int r;
+  if (share != nullptr) {
+    // One document for the board and the display
+    ReaderStream in(reader);
+    JsonDocument filter(::espn::detail::json_allocator());
+    share->filter(filter);
+    JsonDocument doc(::espn::detail::json_allocator());
+    r = -1;
+    if (!in.json(doc, filter, 40)) {
+      const JsonObjectConst root = doc.as<JsonObjectConst>();
+      r = racing ? ::espn::detail::racing_from_doc(root, g) : ::espn::detail::golf_from_doc(root, g);
+      *share_ok = r >= 0 && share->parse_doc(root, now);
+    }
+  } else {
+    r = racing ? ::espn::parse_racing(reader, g) : ::espn::parse_golf(reader, g);
+  }
   container->end();
   if (r < 0) {
     ESP_LOGW(TAG, "Header not parsed (%u bytes)", (unsigned) reader.total());
@@ -4064,6 +4080,7 @@ void GamedayComponent::start_job_() {
     // after a final (run_board_job_). None of the team machinery below
     // applies.
     j.need_board = true;
+    this->board_share_(j);
     this->start_worker_();
     return;
   }
@@ -4375,6 +4392,8 @@ bool GamedayComponent::Job::fits(bool day) const {
 // Main loop: fold the worker's result into the component state and render.
 void GamedayComponent::apply_job_() {
   Job &j = this->job_;
+  if (j.share != 0)
+    this->board_shared_(j);  // the display's, whatever the team
   if (j.need_clock) {
     this->apply_clock_job_();  // whatever the board follows now, it needs the clock
     return;
@@ -4751,7 +4770,8 @@ void GamedayComponent::apply_cup_job_(uint32_t now) {
 void GamedayComponent::run_board_job_() {
   Job &j = this->job_;
   League league = j.team->league;
-  int r = this->fetch_board_(league, j.game);
+  ::espn::App *share = j.share != 0 ? ::espn::app_slots().get((::espn::Display) j.share) : nullptr;
+  int r = this->fetch_board_(league, j.game, share, j.share_now, &j.share_ok);
   j.game_ok = r >= 0;
   j.no_event = r == 0;
   if (!j.game_ok || (!j.no_event && j.game.state != GameState::POST))
@@ -4763,6 +4783,36 @@ void GamedayComponent::run_board_job_() {
 
 // Main loop, a leaderboard: the read takes the board unless it is an older
 // CDN copy.
+// Main loop: a display on screen reads this header along.
+void GamedayComponent::board_share_(Job &j) {
+  if (j.team == nullptr || this->demo_playing_() || !this->clock_set_())
+    return;
+  const ::espn::AppSlots &slots = ::espn::app_slots();
+  for (int i = 1; i < ::espn::kDisplayCount; i++) {
+    ::espn::App *a = slots.app[i];
+    if (a == nullptr || !this->app_on_screen_((::espn::Display) i) || !a->share(j.team->league))
+      continue;
+    j.share = (uint8_t) i;
+    j.share_gen = this->app_gen_[i];
+    j.share_now = (int64_t) this->time_->timestamp_now();
+    return;
+  }
+}
+
+// Main loop: that display takes the read as its own.
+void GamedayComponent::board_shared_(const Job &j) {
+  const ::espn::Display d = (::espn::Display) j.share;
+  ::espn::App *a = ::espn::app_slots().get(d);
+  if (a == nullptr)
+    return;
+  if (!j.share_ok || j.share_gen != this->app_gen_[j.share]) {
+    a->dropped();
+    return;
+  }
+  a->apply(true, j.share_now);
+  this->app_redraw_(d);
+}
+
 void GamedayComponent::apply_board_job_(uint32_t now) {
   Job &j = this->job_;
   const ::espn::Sport sport = ::espn::league_sport(j.team->league);
@@ -6453,13 +6503,19 @@ void GamedayComponent::run_app_job_() {
            (unsigned) reader.total());
 }
 
-// A display's ESPN 429: Game Day waits too.
+// A display's ESPN 403 or 429: Game Day waits too.
 void GamedayComponent::espn_refused_(uint32_t retry_after_ms) {
   if (this->backing_off_())
     return;
   const uint32_t ms = this->fail_run_.fail(true, retry_after_ms, random_uint32());
-  this->backoff_since_ms_ = millis();
+  const uint32_t now = millis();
+  this->backoff_since_ms_ = now;
   this->backoff_ms_ = ms;
+  // The board's own ESPN read too
+  const bool board = !this->busy_ && ::espn::watch_refusal_holds_board(this->favorites_mode_(), this->live_mode_(),
+                                                                        this->mode_league_());
+  if (::espn::app_refusal_moves_board(board, this->next_fetch_ms_, now, ms))
+    this->schedule_next_(ms);
   ESP_LOGW(TAG, "ESPN is refusing a display's reads: ESPN reads wait %us", (unsigned) (ms / 1000));
 }
 

@@ -6,7 +6,7 @@
 namespace espn {
 
 // "Fowler T14 -5, today -2 thru 11, up 4"
-std::string golf_follow_text(const GolfRow &r, GolfPhase phase);
+std::string golf_follow_text(const GolfRow &r, const GolfRowExt &x, GolfPhase phase);
 
 class GolfApp final : public BoardApp {
  public:

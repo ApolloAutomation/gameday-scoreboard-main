@@ -353,8 +353,9 @@ left alone). ESPN is the scoreboard's host too, so a display never adds to
 its refusals: while the scoreboard's ESPN backoff runs, `app_env` carries
 what's left of it (`espn_wait_ms`), a display whose reads are all ESPN's
 (`reads_espn`) isn't read at all, and one with several hosts holds its ESPN
-reads alone (F1, `app_espn_wait_until`); a display's own ESPN 429 starts
-that backoff (`app_refused_espn`, `espn_refused_`). Each read then rebuilds the state document
+reads alone (F1, `app_espn_wait_until`); a display's own ESPN 403 or 429
+starts that backoff (`app_refused_espn`, `espn_refused_`), and the
+scoreboard's next ESPN read waits it out too. Each read then rebuilds the state document
 (`rebuild_state_`). `frame` fills an `AppFrame`: the leaderboard's title,
 six rows (at the display's own columns and colors if it gives them,
 `BoardLines::cols`, `pos_color` and `detail_color`) and ticker, one
@@ -396,15 +397,21 @@ team board's cadence (`golf_poll_ms`, `racing_poll_ms`) and, once the event
 is over or none is listed, the season calendar (this season's, then next
 season's when it lists none; again every 6 hours, or 15 minutes after a
 new event or a failure). Every read is ESPN's (`reads_espn`), so they wait
-out the scoreboard's ESPN backoff and have no host of their own. The header
-goes through its own filter (`fill_golf_filter_ext`, `fill_racing_filter_ext`)
-so the team board's and F1's reads keep their size: `golf_from_doc` and
-`racing_from_doc` take an optional `GolfExt` or `RaceExt` that adds ids,
-today's score, movement and start hole (golf), laps led and start order
-(NASCAR), the rows of up to 4 followed competitors matched by id wherever
-they stand (`kGolfRows` and `kRaceRows` are unchanged), and the field's
-names for the device page's search (24 golfers, 40 drivers), kept from the
-last read that listed any. The prefs blob (`BoardPrefs`, 132 bytes) holds
+out the scoreboard's ESPN backoff and have no host of their own. When the
+board's team is the same tour or series and the display is on screen, the
+scoreboard's own header read serves both (`App::share`, `board_share_`): one
+document through the display's filter, parsed for each, and the display
+then waits half a poll longer so the scoreboard's next read comes first.
+The header goes through its own filter (`fill_golf_filter_ext`,
+`fill_racing_filter_ext`) so the team board's and F1's reads keep their
+size: `golf_from_doc` and `racing_from_doc` take an optional `GolfExt` or
+`RaceExt` that adds ids, today's score, movement and start hole (golf),
+laps led and start order (NASCAR) beside the rows (`GolfRowExt`,
+`RaceRowExt`, by row index, so `GolfRow` and `RaceRow` keep their size),
+the rows of up to 4 followed competitors matched by id wherever they stand
+(`kGolfRows` and `kRaceRows` are unchanged), and the field's names for the
+device page's search (25 golfers, 40 drivers), kept from the last read
+that listed any. The prefs blob (`BoardPrefs`, 132 bytes) holds
 golf's tour and the followed ids and names; the set keys are `golftour`,
 `golffollow`, `golfunfollow`, `nascarfollow` and `nascarunfollow`. Cards
 (`LbCard`) rotate by the clock: the order (`golf_lines`, `racing_lines`,
@@ -414,7 +421,9 @@ restart) and the final order for two days after; then the next event (from
 the header before it starts, with its venue, else the calendar) and the last
 winner. On 128x128 the order is eight rows over a line per followed
 competitor, or ten. Golf is never busy, so night hours win; NASCAR is busy
-while a race runs. NASCAR's top row is a gray band with lap words only
+while a race runs, and from 10 minutes before its start to 5 hours after
+unless a read saw it end, so stale reads during a backoff don't hand the
+panel to the night clock (it reads on behind it then, `night_poll_ms`). NASCAR's top row is a gray band with lap words only
 (`nascar_status_text`: the white flag a lap out, checkered once complete),
 since ESPN's flag field for NASCAR is unproven.
 

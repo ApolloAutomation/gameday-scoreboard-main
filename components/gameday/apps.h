@@ -655,6 +655,8 @@ class App {
   virtual void apply(bool ok, int64_t now) = 0;
   // A read dropped by a settings change instead.
   virtual void dropped() {}
+  // Takes Game Day's read of league's header as its own.
+  virtual bool share(League /*league*/) { return false; }
   // Refused is 403 or 429; true reads another host now.
   virtual bool failed(bool /*refused*/) { return false; }
   // A w by h area's frame.
@@ -709,7 +711,12 @@ inline uint32_t app_read_failed(App *a, HostWait &w, bool refused, uint32_t retr
 
 // An app's ESPN 429 starts Game Day's wait too.
 inline bool app_refused_espn(const std::string &url, int status) {
-  return status == 429 && detail::espn_host(url_host(url));
+  return is_throttle_status(status) && detail::espn_host(url_host(url));
+}
+
+// That refusal moves the board's sooner ESPN read too.
+inline bool app_refusal_moves_board(bool board_espn, uint32_t next_ms, uint32_t now, uint32_t wait_ms) {
+  return board_espn && (int32_t) (next_ms - (now + wait_ms)) < 0;
 }
 
 // Game Day's ESPN wait, as whole seconds from now.
