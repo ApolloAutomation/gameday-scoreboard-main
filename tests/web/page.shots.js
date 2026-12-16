@@ -47,7 +47,17 @@ const DISPLAYS = [
   { id: 2, key: "markets", name: "Stocks & Crypto", split: 7 },
   { id: 3, key: "flights", name: "Flight Tracker", split: 8 },
   { id: 4, key: "weather", name: "Weather", split: 9 },
+  { id: 5, key: "golf", name: "Golf", split: 10 },
+  { id: 6, key: "nascar", name: "NASCAR", split: 11 },
 ];
+const READ = Math.floor(NOW.getTime() / 1000);
+const GOLF = { tour: "lpga", phase: "live", event: "TOTO Japan Classic", status: "Round 3", read: READ,
+  field: ["Aki Iwai", "Miyu Yamashita", "Akie Iwai", "Chanettee Wannasaen", "Lydia Ko"].map((name, i) => ({ id: 100 + i, name })),
+  follow: [{ id: 103, name: "Chanettee Wannasaen", pos: "T15", score: "-8", thru: "14" },
+           { id: 104, name: "Lydia Ko", pos: "T4", score: "-10", thru: "F" }] };
+const NASCAR = { phase: "live", event: "Xfinity 500", status: "Race lap 143/500", read: READ,
+  field: [{ id: 1, name: "William Byron", num: "24" }, { id: 2, name: "Ty Dillon", num: "10" }],
+  follow: [{ id: 2, name: "Ty Dillon", num: "10", pos: "22", detail: "+2 laps" }] };
 const HOME = { home: "38.9399,-119.9772", place: "South Lake Tahoe, California, United States" };
 
 // The firmware's own version, and the next patch
@@ -228,14 +238,14 @@ test("modes", async ({ page, request }, testInfo) => {
 });
 
 test("quick settings", async ({ page, request }, testInfo) => {
-  await reset(request);
+  await reset(request, { displays: DISPLAYS });
   await narrow(page, testInfo);
   await open(page);
   await expect(page.locator("#idleCtls")).toBeVisible();
   await shot(page, testInfo, "quick-settings", page.locator("#quick"));
 
   // Four wide: the second area's Shows
-  await reset(request, { panels: 4, split: 3 });
+  await reset(request, { panels: 4, split: 3, displays: DISPLAYS });
   await page.reload();
   await expect(page.locator("#splitCtls")).toBeVisible();
   await expect(page.locator("#areaDetailRow")).toBeVisible();
@@ -315,6 +325,50 @@ test("stocks and crypto card", async ({ page, request }, testInfo) => {
   await open(page);
   await expect(page.locator("#mktList .mktrow")).toHaveCount(4);
   await shot(page, testInfo, "stocks-crypto", page.locator("#mktCard"));
+});
+
+test("on the panel row", async ({ page, request }, testInfo) => {
+  await reset(request, { displays: DISPLAYS, display: 5, display_now: "golf", golf: GOLF, nascar: NASCAR });
+  await narrow(page, testInfo);
+  await open(page);
+  await expect(page.locator("#dispBtns .dbtn.on")).toHaveText("Golf");
+  await shot(page, testInfo, "on-the-panel", page.locator("#onPanel"));
+});
+
+test("golf and nascar cards", async ({ page, request }, testInfo) => {
+  await reset(request, { displays: DISPLAYS, display: 5, display_now: "golf", golf: GOLF, nascar: NASCAR });
+  await open(page);
+  await expect(page.locator("#golfChips .fchip")).toHaveCount(2);
+  await shot(page, testInfo, "golf", page.locator("#golfCard"));
+  await shot(page, testInfo, "nascar", page.locator("#nascarCard"));
+});
+
+test("creator stats card", async ({ page, request }, testInfo) => {
+  // Built here so no key-shaped text sits in the repo
+  const key = "AIza" + "x".repeat(31) + "k3Fz";
+  await reset(request, { displays: DISPLAYS.concat([{ id: 7, key: "creators", name: "Creator Stats", split: 12 }]), display: 7,
+    display_now: "creators", creators: { key, list: [
+      { svc: "yt", handle: "@apolloautomation", st: "ok", main: 2420, second: 512345, third: 86, ago: 240 },
+      { svc: "bs", handle: "example.bsky.social", st: "ok", main: 1280, second: 342, ago: 60 },
+      { svc: "md", handle: "example@mastodon.example", st: "ok", main: 412, second: 1830, ago: 180 },
+      { svc: "gh", handle: "ApolloAutomation/gameday-scoreboard-main", st: "wait" }] } });
+  await open(page);
+  await expect(page.locator("#crList .crrow")).toHaveCount(4);
+  await shot(page, testInfo, "creator-stats", page.locator("#crCard"));
+});
+
+test("creator stats problems and the key how-to", async ({ page, request }, testInfo) => {
+  const key = "AIza" + "x".repeat(31) + "k3Fz";
+  await reset(request, { displays: DISPLAYS.concat([{ id: 7, key: "creators", name: "Creator Stats", split: 12 }]),
+    creators: { key, list: [
+      { svc: "yt", handle: "@apolloautomation", st: "quota", main: 2420, second: 512345, third: 86, ago: 5400 },
+      { svc: "bs", handle: "example.bsky.social", st: "unreach", main: 1280, second: 342, ago: 2400 },
+      { svc: "md", handle: "example@mastodon.example", st: "notfound" },
+      { svc: "gh", handle: "example-org", st: "limit", main: 35, second: 12, ago: 3900 }] } });
+  await open(page);
+  await expect(page.locator("#crList .crrow")).toHaveCount(4);
+  await page.locator("#crCard details.howto summary").click();
+  await shot(page, testInfo, "creator-stats-problems", page.locator("#crCard"));
 });
 
 test("device card with an update ready", async ({ page, request }, testInfo) => {

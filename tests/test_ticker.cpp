@@ -21,7 +21,8 @@ int failures = 0;
   } while (0)
 
 const SplitShow kSides[] = {SplitShow::LIVE,   SplitShow::TEAM,    SplitShow::SCORES,  SplitShow::GAMEDAY,
-                            SplitShow::F1,     SplitShow::MARKETS, SplitShow::FLIGHTS, SplitShow::WEATHER};
+                            SplitShow::F1,     SplitShow::MARKETS, SplitShow::FLIGHTS, SplitShow::WEATHER,
+                            SplitShow::GOLF,   SplitShow::NASCAR,  SplitShow::CREATORS};
 
 const char *const kBoard = "Q3 8:12 | 2nd & 7 at DAL 34 | Prescott 18/26 211 yds 2 TD | Lamb 7 rec 96 yds | O/U 47.5";
 const char *const kFlights =
@@ -285,6 +286,9 @@ void test_tags() {
   TickerTag t = area_tag(AreaView::APP, SplitShow::FLIGHTS, "", 0);
   TCHECK(t.icon == TagIcon::PLANE && t.text[0] == '\0');
   TCHECK(area_tag(AreaView::APP, SplitShow::WEATHER, "", 0).icon == TagIcon::CLOUD);
+  TCHECK(area_tag(AreaView::APP, SplitShow::GOLF, "", 0).icon == TagIcon::BALL);
+  TCHECK(area_tag(AreaView::APP, SplitShow::NASCAR, "", 0).icon == TagIcon::FLAG);
+  TCHECK(area_tag(AreaView::APP, SplitShow::CREATORS, "", 0).icon == TagIcon::PERSON);
   TCHECK(area_tag(AreaView::APP, SplitShow::MARKETS, "", 0).icon == TagIcon::CHART);
   TCHECK(area_tag(AreaView::APP, SplitShow::F1, "", 0).icon == TagIcon::FLAG);
   TCHECK(area_tag(AreaView::SCORES, SplitShow::SCORES, "", 0).icon == TagIcon::BALL);
@@ -308,7 +312,7 @@ void test_tags() {
   TCHECK(area_tag(AreaView::TEAM, SplitShow::TEAM, "", 0).icon == TagIcon::BALL);
   // Distinct icons, each drawn, none the board's white
   const TagIcon icons[] = {TagIcon::PLANE, TagIcon::CLOUD, TagIcon::CHART,
-                           TagIcon::FLAG,  TagIcon::BALL,  TagIcon::MORE};
+                           TagIcon::FLAG,  TagIcon::BALL,  TagIcon::MORE, TagIcon::PERSON};
   std::vector<std::vector<bool>> seen;
   for (TagIcon i : icons) {
     std::vector<bool> lit;

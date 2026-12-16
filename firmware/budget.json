@@ -8,22 +8,30 @@
   },
   "firmware": {
     "moonhub75": {
-      "flash": 2966900,
-      "static_ram": 149000,
+      "flash": 3053300,
+      "static_ram": 150050,
       "loop_stack": 8192
     },
     "moonhub75-2panel": {
-      "flash": 2967000,
-      "static_ram": 149000,
+      "flash": 3053300,
+      "static_ram": 150050,
       "loop_stack": 8192
     },
     "scoreboard75": {
-      "flash": 2940300,
-      "static_ram": 148200,
+      "flash": 3026000,
+      "static_ram": 149200,
       "loop_stack": 8192
     }
   },
   "host": {
+    "app_golf_header": {
+      "heap": 3000,
+      "json": 24000
+    },
+    "app_nascar_header": {
+      "heap": 1600,
+      "json": 23600
+    },
     "box_mlb_final": {
       "heap": 2000,
       "json": 18400
@@ -39,6 +47,30 @@
     "box_nhl_final": {
       "heap": 2000,
       "json": 30500
+    },
+    "creators_bluesky": {
+      "heap": 1024,
+      "json": 5400
+    },
+    "creators_github_repo": {
+      "heap": 1024,
+      "json": 5500
+    },
+    "creators_github_user": {
+      "heap": 1024,
+      "json": 5500
+    },
+    "creators_mastodon": {
+      "heap": 1024,
+      "json": 5400
+    },
+    "creators_youtube": {
+      "heap": 1024,
+      "json": 5900
+    },
+    "creators_youtube_error": {
+      "heap": 1024,
+      "json": 5900
     },
     "f1_athlete": {
       "heap": 1024,

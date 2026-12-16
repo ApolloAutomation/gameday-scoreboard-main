@@ -17,6 +17,8 @@
 #include "captive.h"
 #include "espn_parse.h"
 #include "app_f1.h"
+#include "app_golf.h"
+#include "app_nascar.h"
 #include "f1.h"
 #include "field.h"
 #include "app_flights.h"
@@ -32,6 +34,7 @@
 #include "props.h"
 #include "poll_timing.h"
 #include "recap.h"
+#include "app_creators.h"
 #include "source_hockeytech.h"
 #include "source_markets.h"
 #include "source_mlbstats.h"
@@ -592,6 +595,80 @@ size_t f1_app(const uint8_t *data, size_t size, int64_t now) {
   return n + a.poll_ms(now) + (a.busy(now) ? 1 : 0);
 }
 
+// Creator Stats fed the input as every service's answer.
+size_t creators_app(const uint8_t *data, size_t size, int64_t now) {
+  creators::CreatorsApp a;
+  a.setup();
+  for (const char *v : {"0,yt,@example", "0,bs,example", "0,md,example@mastodon.example", "0,gh,example-user",
+                        "0,gh,example-org/example-repo", "0,yt,UCaaaaaaaaaaaaaaaaaaaaaa"})
+    a.set("cr", v);
+  a.set("crytkey", "AIza" + std::string(35, 'z'));
+  a.shown(true);
+  const int status = size > 1 ? 200 + 100 * (data[size - 1] % 3) : 200;
+  for (int i = 0; i < 8; i++) {
+    AppRequest rq;
+    if (!a.request(now, rq))
+      break;
+    JsonDocument filter, doc;
+    const bool ok = a.filter(filter) &&
+                    !deserializeJson(doc, (const char *) data, size, DeserializationOption::Filter(filter),
+                                     DeserializationOption::NestingLimit(40)) &&
+                    a.parse_doc(doc.as<JsonObjectConst>(), now);
+    a.ended(AppResult{ok ? 200 : status, status == 400, 0});
+    a.apply(ok && status == 200, now);
+  }
+  size_t n = 0;
+  for (const int64_t t : {now, now + 4, now + 8})
+    for (int w : {64, 128, 192, 256})
+      for (int h : {64, 128}) {
+        if (h == 128 && w != 128)
+          continue;
+        AppFrame f;
+        a.frame(w, h, t, f);
+        app_frame_trim(f);
+        if (!app_frame_problems(f, w, h).empty())
+          abort();
+        n += f.ticker.size() + esphome::gameday::ticker_markup(f.ticker, f.spans).size();
+      }
+  JsonDocument st;
+  a.state(st.to<JsonObject>(), now);
+  return n + st.size() + a.poll_ms(now);
+}
+
+// Golf's and NASCAR's displays fed the input as every read.
+size_t board_app(BoardApp &a, const uint8_t *data, size_t size, int64_t now) {
+  for (int i = 0; i < 4; i++) {
+    AppRequest rq;
+    if (!a.request(now, rq))
+      break;
+    JsonDocument filter, doc;
+    const bool ok = a.filter(filter) &&
+                    !deserializeJson(doc, (const char *) data, size, DeserializationOption::Filter(filter),
+                                     DeserializationOption::NestingLimit(40)) &&
+                    a.parse_doc(doc.as<JsonObjectConst>(), now);
+    a.ended(AppResult{ok ? 200 : 500, false, 0});
+    a.apply(ok, now);
+  }
+  size_t n = 0;
+  for (const int64_t t : {now, now + 9, now + 3 * 86400})
+    for (int w : {64, 128, 192, 256})
+      for (int h : {64, 128}) {
+        if (h == 128 && w != 128)
+          continue;
+        AppFrame f;
+        a.frame(w, h, t, f);
+        if (f.texts.size() > kAppTexts || f.rows.name.size() > 6 || f.rows.pos.size() != f.rows.name.size())
+          abort();
+        app_frame_trim(f);
+        if (!app_frame_problems(f, w, h).empty())
+          abort();
+        n += f.ticker.size();
+      }
+  JsonDocument st;
+  a.state(st.to<JsonObject>(), now);
+  return n + st.size() + a.poll_ms(now) + (a.busy(now) ? 1 : 0);
+}
+
 const Sport kSports[] = {Sport::FOOTBALL, Sport::BASEBALL, Sport::BASKETBALL, Sport::HOCKEY, Sport::SOCCER};
 
 // Every sparkline point inside its box.
@@ -924,6 +1001,16 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 
   sink = sink + f1(data, size, chunk, now);
   sink = sink + f1_app(data, size, now);
+  {
+    GolfApp golf;
+    golf.set("golffollow", "5129950:Aki Iwai");
+    golf.set("golffollow", "4832026:Chanettee Wannasaen");
+    sink = sink + board_app(golf, data, size, now);
+    NascarApp nascar;
+    nascar.set("nascarfollow", "4511:Ty Dillon");
+    sink = sink + board_app(nascar, data, size, now);
+  }
+  sink = sink + creators_app(data, size, now);
 
   {
     // A racing series: its header, then the calendar for the next race weekend

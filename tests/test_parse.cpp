@@ -4001,8 +4001,12 @@ int run_layout_tests(int &checks);
 int run_app_tests(int &checks);
 int run_f1_tests(int &checks);
 int run_app_f1_tests(int &checks);
+int run_app_golf_tests(int &checks);
+int run_board_anim_tests(int &checks);
+int run_app_nascar_tests(int &checks);
 int run_market_tests(int &checks);
 int run_markets_app_tests(int &checks);
+int run_creators_tests(int &checks);
 int run_logo_decode_tests(int &checks);
 int run_picture_tests(int &checks);
 int run_field_tests(int &checks);        // test_field.cpp
@@ -9834,8 +9838,12 @@ int main() {
   failures += run_app_tests(checks);
   failures += run_f1_tests(checks);
   failures += run_app_f1_tests(checks);
+  failures += run_app_golf_tests(checks);
+  failures += run_app_nascar_tests(checks);
+  failures += run_board_anim_tests(checks);
   failures += run_market_tests(checks);
   failures += run_markets_app_tests(checks);
+  failures += run_creators_tests(checks);
   failures += run_logo_decode_tests(checks);
   failures += run_picture_tests(checks);
   failures += run_field_tests(checks);

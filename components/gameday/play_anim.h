@@ -9,35 +9,10 @@
 #include <string>
 
 #include "alerts.h"
+#include "anim_kind.h"
 #include "px565.h"
 
 namespace espn {
-
-enum class AnimKind : uint8_t {
-  NONE,
-  TD_PASS,
-  TD_RUN,
-  TD_RETURN,
-  FIELD_GOAL,
-  HOME_RUN,
-  SOCCER_GOAL,
-  HOCKEY_GOAL,
-  EXTRA_POINT,
-  TWO_POINT,
-};
-constexpr int kAnimKinds = 10;
-
-// AnimArgs.flags bits
-constexpr uint8_t kAnimMirror = 1;  // the board's right team scored
-constexpr uint8_t kAnimShort = 2;
-constexpr uint8_t kAnimDeep = 4;
-constexpr uint8_t kAnimTwoRun = 8;  // TWO_POINT: a run, not a pass
-
-struct AnimArgs {
-  AnimKind kind{AnimKind::NONE};
-  int16_t dist{0};  // yards; 0 unknown
-  uint8_t flags{0};
-};
 
 namespace detail {
 
@@ -734,6 +709,20 @@ inline AnimSample anim_sample(const std::string &play, const std::string &name =
   } else if (play == "soccer" || play == "hockey") {
     a.kind = play == "soccer" ? AnimKind::SOCCER_GOAL : AnimKind::HOCKEY_GOAL;
     gain = 1;
+  } else if (play.compare(0, 4, "golf") == 0 || play.compare(0, 6, "nascar") == 0) {
+    // A sample golfer or driver, never a real one
+    static const char *const kPlays[] = {"golflead", "golfbirdie", "golfwin", "nascarpass", "nascarwin"};
+    static const char *const kSay[] = {"NEW LEADER", "BIRDIE!", "WINNER!", "NEW LEADER", "WINNER!"};
+    for (int i = 0; i < 5; i++)
+      if (play == kPlays[i]) {
+        a.kind = (AnimKind) ((int) AnimKind::GOLF_LEAD + i);
+        r.say = kSay[i];
+        const std::string n = detail::say_clean(detail::say_name(name));
+        r.score = n.empty() ? kAnimSampleScore : i < 3 ? n + " -12" : n;
+        return r;
+      }
+    a.kind = AnimKind::TD_PASS;
+    a.dist = 24;
   } else {
     a.kind = AnimKind::TD_PASS;
     a.dist = 24;
@@ -780,7 +769,9 @@ inline void splash_anim(Splash &s, Alert a, const GameSnapshot &prev, const Game
 }
 
 inline const char *anim_name(AnimKind k) {
-  static const char *const kNames[] = {"none", "pass", "run", "return", "fg", "hr", "soccer", "hockey", "pat", "two"};
+  static const char *const kNames[] = {"none",     "pass",       "run",     "return",     "fg",
+                                       "hr",       "soccer",     "hockey",  "pat",        "two",
+                                       "golflead", "golfbirdie", "golfwin", "nascarpass", "nascarwin"};
   return (int) k < kAnimKinds ? kNames[(int) k] : "none";
 }
 

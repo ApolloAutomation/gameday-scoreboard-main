@@ -36,14 +36,17 @@ NOTES = {
     "board": "Team badges with the abbreviation stand in for team logos, which are never drawn here.",
     "splash": "Team badge in place of the team logo; no fireworks behind the splash.",
     "play": "The Try it kit: the SAMPLE caption and made-up teams.",
+    "course": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
     "field": "The Try it sample game: HOME, AWAY and SAMPLE.",
     "boot": "Text lines are drawn with the panel's fonts where LVGL would place them; the QR codes are real.",
     "weather": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
     "radar": "A made-up storm and made-up town names; the panel shows real radar images and places.",
     "f1": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+    "lb": "Past events from the test fixtures; labels drawn with the panel's fonts.",
     "markets": "Made-up quotes; the logo spots stay blank, as on a panel before its logos load.",
     "flights": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
     "page": "The device page against the test mock; team logos left blank.",
+    "creators": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
 }
 
 
@@ -78,6 +81,7 @@ def S(src, name, alt, shows, where, note="page"):
 FB, BB, BK, HK, SC = ("using/football.md", "using/baseball.md", "using/basketball.md", "using/hockey.md",
                       "using/soccer.md")
 SZ, PM, DP, SET = "using/panel-sizes.md", "help/panel-messages.md", "using/device-page.md", "get-started/setup.md"
+G, N, CR = "using/golf.md", "using/racing.md", "using/creator-stats.md"
 ONLINE = SET + "#What the panel shows once it's online"
 
 MEDIA = [
@@ -353,6 +357,70 @@ MEDIA = [
       "The big countdown over the session list and the circuit's name.", "using/f1.md#Between sessions", "f1"),
     R("f1_circuit_256x64.png", "f1-circuit-256x64", "F1 circuit across four panels",
       "Facts in the middle and the outline to the right.", "using/f1.md#Sizes and layouts", "f1"),
+    # Golf and NASCAR displays
+    R("golf_live_128x64.png", "golf-display-live-128x64", "Golf display leaderboard with a followed golfer in the last row",
+      "TOTO Japan, Round 3, five leaders and 15 Wannasaen in gold in the last row.", G + "#What it shows", "lb"),
+    R("golf_live_64x64.png", "golf-display-live-64x64", "Golf display leaderboard on one 64x64 panel",
+      "Round 3 over six rows of place, name and score, the followed golfer last in gold.", G + "#What it shows", "lb"),
+    R("golf_live_128x128.png", "golf-display-live-128x128", "Golf display leaderboard filling a 2x2 panel",
+      "Eight rows and the gold line T15 Wannasaen -8 thru 14 under them. The green below.", G + "#What it shows", "lb"),
+    R("golf_follow_128x64.png", "golf-display-follow-128x64", "Golf display Following card",
+      "Following, Round 3, and 15 Wannasaen -8 14 in gold. The green below.", G + "#What it shows", "lb"),
+    R("golf_next_128x64.png", "golf-display-next-128x64", "Golf display: the next event",
+      "NEXT Thu, Charles Schwab Cup Championship, Nov 12-15 and Phoenix Country Club. The green to the right.", G + "#What it shows", "lb"),
+    R("golf_final_128x64.png", "golf-display-final-128x64", "Golf display: the final",
+      "FINAL, HITT, Won at -20, and places 2 to 5 on the right. The green below Won at.", G + "#What it shows", "lb"),
+    R("nascar_live_128x64.png", "nascar-live-128x64", "NASCAR display running order with a followed driver in the last row",
+      "Martinsville, Lap 143/500 on the gray band, five drivers and 22 Dillon in gold, two laps down.",
+      N + "#What it shows", "lb"),
+    R("nascar_live_64x64.png", "nascar-live-64x64", "NASCAR display running order on one 64x64 panel",
+      "Lap 143/500 on the band over six rows of place and name.", N + "#What it shows", "lb"),
+    R("nascar_live_128x128.png", "nascar-live-128x128", "NASCAR display running order filling a 2x2 panel",
+      "Eight rows and the gold line 22 Dillon #10 +2L under them. The oval below.", N + "#What it shows", "lb"),
+    R("nascar_follow_128x64.png", "nascar-follow-128x64", "NASCAR display Following card",
+      "Following, Lap 143/500, and 22 Dillon 10 +2L in gold. The oval below.", N + "#What it shows", "lb"),
+    R("nascar_next_128x64.png", "nascar-next-128x64", "NASCAR display: the next race and its countdown",
+      "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval to the right.", N + "#What it shows", "lb"),
+    R("nascar_next_128x128.png", "nascar-next-128x128", "NASCAR display: the next race filling a 2x2 panel",
+      "Miami in big letters, the day and time, the 30:00 countdown and the track. The oval below.", N + "#What it shows", "lb"),
+    R("nascar_final_128x64.png", "nascar-final-128x64", "NASCAR display: the final",
+      "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip. The oval beside the strip.",
+      N + "#What it shows", "lb"),
+    # Creator Stats: cards, turns and a key problem
+    R("creators_0_128x64.png", "creator-stats-128x64", "Creator Stats: a YouTube channel's subscribers and views",
+      "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",
+      CR + "#What it shows", "creators"),
+    R("creators_0_64x64.png", "creator-stats-64x64", "Creator Stats on one 64x64 panel",
+      "YouTube 1/4, @examplechan, 2.42M and subscribers under it.", CR + "#What it shows", "creators"),
+    R("creators_turns_128x64.gif", "creator-stats-turns-128x64", "Creator Stats taking each account in turn",
+      "YouTube, Bluesky, Mastodon and GitHub cards in turn, the right column switching between its two figures.",
+      CR + "#What it shows", "creators"),
+    R("creators_1_256x64.png", "creator-stats-256x64", "Creator Stats across four panels",
+      "A row for each account with the Bluesky row lit, and Bluesky's card on the right.",
+      CR + "#What it shows", "creators"),
+    R("creators_2_128x128.png", "creator-stats-128x128", "Creator Stats filling a 2x2 panel",
+      "Mastodon's card on top, 4,321 followers and 765 posts, the other accounts listed under it.",
+      CR + "#What it shows", "creators"),
+    R("creators_badkey_128x64.png", "creator-stats-badkey-128x64", "Creator Stats when YouTube doesn't accept the key",
+      "YouTube, @examplechannel and Key not accepted in amber.", CR + "#When something's wrong", "creators"),
+    # Golf's and NASCAR's animations
+    R("anim_golflead_128x64_named.gif", "golf-anim-lead-128x64", "Golf new leader animation on a 128x64 panel",
+      "NEW LEADER: the club swings, the ball flies to the pin, hops and rolls up beside it.", G + "#Animations",
+      "course"),
+    R("anim_golfbirdie_128x64_named.gif", "golf-anim-birdie-128x64", "Golf birdie animation on a 128x64 panel",
+      "BIRDIE!: the putt rolls across the green and drops, and the flag shakes.", G + "#Animations", "course"),
+    R("anim_golfwin_128x128_named.gif", "golf-anim-win-128x128", "Golf winner animation on a 2x2 panel",
+      "WINNER!: a two-handled cup rises into the light and sparkles.", G + "#Animations", "course"),
+    R("golf_live_256x64.gif", "golf-display-scene-256x64",
+      "Golf display leaderboard with the green beside it across four panels",
+      "The leaderboard in the middle, the green and its waving flag to the right, a ball flying in.",
+      G + "#Animations", "lb"),
+    R("anim_nascarpass_128x64_named.gif", "nascar-anim-pass-128x64", "NASCAR new leader animation on a 128x64 panel",
+      "NEW LEADER: the second car drafts, pulls out and slingshots past.", N + "#Animations", "course"),
+    R("anim_nascarwin_128x64_named.gif", "nascar-anim-win-128x64", "NASCAR winner animation on a 128x64 panel",
+      "WINNER!: a burnout in smoke, the checkered flag waving, then confetti.", N + "#Animations", "course"),
+    R("nascar_follow_128x64.gif", "nascar-scene-128x64", "NASCAR display Following card with the oval under it",
+      "Following and Lap 143/500 over the oval, six cars drafting round.", N + "#Animations", "lb"),
     # Stocks & Crypto rows and charts
     R("markets_0_128x64.png", "markets-128x64", "Stocks & Crypto: prices, changes and a chart",
       "MARKETS 1/3 with SPY, AAPL and BTC, green and red changes, and SPY's chart.",
@@ -426,13 +494,28 @@ MEDIA = [
     S("page-team-picker-search-phone.png", "page-team-picker-search-phone", "Searching for a team",
       "Search teams with eagles typed and the matches.", [DP + "#Choosing a team", "get-started/pick-your-team.md#From the device page"]),
     S("page-quick-settings-desktop.png", "page-quick-settings", "Quick settings",
-      "Panel on, Brightness and Idle display.", [DP + "#Settings", "using/brightness-and-clock.md#Brightness"]),
+      "On the panel with a button for each display, Panel on, Brightness and Idle display.", [DP + "#Settings", "using/brightness-and-clock.md#Brightness"]),
+    S("page-on-the-panel-desktop.png", "page-on-the-panel", "The On the panel row in Quick settings",
+      "A button for each display with Golf lit, and the links to the Golf and NASCAR cards.",
+      [DP + "#On the panel", G + "#Turning it on"]),
+    S("page-golf-desktop.png", "page-golf", "The Golf card",
+      "On the panel now, Back to Scoreboard, the LPGA Tour picked, two golfers followed and the search.",
+      [DP + "#The Golf and NASCAR cards", G + "#Turning it on"]),
+    S("page-nascar-desktop.png", "page-nascar", "The NASCAR card",
+      "Lap 143 of the race, Show now, one driver followed with his place and laps down, and the search.",
+      N + "#Turning it on"),
+    S("page-creator-stats-desktop.png", "page-creator-stats", "The Creator Stats card",
+      "On the panel now, four accounts with their counts, Add an account and the saved key's last four characters.",
+      [CR + "#Adding your accounts", DP + "#The Creator Stats card"]),
+    S("page-creator-stats-problems-desktop.png", "page-creator-stats-problems", "Creator Stats accounts with problems",
+      "Amber lines for a used-up YouTube quota, Bluesky out of reach, a Mastodon account not found and GitHub's"
+      " hourly limit, and the open key how-to.", [CR + "#When something's wrong", CR + "#Getting a YouTube key"]),
     S("page-modes-my-team-desktop.png", "page-modes", "The mode buttons",
       "My team, Live games and Favorite teams with the bar under them.", "using/modes.md#My team"),
     S("page-modes-favorite-teams-desktop.png", "page-modes-favorites", "Favorite teams mode with its Up next list",
       "Locked on Houston Texans, Alternate every 1 min, and Up next for the four favorites in the Favorites card.", ["using/modes.md#Favorite teams", DP + "#Up next"]),
     S("page-quick-settings-second-area-desktop.png", "page-second-area", "Second-area settings",
-      "Right two panels: Shows set to Today's scores and the Game details switch, on four panels in a row.", [DP + "#The second area", SZ + "#The second area"]),
+      "On the panel, then Right two panels: Shows set to Today's scores, Full screen and the Game details switch, on four panels in a row.", [DP + "#The second area", SZ + "#The second area"]),
     S("page-panel-desktop.png", "page-panel-card", "The Panel card",
       "Ticker speed, Showing, Clock size, Text size, Game board, Standing and Night hours.",
       [DP + "#Settings", "using/brightness-and-clock.md#Clock size and text size"],
@@ -593,6 +676,8 @@ def make(row, src, out, post_dir):
     # Plays run near 30 fps; the rest are slower
     base = os.path.basename(src)
     fps = 20 if base.startswith(("anim_", "sky_", "touchdown_anim", "ticker_")) else 10
+    if base.startswith(("golf_", "nascar_")):
+        fps = 5  # the scenes are drawn every 200 ms
     make_gif(src, dst, fps)
     if post_dir:
         mp4 = os.path.join(post_dir, row.name + ".mp4")

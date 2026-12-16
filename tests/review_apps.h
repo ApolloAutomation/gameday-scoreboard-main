@@ -1,4 +1,4 @@
-// Weather pages, F1 and Stocks & Crypto, from their fixtures
+// Every display's pictures but the Flight Tracker's, from fixtures
 #pragma once
 
 #include <cstdio>
@@ -6,8 +6,11 @@
 #include <string>
 #include <vector>
 
+#include "app_creators.h"
 #include "app_f1.h"
+#include "app_golf.h"
 #include "app_markets.h"
+#include "app_nascar.h"
 #include "review_map.h"
 
 namespace espn {
@@ -226,6 +229,164 @@ inline int render_f1_views(const std::string &dir, const ReviewFonts &fonts) {
   return n;
 }
 
+namespace review_apps {
+
+// Every read due now, answered by body
+inline void settle_bodies(App &a, int64_t now, const std::function<std::string(const std::string &)> &body_for) {
+  for (int i = 0; i < 30 && a.poll_ms(now) == 0; i++) {
+    AppRequest rq;
+    if (!a.request(now, rq))
+      break;
+    const std::string body = body_for(rq.url);
+    bool ok = false;
+    JsonDocument filter;
+    if (!body.empty() && a.filter(filter)) {
+      JsonDocument doc;
+      ok = !deserializeJson(doc, body, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(40)) &&
+           a.parse_doc(doc.as<JsonObjectConst>(), now);
+    }
+    a.ended(AppResult{body.empty() ? 404 : 200, false, 0});
+    a.apply(ok, now);
+  }
+}
+
+// The wanted cards of the rotation, each size
+inline void board_stills(const std::string &dir, const char *what, const BoardApp &a, int64_t now,
+                         std::initializer_list<LbCard> want, const ReviewFonts &fonts, int &n) {
+  for (LbCard c : want) {
+    int64_t t = now;
+    for (int s = 0; s < 120 && a.card(t) != c; s++)
+      t++;
+    if (a.card(t) != c)
+      continue;
+    for (const auto &sz : kSizes) {
+      AppFrame f;
+      a.frame(sz[0], sz[1], t, f);
+      app_frame_trim(f);
+      char name[96];
+      review_map::g_ms = 0;
+      snprintf(name, sizeof name, "/%s_%s_%dx%d.png", what, lb_card_key(c), sz[0], sz[1]);
+      still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
+      if (f.sky.w == 0)
+        continue;
+      // The green's or oval's motion, a ball's cycle
+      std::vector<Canvas> shots;
+      for (review_map::g_ms = 0; review_map::g_ms < 12000; review_map::g_ms += 2 * kSkyFrameMs)
+        shots.push_back(review_map::compose(f, sz[0], sz[1], nullptr, false, fonts));
+      review_map::g_ms = 0;
+      snprintf(name, sizeof name, "/%s_%s_%dx%d.gif", what, lb_card_key(c), sz[0], sz[1]);
+      cycle(dir, name, sz[0], sz[1], shots, 20, n);
+    }
+  }
+}
+
+}  // namespace review_apps
+
+// Golf's cards: a round, a followed golfer, next, final
+inline int render_golf_views(const std::string &dir, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  review_map::g_ms = 0;
+  int n = 0;
+  auto files = [](const char *header) {
+    return [header](const std::string &u) -> std::string {
+      if (u.find("scoreboard/header") != std::string::npos)
+        return review_map::slurp(header);
+      if (u.find("dates=2027") != std::string::npos)
+        return review_map::slurp("fixtures/golf_calendar_pga_2027.json");
+      if (u.find("dates=2026") != std::string::npos)
+        return review_map::slurp("fixtures/golf_calendar_pga_2026.json");
+      return "";
+    };
+  };
+  {
+    GolfApp a;
+    a.set("golftour", "lpga");
+    const int64_t t = parse_iso8601_z("2026-11-07T03:00:00Z");
+    settle_bodies(a, t, files("fixtures/golf_header_lpga_live.json"));
+    // Followed in 15th, outside the rows
+    a.set("golffollow", "4832026");
+    settle_bodies(a, t, files("fixtures/golf_header_lpga_live.json"));
+    board_stills(dir, "golf", a, t, {LbCard::LIVE, LbCard::FOLLOW}, fonts, n);
+  }
+  {
+    GolfApp a;
+    const int64_t t = parse_iso8601_z("2026-11-10T15:00:00Z");
+    settle_bodies(a, t, files("fixtures/golf_header_champions_pre.json"));
+    board_stills(dir, "golf", a, t, {LbCard::NEXT}, fonts, n);
+  }
+  {
+    GolfApp a;
+    const int64_t t = parse_iso8601_z("2026-10-12T02:00:00Z");
+    settle_bodies(a, t, files("fixtures/golf_header_kft_final.json"));
+    board_stills(dir, "golf", a, t, {LbCard::FINAL}, fonts, n);
+  }
+  env = AppEnv{};
+  return n;
+}
+
+// NASCAR's cards: a race on, a followed driver, next, final
+inline int render_nascar_views(const std::string &dir, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  review_map::g_ms = 0;
+  int n = 0;
+  const std::string fin = review_map::slurp("fixtures/racing_header_nascar_final.json");
+  const std::string cal = review_map::slurp("fixtures/racing_calendar_nascar_2026.json");
+  // The Martinsville final as if lap 143 were running
+  std::string live;
+  {
+    JsonDocument doc;
+    deserializeJson(doc, fin);
+    JsonObject ev = doc["sports"][0]["leagues"][0]["events"][0];
+    ev["fullStatus"]["period"] = 143;
+    JsonObject type = ev["fullStatus"]["type"];
+    type["name"] = "STATUS_IN_PROGRESS";
+    type["state"] = "in";
+    type["completed"] = false;
+    type["shortDetail"] = "Lap 143";
+    for (JsonObject c : ev["competitors"].as<JsonArray>())
+      c["winner"] = false;
+    serializeJson(doc, live);
+  }
+  auto bodies = [&cal](const std::string &header) {
+    return [header, &cal](const std::string &u) -> std::string {
+      if (u.find("scoreboard/header") != std::string::npos)
+        return header;
+      return u.find("dates=") != std::string::npos ? cal : "";
+    };
+  };
+  {
+    NascarApp a;
+    const int64_t t = parse_iso8601_z("2026-11-01T21:00:00Z");
+    settle_bodies(a, t, bodies(live));
+    // Followed in 22nd, two laps down
+    a.set("nascarfollow", "4511");
+    settle_bodies(a, t, bodies(live));
+    board_stills(dir, "nascar", a, t, {LbCard::LIVE, LbCard::FOLLOW}, fonts, n);
+  }
+  {
+    NascarApp a;
+    const int64_t t = parse_iso8601_z("2026-11-08T19:30:00Z");
+    settle_bodies(a, t, bodies(review_map::slurp("fixtures/racing_header_nascar_pre.json")));
+    board_stills(dir, "nascar", a, t, {LbCard::NEXT}, fonts, n);
+  }
+  {
+    NascarApp a;
+    const int64_t t = parse_iso8601_z("2026-11-02T03:00:00Z");
+    settle_bodies(a, t, bodies(fin));
+    board_stills(dir, "nascar", a, t, {LbCard::FINAL}, fonts, n);
+  }
+  env = AppEnv{};
+  return n;
+}
+
 // Stocks & Crypto's rows and charts, logos never loaded
 inline int render_market_views(const std::string &dir, const ReviewFonts &fonts) {
   using namespace review_apps;
@@ -266,6 +427,71 @@ inline int render_market_views(const std::string &dir, const ReviewFonts &fonts)
     char name[96];
     snprintf(name, sizeof name, "/markets_turns_%dx%d.gif", sz[0], sz[1]);
     cycle(dir, name, sz[0], sz[1], turns, sz[0] < 128 ? 200 : 250, n);
+  }
+  env = AppEnv{};
+  return n;
+}
+
+// Creator Stats: each account's card and the rows, each size
+inline int render_creator_views(const std::string &dir, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  review_map::g_ms = 0;
+  const int64_t now = 1797422400;
+  creators::CreatorsApp a;
+  a.setup();
+  for (const char *v : {"0,yt,@examplechannel", "0,bs,example", "0,md,example@mastodon.example",
+                        "0,gh,example-org/example-repo"})
+    a.set("cr", v);
+  a.set("crytkey", "AIza" + std::string(35, 'r'));
+  a.shown(true);
+  auto file_for = [](const std::string &u) -> std::string {
+    if (u.find("youtube") != std::string::npos)
+      return "fixtures/creators_youtube_channel.json";
+    if (u.find("bsky") != std::string::npos)
+      return "fixtures/creators_bluesky_profile.json";
+    if (u.find("/repos/") != std::string::npos)
+      return "fixtures/creators_github_repo.json";
+    return "fixtures/creators_mastodon_lookup.json";
+  };
+  settle(a, now, file_for);
+  const int64_t tick = now / creators::CreatorsApp::kCardS;
+  int n = 0;
+  for (const auto &sz : kSizes) {
+    std::vector<Canvas> turns;
+    for (int k = 0; k < 4; k++)
+      for (int half = 0; half < 2; half++) {
+        const int64_t t = (tick - tick % 4 + k) * creators::CreatorsApp::kCardS + half * creators::CreatorsApp::kAltS;
+        AppFrame f;
+        a.frame(sz[0], sz[1], t, f);
+        app_frame_trim(f);
+        const Canvas cv = review_map::compose(f, sz[0], sz[1], nullptr, false, fonts);
+        turns.push_back(cv);
+        char name[96];
+        snprintf(name, sizeof name, "/creators_%d%s_%dx%d.png", k, half ? "_alt" : "", sz[0], sz[1]);
+        still(dir, name, cv, n);
+      }
+    char name[96];
+    snprintf(name, sizeof name, "/creators_turns_%dx%d.gif", sz[0], sz[1]);
+    cycle(dir, name, sz[0], sz[1], turns, 400, n);
+  }
+  // A key YouTube won't take, as the card says it
+  creators::CreatorsApp b;
+  b.setup();
+  b.set("cr", "0,yt,@examplechannel");
+  b.set("crytkey", "AIza" + std::string(35, 'r'));
+  b.shown(true);
+  settle(b, now, [](const std::string &) -> std::string { return "fixtures/creators_youtube_badkey.json"; });
+  for (const auto &sz : kSizes) {
+    AppFrame f;
+    b.frame(sz[0], sz[1], now, f);
+    app_frame_trim(f);
+    char name[96];
+    snprintf(name, sizeof name, "/creators_badkey_%dx%d.png", sz[0], sz[1]);
+    still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
   }
   env = AppEnv{};
   return n;

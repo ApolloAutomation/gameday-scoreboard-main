@@ -13,7 +13,8 @@ components/gameday/gameday.cpp:
                          playerdel= keep the favorite players in their slots, as players.h does,
                          and prop= and propdel= the player props in theirs, as props.h does)
   POST /gameday/action   400 without do=, 404 for a name the firmware does not know
-                         (anim takes play=pass|run|ret|fg|pat|two|tworun|hr|soccer|hockey;
+                         (anim takes play=pass|run|ret|fg|pat|two|tworun|hr|soccer|hockey, and
+                         golflead|golfbirdie|golfwin|nascarpass|nascarwin;
                          field shows the live game's Field view or a sample);
                          power_ok sets health.power back to "ok"
   GET  /gameday/wifi     the saved networks (components/saved_networks), names only
@@ -58,6 +59,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -137,8 +139,27 @@ FLIGHT_LIMITS = {k: int(v) for k, v in re.findall(r"static const \w+ (k\w+) = (\
 WEATHER_H = (REPO / "components/gameday/app_weather.h").read_text(encoding="utf-8")
 WEATHER_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kWeatherSetKeys\[\] = \{(.*?)\};", WEATHER_H, re.S).group(1)))
 WEATHER_ID = int(DISPLAY_IDS["WEATHER"])
+# Golf's and NASCAR's keys and limits (app_board.cpp)
+BOARD_CPP = (REPO / "components/gameday/app_board.cpp").read_text(encoding="utf-8")
+BOARD_H = (REPO / "components/gameday/app_board.h").read_text(encoding="utf-8")
+GOLF_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kGolfSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
+NASCAR_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kNascarSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
+GOLF_ID = int(DISPLAY_IDS["GOLF"])
+NASCAR_ID = int(DISPLAY_IDS["NASCAR"])
+FOLLOW_MAX = int(re.search(r"kFollowMax = (\d+);", (REPO / "components/gameday/espn_parse.h").read_text(encoding="utf-8"))[1])
+FOLLOW_NAME_MAX = int(re.search(r"struct FollowPick \{.*?char name\[(\d+)\]", BOARD_H, re.S)[1]) - 1
 COORDS_RE = re.compile(r"[ \t]*([+-]?)([0-9]{1,3})(?:\.([0-9]*))?(?:[ \t]*,[ \t]*|[ \t]+)"
                        r"([+-]?)([0-9]{1,3})(?:\.([0-9]*))?[ \t]*\Z")
+
+
+# Creator Stats' keys and limits (creators.h)
+CREATORS_H = (REPO / "components/gameday/creators.h").read_text(encoding="utf-8")
+CREATOR_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kCreatorSetKeys\[\] = \{(.*?)\};", CREATORS_H, re.S).group(1)))
+CREATOR_LIMITS = {k: int(v) for k, v in re.findall(r"constexpr (?:int|size_t) (k\w+) = (\d+);", CREATORS_H)}
+CREATORS_ID = int(DISPLAY_IDS["CREATORS"])
+CREATOR_SVCS = ("yt", "bs", "md", "gh")
+# Saved accounts with their reads, and the YouTube key
+CREATORS = {"list": [], "key": ""}
 
 
 def flights_doc():
@@ -150,6 +171,55 @@ def flights_doc():
 def weather_doc():
     """WeatherApp::state()'s settings: the ticker switch (0 or 1) and the units."""
     return {"ticker": 0, "units": "imperial"}
+
+
+def board_doc(kind):
+    """BoardApp::state() before any read: nobody followed, nothing listed."""
+    doc = {"max": FOLLOW_MAX, "anim": True, "follow": [], "field": [], "phase": "none"}
+    return {"tour": "pga", **doc} if kind == "golf" else doc
+
+
+def board_name(v):
+    """clean_name() (app_board.cpp): plain ASCII, edges trimmed, 23 at most."""
+    out = "".join(c for c in unicodedata.normalize("NFKD", v) if 0x20 <= ord(c) < 0x7F).strip(" ")
+    return out[:FOLLOW_NAME_MAX]
+
+
+def board_set(kind, k, v):
+    """GolfApp::set() and NascarApp::set(): the tour, the animations and up to four followed by id."""
+    b = STATE.setdefault(kind, board_doc(kind))
+    if k in ("golfanim", "nascaranim"):
+        if v in ("0", "1"):
+            b["anim"] = v == "1"
+        return
+    if k == "golftour":
+        if v in ("pga", "lpga") and v != b.get("tour"):
+            # Another tour: its own event and field
+            b.update({"tour": v, "field": [], "phase": "none"})
+            for x in ("event", "status", "next", "next_at", "card", "read", "failing"):
+                b.pop(x, None)
+            b["follow"] = [{x: f[x] for x in ("id", "name", "num") if x in f} for f in b["follow"]]
+        return
+    pid, colon, name = v.partition(":") if k.endswith("follow") and not k.endswith("unfollow") else (v, "", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", pid, re.ASCII) or int(pid) > 0xFFFFFFFF:
+        return
+    pid = int(pid)
+    follow = b["follow"]
+    if k.endswith("unfollow"):
+        b["follow"] = [f for f in follow if f["id"] != pid]
+        return
+    known = next((f for f in b.get("field", []) if f["id"] == pid), None)
+    slot = next((f for f in follow if f["id"] == pid), None)
+    name = board_name(name) if colon else ""
+    name = name or (known or slot or {}).get("name", "")
+    if not name or (slot is None and len(follow) >= FOLLOW_MAX):
+        return
+    num = (known or slot or {}).get("num", "")
+    entry = {"id": pid, "name": name, **({"num": num} if num else {})}
+    if slot is None:
+        follow.append(entry)
+    else:
+        slot.update(entry)
 
 
 def parse_coords(v):
@@ -210,7 +280,8 @@ def set_keys():
     """handle_set_()'s keys: kSetKeys, then each display's the firmware has."""
     ids = display_ids()
     return SET_KEYS + (MARKET_KEYS if MARKETS in ids else ()) + (FLIGHT_SET_KEYS if FLIGHTS_ID in ids else ()) + \
-        (WEATHER_SET_KEYS if WEATHER_ID in ids else ())
+        (WEATHER_SET_KEYS if WEATHER_ID in ids else ()) + (GOLF_SET_KEYS if GOLF_ID in ids else ()) + \
+        (NASCAR_SET_KEYS if NASCAR_ID in ids else ()) + (CREATOR_SET_KEYS if CREATORS_ID in ids else ())
 
 
 def display_doc(d):
@@ -355,6 +426,207 @@ def markets_doc():
             "read": STATE.get("markets_read") or int(time.time())}
 
 
+def cr_strip(s, p):
+    """strip() (creators.cpp): a prefix off, any case; else None."""
+    return s[len(p):] if cr_lower(s[:len(p)]) == p else None
+
+
+def cr_lower(s):
+    return "".join(c.lower() if "A" <= c <= "Z" else c for c in s)
+
+
+def cr_part(s):
+    return re.split(r"[/?#]", s, maxsplit=1)[0]
+
+
+def cr_bytes(s):
+    return len(s.encode("utf-8", "surrogatepass"))
+
+
+def cr_domain(d):
+    """domain_ok(): two or more lowercase labels, not all digits."""
+    if not d or cr_bytes(d) > CREATOR_LIMITS["kHandleMax"]:
+        return False
+    labels = d.split(".")
+    return len(labels) >= 2 and not re.fullmatch(r"[0-9.]+", d) and all(
+        len(x) <= 63 and re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", x) for x in labels)
+
+
+def cr_youtube(s):
+    if s.startswith("user:"):
+        s = "youtube.com/user/" + s[5:]
+    t = cr_strip(s, "youtube.com/")
+    if t is not None:
+        try:
+            s = re.sub(rb"%([0-9A-Fa-f]{2})", lambda m: bytes([int(m[1], 16)]), t.encode()).decode()
+        except UnicodeDecodeError:
+            return None
+        if (t := cr_strip(s, "channel/")) is not None:
+            s = cr_part(t)
+        elif (t := cr_strip(s, "user/")) is not None:
+            return "user:" + cr_part(t) if re.fullmatch(r"[A-Za-z0-9]{1,30}", cr_part(t), re.ASCII) else None
+        elif s.startswith("@"):
+            s = cr_part(s)
+        else:
+            return None
+    if re.fullmatch(r"UC[A-Za-z0-9_-]{22}", s, re.ASCII):
+        return s
+    s = s[1:] if s.startswith("@") else s
+    ok = 3 <= len(s) <= 30 and cr_bytes(s) < CREATOR_LIMITS["kHandleMax"]
+    return "@" + s if ok and all(ord(c) > 0x7F or re.fullmatch(r"[A-Za-z0-9._-]", c) for c in s) else None
+
+
+def cr_bluesky(s):
+    t = cr_strip(s, "bsky.app/profile/")
+    s = cr_lower(cr_part(s if t is None else t))
+    s = s[1:] if s.startswith("@") else s
+    if s.startswith("did:plc:"):
+        return s if re.fullmatch(r"did:plc:[a-z2-7]{24}", s) else None
+    if s and "." not in s:
+        s += ".bsky.social"
+    return s if cr_domain(s) else None
+
+
+def cr_mastodon(s):
+    if "/@" in s:
+        host, _, rest = s.partition("/@")
+        user = cr_part(rest)
+    else:
+        s = s[1:] if s.startswith("@") else s
+        if "@" not in s:
+            return None
+        user, _, host = s.partition("@")
+    host = cr_lower(host)
+    host = host[:-1] if host.endswith("/") else host
+    out = user + "@" + host
+    local = re.search(r"\.(local|lan|home|internal|localhost|arpa|localdomain)$", host)
+    # public_host(): the last label letters, never an address
+    tld = re.search(r"\.([a-z]+|xn--[a-z0-9-]+)$", host)
+    ok = re.fullmatch(r"\w{1,30}", user, re.ASCII) and cr_domain(host) and not local and tld
+    return out if ok and cr_bytes(out) <= CREATOR_LIMITS["kHandleMax"] else None
+
+
+def cr_github(s):
+    t = cr_strip(s, "github.com/")
+    s = s if t is None else t
+    s = s[1:] if s.startswith("@") else s
+    org = cr_strip(s, "orgs/")
+    s = s if org is None else cr_part(org)
+    s = re.split(r"[?#]", s, maxsplit=1)[0].rstrip("/")
+
+    def name(x):
+        return re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?", x, re.ASCII)
+    if "/" not in s:
+        return s if name(s) else None
+    owner, _, rest = s.partition("/")
+    repo = cr_part(rest)
+    repo = repo[:-4] if repo.endswith(".git") else repo
+    out = owner + "/" + repo
+    ok = name(owner) and re.fullmatch(r"[A-Za-z0-9._-]+", repo, re.ASCII) and repo not in (".", "..")
+    return out if ok and cr_bytes(out) <= CREATOR_LIMITS["kHandleMax"] else None
+
+
+def cr_parse(svc, text):
+    """parse_handle() (creators.cpp): the account as saved, else None."""
+    if cr_bytes(text) > CREATOR_LIMITS["kInputMax"] or any(ord(c) < 0x20 or ord(c) == 0x7F for c in text):
+        return None
+    s = text.strip(" \t")
+    t = cr_strip(s, "https://")
+    t = cr_strip(s, "http://") if t is None else t
+    s = s if t is None else t
+    # tidy(): www. or m. only before a service's host
+    t = cr_strip(s, "www.")
+    t = cr_strip(s, "m.") if t is None else t
+    if t is not None and re.match(r"(youtube\.com|bsky\.app|github\.com)/", t, re.I):
+        s = t
+    out = {"yt": cr_youtube, "bs": cr_bluesky, "md": cr_mastodon, "gh": cr_github}[svc](s)
+    return out if out and cr_bytes(out) <= CREATOR_LIMITS["kHandleMax"] else None
+
+
+def cr_key_ok(k):
+    return re.fullmatch(r"AIza[A-Za-z0-9_-]{35}", k, re.ASCII) is not None and len(k) == CREATOR_LIMITS["kKeyLen"]
+
+
+def cr_slot(v, lo, hi):
+    """slot_num(): one or two digits, lo to hi; else None."""
+    return int(v) if re.fullmatch(r"[0-9]{1,2}", v, re.ASCII) and lo <= int(v) <= hi else None
+
+
+def creators_set(k, v):
+    """creators_set() and CreatorsApp::set(): accounts and the key."""
+    work = [dict(a) for a in CREATORS["list"]]
+    n = len(work)
+    if k == "cr":
+        f = v.split(",", 2)
+        if len(f) < 3 or cr_slot(f[0], 0, n) is None or f[1] not in CREATOR_SVCS:
+            return
+        at, svc, handle = cr_slot(f[0], 0, n), f[1], cr_parse(f[1], f[2])
+        if handle is None or (at == 0 and n >= CREATOR_LIMITS["kSlots"]):
+            return
+        if any(i + 1 != at and a["svc"] == svc and cr_lower(a["handle"]) == cr_lower(handle) for i, a in enumerate(work)):
+            return
+        new = {"svc": svc, "handle": handle}
+        if at == 0:
+            work.append(new)
+        else:
+            old = work[at - 1]
+            # rematch_(): the same account keeps what was read
+            same = old["svc"] == svc and cr_lower(old["handle"]) == cr_lower(handle)
+            work[at - 1] = {**old, "handle": handle} if same else new
+    elif k == "crdel":
+        at = cr_slot(v, 1, n)
+        if at is None:
+            return
+        del work[at - 1]
+    elif k == "crmove":
+        f = v.split(",", 1)
+        if len(f) < 2 or cr_slot(f[0], 1, n) is None or cr_slot(f[1], 1, n) is None:
+            return
+        work.insert(int(f[1]) - 1, work.pop(int(f[0]) - 1))
+    elif k == "crytkey":
+        if v != "none" and not cr_key_ok(v):
+            return
+        key = "" if v == "none" else v
+        if key != CREATORS["key"]:
+            CREATORS["key"] = key
+            # A new key: YouTube's accounts start over
+            for a in work:
+                if a["svc"] == "yt" and a.get("st") not in ("bad", "nokey"):
+                    a["st"] = "wait"
+        elif key:
+            # The same key again: held accounts retry
+            for a in work:
+                if a["svc"] == "yt" and a.get("st") in ("badkey", "refused", "apioff", "blocked", "quota"):
+                    a["st"] = "wait"
+    CREATORS["list"] = work
+
+
+def creators_doc():
+    """CreatorsApp::state(): accounts and counts; the key's last four."""
+    out = []
+    key = CREATORS["key"]
+    for i, a in enumerate(CREATORS["list"]):
+        st = a.get("st", "wait")
+        if cr_parse(a["svc"], a["handle"]) != a["handle"]:
+            st = "bad"
+        elif a["svc"] == "yt" and not cr_key_ok(key):
+            st = "nokey"
+        elif st in ("bad", "nokey"):
+            st = "wait"
+        o = {"slot": i + 1, "svc": a["svc"], "handle": a["handle"], "st": st}
+        fresh = "main" in a and st not in ("notfound", "bad", "nokey") and \
+            not (a["svc"] == "yt" and a.get("ago", 0) >= 86400)
+        if fresh:
+            o.update({x: a[x] for x in ("main", "second", "third", "hidden", "ago") if x in a})
+        out.append(o)
+    k = {"set": bool(key)}
+    if key and cr_key_ok(key):
+        k["end"] = key[-4:]
+    elif key:
+        k["ok"] = False
+    return {"max": CREATOR_LIMITS["kSlots"], "list": out, "key": k}
+
+
 def team(lg, tid):
     """put_team(): league, id, abbr and name, or an empty object."""
     if (lg, tid) not in TEAMS:
@@ -453,6 +725,9 @@ INITIAL["displays"] = [display_doc(0)]
 INITIAL["flights"] = flights_doc()
 # Weather settings; resets may add status, temp and alerts
 INITIAL["weather"] = weather_doc()
+# Golf and NASCAR; resets add the event, field and follows
+INITIAL["golf"] = board_doc("golf")
+INITIAL["nascar"] = board_doc("nascar")
 
 
 def web_server_option(key):
@@ -559,6 +834,10 @@ def reset_state(overrides):
         STATE["flights"] = {**flights_doc(), **overrides["flights"]}
     if isinstance(overrides.get("weather"), dict):
         STATE["weather"] = {**weather_doc(), **overrides["weather"]}
+    for kind in ("golf", "nascar"):
+        if isinstance(overrides.get(kind), dict):
+            # A null drops the key there too
+            STATE[kind] = {k: v for k, v in {**board_doc(kind), **overrides[kind]}.items() if v is not None}
     # rotate and rotatesec are one setting
     if isinstance(overrides.get("rotate"), int) and "rotatesec" not in overrides:
         STATE["rotatesec"] = clamp(overrides["rotate"], "kRotateMinMinutes", "kRotateMaxMinutes") * 60
@@ -574,6 +853,10 @@ def reset_state(overrides):
                                           "lines": 0}
     saved = STATE.pop("markets", None) or []
     MARKET_LIST[:] = [(m["sym"], m["kind"]) for m in saved]
+    # creators: accounts with their reads, and the raw key
+    saved = STATE.pop("creators", None) or {}
+    CREATORS["list"] = [dict(a) for a in saved.get("list", [])]
+    CREATORS["key"] = saved.get("key", "")
     players = STATE.get("players") or []
     PLAYER_SLOTS[:] = [players[i] if i < len(players) else None for i in range(LIMITS["kPlayerSlots"])]
 
@@ -720,6 +1003,8 @@ def state_doc():
         STATE["players"] = [p for p in PLAYER_SLOTS if p]
     if MARKETS in display_ids():
         STATE["markets"] = markets_doc()
+    if CREATORS_ID in display_ids():
+        STATE["creators"] = creators_doc()
     return STATE
 
 
@@ -1067,13 +1352,13 @@ def apply_set(kv):
             if 0 <= atoi(v) < WIRING_COUNT:
                 STATE["wiring"] = atoi(v)
         elif k == "split":
-            # One ASCII digit; never a display the firmware lacks.
-            if re.fullmatch(r"[0-9]", v, re.ASCII) and int(v) < LIMITS["kSplitCount"] and \
+            # set_request.h's read_choice; never a display the firmware lacks.
+            if re.fullmatch(r"0|[1-9][0-9]?", v, re.ASCII) and int(v) < LIMITS["kSplitCount"] and \
                     (int(v) < SPLIT_GAMEDAY or int(v) - SPLIT_GAMEDAY in display_ids()):
                 STATE["split"] = int(v)
         elif k == "display":
-            # One ASCII digit, a display the firmware has.
-            if re.fullmatch(r"[0-9]", v, re.ASCII) and int(v) < LIMITS["kDisplayCount"] and int(v) in display_ids():
+            # As for split, a display the firmware has.
+            if re.fullmatch(r"0|[1-9][0-9]?", v, re.ASCII) and int(v) < LIMITS["kDisplayCount"] and int(v) in display_ids():
                 STATE["display"] = int(v)
         elif k == "splitteam":
             # Never a golf tour, racing series or own team
@@ -1107,8 +1392,14 @@ def apply_set(kv):
             STATE["nightbri"] = clamp(atoi(v), "kNightBriMin", "kNightBriMax")
         elif k in MARKET_KEYS:
             markets_set(k, v)
+        elif k in CREATOR_SET_KEYS:
+            creators_set(k, v)
         elif k in FLIGHT_SET_KEYS:
             flights_set(k, v)
+        elif k in GOLF_SET_KEYS:
+            board_set("golf", k, v)
+        elif k in NASCAR_SET_KEYS:
+            board_set("nascar", k, v)
         elif k in WEATHER_SET_KEYS:
             if v in ("0", "1"):
                 STATE.setdefault("weather", weather_doc())["ticker"] = int(v)
@@ -1134,6 +1425,8 @@ def selftest():
         if key == "markets":
             # As listed; quotes are the panel's
             return [{k: m[k] for k in ("slot", "sym", "kind")} for m in (value or {}).get("syms", [])]
+        if key == "creators":
+            return [{k: a[k] for k in ("slot", "svc", "handle")} for a in (value or {}).get("list", [])]
         return value
 
     bad = 0
@@ -1144,6 +1437,8 @@ def selftest():
         start["favs"] = [to_team(r) for r in start["favs"]]
         start["splitteam"] = to_team(start.get("splitteam", ""))
         start["displays"] = [display_doc(d) for d in start.get("displays", [0])]
+        if "creators" in start:
+            start["creators"] = {"list": start["creators"]}
         # board false: nothing to follow; final true: game ended
         if start.get("visit"):
             start["visit_follow"] = start.get("board", True) and not start.get("final", False)
@@ -1431,6 +1726,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"ok": True})
         if u.path == "/gameday/set":
             q = {k: v[0] for k, v in pairs.items()}
+            # A form body's values come first (web_server_idf)
+            if "x-www-form-urlencoded" in self.headers.get("Content-Type", ""):
+                n = int(self.headers.get("Content-Length") or 0)
+                body = parse_qs(self.rfile.read(n).decode("utf-8", "replace"), keep_blank_values=True)
+                q.update({k: v[0] for k, v in body.items()})
             LOG.append({"path": u.path, "q": q})
             if "set" in FAIL:
                 return self._send(500, "text/plain", "")
