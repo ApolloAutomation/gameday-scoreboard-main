@@ -4002,6 +4002,7 @@ int run_app_tests(int &checks);
 int run_f1_tests(int &checks);
 int run_app_f1_tests(int &checks);
 int run_app_golf_tests(int &checks);
+int run_board_anim_tests(int &checks);
 int run_app_nascar_tests(int &checks);
 int run_market_tests(int &checks);
 int run_markets_app_tests(int &checks);
@@ -9838,6 +9839,7 @@ int main() {
   failures += run_app_f1_tests(checks);
   failures += run_app_golf_tests(checks);
   failures += run_app_nascar_tests(checks);
+  failures += run_board_anim_tests(checks);
   failures += run_market_tests(checks);
   failures += run_markets_app_tests(checks);
   failures += run_logo_decode_tests(checks);

@@ -10,6 +10,8 @@
 
 #include "app_f1.h"
 #include "board_layout.h"
+#include "play_anim.h"
+#include "sky.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC optimize("Os")
@@ -80,6 +82,8 @@ bool board_prefs_clean(BoardPrefs &p) {
   }
   if (p.tour > 1)
     p.tour = 0;
+  if (p.anim_off > 1)
+    p.anim_off = 0;
   FollowPick keep[kFollowMax]{};
   size_t n = 0;
   for (FollowPick &f : p.follow) {
@@ -278,6 +282,128 @@ void lb_win_frame(const LbWin &x, const char *head, bool checker, int w, int h, 
   }
 }
 
+// ---- the scene box and cues ----------------------------------------------------
+
+AppBox lb_free_box(const AppFrame &f, int w, int h) {
+  const int top = 8, bottom = bottom_limit(h) - 1, rows = bottom - top;
+  if (w < kLbSceneMinW || w > 256 || rows < kLbSceneMinH)
+    return AppBox{};
+  // Taken boxes, a pixel round each
+  struct R {
+    int x0, y0, x1, y1;
+  };
+  std::vector<R> taken;
+  taken.reserve(f.texts.size() + 4 * f.rows.name.size() + kAppArt + 4);
+  auto take = [&taken](int x, int y, int bw, int bh) {
+    if (bw > 0 && bh > 0)
+      taken.push_back(R{x - 2, y - 2, x + bw + 2, y + bh + 2});
+  };
+  for (const AppText &t : f.texts) {
+    const int iw = std::min<int>(t.w, (int) glyphs(t.text) * font_px(t.font));
+    const int x = t.align == AppAlign::LEFT ? t.x : t.align == AppAlign::RIGHT ? t.x + t.w - iw : t.x + (t.w - iw) / 2;
+    take(x, t.y, iw, font_rows(t.font));
+  }
+  const esphome::gameday::RowsCells cells = esphome::gameday::rows_cells(w, f.rows.value_narrow, f.rows.cols);
+  for (size_t i = 0; i < f.rows.name.size(); i++)
+    for (const esphome::gameday::Spot &c : cells.cell)
+      take(c.x, esphome::gameday::rows_y((int) i), c.w, esphome::gameday::kRowsCellPx);
+  for (const AppIcon &ic : f.icons)
+    take(ic.x, ic.y, ic.px, ic.px);
+  for (const AppArt &a : f.art)
+    take(a.x, a.y, a.w * a.scale, a.h * a.scale);
+  take(f.bar.x, f.bar.y, f.bar.w, f.bar.h);
+  take(f.photo.x, f.photo.y, f.photo.w, f.photo.h);
+  take(f.map.x, f.map.y, f.map.w, f.map.h);
+  // Each row's free run up, then the histogram's best
+  int16_t up[256] = {};
+  uint8_t busy[256];
+  AppBox best{};
+  int best_area = 0;
+  for (int y = top; y < bottom; y++) {
+    memset(busy, 0, (size_t) w);
+    for (const R &r : taken)
+      if (y >= r.y0 && y < r.y1)
+        for (int x = std::max(r.x0, 0); x < std::min(r.x1, w); x++)
+          busy[x] = 1;
+    for (int x = 0; x < w; x++)
+      up[x] = busy[x] ? 0 : (int16_t) std::min(up[x] + 1, kAppSkyMaxH);
+    int16_t stack[257];
+    int n = 0;
+    for (int x = 0; x <= w; x++) {
+      const int hx = x < w ? up[x] : 0;
+      while (n > 0 && up[stack[n - 1]] >= hx) {
+        const int bh = up[stack[--n]], left = n > 0 ? stack[n - 1] + 1 : 0, run = x - left;
+        const int bw = std::min(run, kAppSkyMaxW);
+        if (bh >= kLbSceneMinH && bw >= kLbSceneMinW && bw * bh > best_area) {
+          best_area = bw * bh;
+          best = AppBox{(int16_t) (left + (run - bw) / 2), (int16_t) (y - bh + 1), (int16_t) bw, (int16_t) bh};
+        }
+      }
+      stack[n++] = (int16_t) x;
+    }
+  }
+  return best;
+}
+
+static void cue_name(char *dst, size_t cap, const char *name) {
+  std::string n = detail::say_clean(name);
+  if (n.size() > 10)
+    n = detail::say_clean(n.substr(0, 10));
+  GolfRow::put(dst, cap, n);
+}
+
+static void put_cue(AppCue *out, AnimKind k, const char *say, const CueRow &who, bool score) {
+  if (out == nullptr)
+    return;
+  out->args = AnimArgs{};
+  out->args.kind = k;
+  out->say = say;
+  char n[16];
+  cue_name(n, sizeof n, who.name);
+  out->score = n;
+  if (score && who.score[0] != '\0')
+    out->score += (out->score.empty() ? "" : " ") + std::string(who.score);
+}
+
+AnimKind golf_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out) {
+  if (!prev.valid || !cur.valid)
+    return AnimKind::NONE;
+  if (cur.phase == 2 && prev.phase != 2 && cur.winner.id != 0) {
+    put_cue(out, AnimKind::GOLF_WIN, "WINNER!", cur.winner, true);
+    return AnimKind::GOLF_WIN;
+  }
+  if (cur.phase != 1)
+    return AnimKind::NONE;
+  // One hole played and at least a stroke gained
+  for (const CueRow &c : cur.follow)
+    for (const CueRow &p : prev.follow) {
+      if (c.id == 0 || c.id != p.id || !c.known || !p.known || c.thru != p.thru + 1 || p.to_par - c.to_par < 1)
+        continue;
+      const int gain = p.to_par - c.to_par;
+      put_cue(out, AnimKind::GOLF_BIRDIE, gain >= 3 ? "ALBATROSS!|EAGLE!" : gain == 2 ? "EAGLE!" : "BIRDIE!", c, true);
+      return AnimKind::GOLF_BIRDIE;
+    }
+  if (cur.lead.id != 0 && lead != 0 && cur.lead.id != lead) {
+    put_cue(out, AnimKind::GOLF_LEAD, "NEW LEADER", cur.lead, true);
+    return AnimKind::GOLF_LEAD;
+  }
+  return AnimKind::NONE;
+}
+
+AnimKind nascar_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out) {
+  if (!prev.valid || !cur.valid)
+    return AnimKind::NONE;
+  if (cur.phase == 2 && prev.phase != 2 && cur.winner.id != 0) {
+    put_cue(out, AnimKind::RACE_WIN, "WINNER!", cur.winner, false);
+    return AnimKind::RACE_WIN;
+  }
+  if (cur.phase == 1 && cur.lead.id != 0 && lead != 0 && cur.lead.id != lead) {
+    put_cue(out, AnimKind::RACE_PASS, "NEW LEADER", cur.lead, false);
+    return AnimKind::RACE_PASS;
+  }
+  return AnimKind::NONE;
+}
+
 // ---- the display ---------------------------------------------------------------
 
 BoardApp::BoardApp() = default;
@@ -300,6 +426,76 @@ void BoardApp::reset_reads_() {
   this->cal_for_.clear();
   this->cal_pass_ = this->stale_reads_ = this->fails_ = 0;
   this->refresh_ = true;
+  this->disarm_();
+}
+
+void BoardApp::shown(bool on) {
+  if (!on)
+    this->disarm_();
+}
+
+bool BoardApp::cue(AppCue &out) {
+  if (!this->cue_pending_)
+    return false;
+  this->cue_pending_ = false;
+  out = std::move(this->cue_);
+  return true;
+}
+
+AppSet BoardApp::anim_key_(const std::string &value) {
+  if (value != "0" && value != "1")
+    return AppSet::REFUSED;
+  const uint8_t off = value == "0" ? 1 : 0;
+  if (off == this->prefs_.anim_off)
+    return AppSet::SAME;
+  this->prefs_.anim_off = off;
+  this->disarm_();
+  return AppSet::CHANGED;
+}
+
+void BoardApp::cue_check_(int64_t now) { this->cue_step(this->cue_view_(), this->snap_.event_id, now); }
+
+void BoardApp::cue_step(const CueView &cur, const std::string &event, int64_t now) {
+  this->cue_pending_ = false;
+  // A first read, another event, or one long after: none
+  const bool fresh = this->cue_armed_ && event == this->cue_event_ && now - this->cue_read_ <= 20 * 60;
+  if (!fresh)
+    this->cue_lead_ = 0;
+  if (fresh && this->anim_on()) {
+    AppCue c;
+    const AnimKind k = this->cue_of_(this->cue_was_, cur, &c);
+    const bool win = k == AnimKind::GOLF_WIN || k == AnimKind::RACE_WIN;
+    // At most one other cue in 90 s
+    if (k != AnimKind::NONE && (win || this->cue_last_ == 0 || now - this->cue_last_ >= 90)) {
+      this->cue_ = std::move(c);
+      this->cue_pending_ = true;
+      if (!win)
+        this->cue_last_ = now;
+    }
+  }
+  if (cur.lead.id != 0)
+    this->cue_lead_ = cur.lead.id;
+  this->cue_was_ = cur;
+  this->cue_event_ = event;
+  this->cue_read_ = now;
+  this->cue_armed_ = true;
+}
+
+void BoardApp::scene_box_(int w, int h, int64_t now, AppFrame &out) const {
+  const AppBox b = lb_free_box(out, w, h);
+  if (b.w == 0)
+    return;
+  AppSky &k = out.sky;
+  k = AppSky{};
+  k.x = b.x;
+  k.y = b.y;
+  k.w = (uint8_t) b.w;
+  k.h = (uint8_t) b.h;
+  int32_t lat = INT32_MIN, lon = 0;
+  if (!app_home(app_slots(), lat, lon))
+    lat = INT32_MIN;
+  sky_fill(k, this->name_(), lat, lon, now);
+  k.scene = this->scene_();
 }
 
 bool BoardApp::followed_(uint32_t id) const {
@@ -313,8 +509,10 @@ AppSet BoardApp::follow_key_(bool add, const std::string &value) {
   size_t n = 0;
   const FieldName *field = this->field_(n);
   const AppSet r = add ? board_follow(this->prefs_, value, field, n) : board_unfollow(this->prefs_, value);
-  if (r == AppSet::CHANGED)
+  if (r == AppSet::CHANGED) {
     this->refresh_ = true;  // their row comes with the next read
+    this->disarm_();
+  }
   return r;
 }
 
@@ -500,10 +698,12 @@ void BoardApp::apply(bool ok, int64_t now) {
   this->stale_reads_ = 0;
   this->refresh_ = false;
   this->header_take_(now);
+  this->cue_check_(now);
 }
 
 void BoardApp::state(JsonObject out, int64_t now) const {
   out["max"] = (int) kFollowMax;
+  out["anim"] = this->anim_on();
   JsonArray follow = out["follow"].to<JsonArray>();
   for (size_t k = 0; k < kFollowMax && this->prefs_.follow[k].id != 0; k++) {
     const FollowPick &p = this->prefs_.follow[k];
@@ -592,6 +792,8 @@ void BoardApp::frame(int w, int h, int64_t now, AppFrame &out) const {
       break;
   }
   this->redraw_ = next;
+  if (this->anim_on())
+    this->scene_box_(w, h, now, out);
   out.ticker = this->ticker_(c, now);
   if (this->fails_ >= 3)
     out.ticker = "Can't reach ESPN right now | " + out.ticker;
@@ -599,7 +801,7 @@ void BoardApp::frame(int w, int h, int64_t now, AppFrame &out) const {
 
 // ---- golf ----------------------------------------------------------------------
 
-static const char *const kGolfSetKeys[] = {"golftour", "golffollow", "golfunfollow", nullptr};
+static const char *const kGolfSetKeys[] = {"golftour", "golffollow", "golfunfollow", "golfanim", nullptr};
 
 // "Nov 13-16" in the panel's zone, like the board
 static std::string event_days(int64_t start, int64_t end) {
@@ -666,6 +868,8 @@ AppSet GolfApp::set(const std::string &key, const std::string &value) {
   }
   if (key == "golffollow" || key == "golfunfollow")
     return this->follow_key_(key == "golffollow", value);
+  if (key == "golfanim")
+    return this->anim_key_(value);
   return AppSet::REFUSED;
 }
 
@@ -893,12 +1097,45 @@ std::string GolfApp::ticker_(LbCard c, int64_t /*now*/) const {
   return t.empty() ? std::string(this->name_()) : t;
 }
 
+static void cue_row(CueRow &c, uint32_t id, const GolfRow &r) {
+  c.id = id;
+  c.thru = r.thru;
+  c.to_par = r.to_par;
+  c.known = r.par_known;
+  GolfRow::put(c.name, sizeof(c.name), r.name);
+  GolfRow::put(c.score, sizeof(c.score), golf_score_text(r));
+}
+
+CueView GolfApp::cue_view_() const {
+  CueView v;
+  const Golf &g = this->snap_.golf;
+  v.valid = this->snap_.valid;
+  v.phase = g.phase == GolfPhase::LIVE || g.phase == GolfPhase::BREAK ? 1 : g.phase == GolfPhase::FINAL ? 2 : 0;
+  if (!g.rows.empty() && g.rows[0].place == 1 && !g.rows[0].tie)
+    cue_row(v.lead, this->ext_.rows_x[0].id, g.rows[0]);
+  for (size_t i = 0; i < g.rows.size() && i < kGolfRows; i++)
+    if (g.rows[i].winner) {
+      cue_row(v.winner, this->ext_.rows_x[i].id, g.rows[i]);
+      break;
+    }
+  for (size_t k = 0; k < kFollowMax; k++)
+    if (this->followed_(this->ext_.follow_x[k].id))
+      cue_row(v.follow[k], this->ext_.follow_x[k].id, this->ext_.follow[k]);
+  return v;
+}
+
+AnimKind GolfApp::cue_of_(const CueView &prev, const CueView &cur, AppCue *out) const {
+  return golf_cue(prev, cur, this->cue_lead_, out);
+}
+
+uint8_t GolfApp::scene_() const { return kSkyGreen; }
+
 // ---- NASCAR --------------------------------------------------------------------
 
 static const uint32_t kAmber = 0xFFA000;
 static const uint32_t kBand = 0x303030;
 
-static const char *const kNascarSetKeys[] = {"nascarfollow", "nascarunfollow", nullptr};
+static const char *const kNascarSetKeys[] = {"nascarfollow", "nascarunfollow", "nascaranim", nullptr};
 
 std::string nascar_status_text(const GameSnapshot &s) {
   const Racing &r = s.race;
@@ -956,6 +1193,8 @@ const char *const *NascarApp::set_keys() const { return kNascarSetKeys; }
 AppSet NascarApp::set(const std::string &key, const std::string &value) {
   if (key == "nascarfollow" || key == "nascarunfollow")
     return this->follow_key_(key == "nascarfollow", value);
+  if (key == "nascaranim")
+    return this->anim_key_(value);
   return AppSet::REFUSED;
 }
 
@@ -1209,5 +1448,32 @@ std::string NascarApp::ticker_(LbCard c, int64_t now) const {
     detail::add_part(t, "Last: " + std::string(this->won_.event) + ", " + this->won_.winner + " won");
   return t.empty() ? std::string("NASCAR") : t;
 }
+
+static void cue_row(CueRow &c, uint32_t id, const RaceRow &r) {
+  c.id = id;
+  c.known = true;
+  GolfRow::put(c.name, sizeof(c.name), r.name);
+}
+
+CueView NascarApp::cue_view_() const {
+  CueView v;
+  const Racing &g = this->snap_.race;
+  v.valid = this->snap_.valid && g.kind == RaceKind::RACE;
+  v.phase = g.phase == RacePhase::LIVE ? 1 : g.phase == RacePhase::FINAL ? 2 : 0;
+  if (!g.rows.empty() && g.rows[0].place == 1)
+    cue_row(v.lead, this->ext_.rows_x[0].id, g.rows[0]);
+  for (size_t i = 0; i < g.rows.size() && i < kRaceRows; i++)
+    if (g.rows[i].winner) {
+      cue_row(v.winner, this->ext_.rows_x[i].id, g.rows[i]);
+      break;
+    }
+  return v;
+}
+
+AnimKind NascarApp::cue_of_(const CueView &prev, const CueView &cur, AppCue *out) const {
+  return nascar_cue(prev, cur, this->cue_lead_, out);
+}
+
+uint8_t NascarApp::scene_() const { return kSkyOval; }
 
 }  // namespace espn

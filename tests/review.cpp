@@ -131,6 +131,18 @@ int main(int argc, char **argv) {
     if (only == "nascar")
       return 0;
   }
+  // Golf's and NASCAR's: the Try it, then a name
+  for (const ScenePlay &p : kCoursePlays) {
+    if (!only.empty() && only != p.play && only != "course")
+      continue;
+    static const Kit2 kSample{"sample", 0x14284B, 0, 0x9E1B32, 0}, kNamed{"named", 0x14284B, 0, 0x9E1B32, 0};
+    for (const auto &s : kSceneScreens) {
+      render(dir, p, s[0], s[1], kSample, false, false);
+      render(dir, p, s[0], s[1], kNamed, true, false);
+    }
+  }
+  if (only == "course")
+    return 0;
   for (const ScenePlay &p : kScenePlays) {
     const AnimKind k = anim_sample(p.play).args.kind;
     if (!only.empty() && only != anim_name(k) && only != p.play)

@@ -2116,6 +2116,31 @@ void GamedayComponent::try_anim_(const std::string &play) {
 #endif
 }
 
+void GamedayComponent::app_cue_(::espn::Display d) {
+  ::espn::App *a = ::espn::app_slots().get(d);
+  ::espn::AppCue c;
+  if (a == nullptr || !a->cue(c))
+    return;
+#ifdef USE_LVGL
+  ::espn::CueGate g;
+  g.main = this->main_view_ == ::espn::MainView::APP && this->main_display_() == d;
+  g.still = ::espn::app_env().still;
+  // A live game in the second area stays in view
+  const ::espn::AreaView v = this->a2_view_;
+  g.area2_live = (v == ::espn::AreaView::GAME || v == ::espn::AreaView::TEAM || v == ::espn::AreaView::LIVE ||
+                  v == ::espn::AreaView::DETAIL) &&
+                 this->a2_busy_();
+  g.busy = scene_playing() || ::espn::splash_up(millis(), this->splash_ms_, this->splash_stay_ms_);
+  BoardView *bv = board_view();
+  if (!::espn::app_cue_ok(g) || bv == nullptr || bv->splash == nullptr) {
+    ESP_LOGD(TAG, "%s: %s not played", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
+    return;
+  }
+  if (scene_play(bv->splash, c.args, 0xFFD000, 0, millis(), nullptr, c.say.c_str(), c.score.c_str()))
+    ESP_LOGI(TAG, "%s: %s", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
+#endif
+}
+
 void GamedayComponent::set_anim(bool on) {
   const uint8_t flags = on ? (this->prefs9_.flags & ~ALERT9_NOANIM) : (this->prefs9_.flags | ALERT9_NOANIM);
   if (flags == this->prefs9_.flags)
@@ -4811,6 +4836,7 @@ void GamedayComponent::board_shared_(const Job &j) {
   }
   a->apply(true, j.share_now);
   this->app_redraw_(d);
+  this->app_cue_(d);
 }
 
 void GamedayComponent::apply_board_job_(uint32_t now) {
@@ -6559,6 +6585,7 @@ void GamedayComponent::apply_app_job_() {
   }
   a->apply(j.app_ok, j.app_now);
   this->app_redraw_(d);
+  this->app_cue_(d);
   this->warn_check_(this->main_view_ == ::espn::MainView::APP && this->main_display_() == d);
   this->rebuild_state_(&this->last_fields_);  // the page's copy too
 }

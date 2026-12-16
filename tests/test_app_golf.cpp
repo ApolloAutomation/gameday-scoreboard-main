@@ -305,16 +305,36 @@ void test_set_and_prefs() {
   GCHECK(a.set("golfunfollow", "12") == AppSet::SAME && a.set("golfunfollow", "x") == AppSet::REFUSED, "unfollow edges");
   GCHECK(a.set("nascarfollow", "1:A") == AppSet::REFUSED && a.set("mkt", "1") == AppSet::REFUSED, "not its keys");
   GCHECK(std::string(a.set_keys()[0]) == "golftour" && std::string(a.set_keys()[1]) == "golffollow" &&
-             std::string(a.set_keys()[2]) == "golfunfollow" && a.set_keys()[3] == nullptr,
+             std::string(a.set_keys()[2]) == "golfunfollow" && std::string(a.set_keys()[3]) == "golfanim" &&
+             a.set_keys()[4] == nullptr,
          "keys");
+  // Animations: on by default, a switch saved in the blob
+  GCHECK(a.anim_on() && a.set("golfanim", "1") == AppSet::SAME && a.set("golfanim", "yes") == AppSet::REFUSED,
+         "animations on");
+  GCHECK(a.set("golfanim", "0") == AppSet::CHANGED && !a.anim_on() && a.picks().anim_off == 1, "animations off");
   // The blob saved and loaded
   GolfApp b;
   GCHECK(b.prefs_size() == sizeof(BoardPrefs), "blob size");
   memcpy(b.prefs(), a.prefs(), a.prefs_size());
   b.setup();
   GCHECK(b.picks().tour == 1 && b.picks().follow[0].id == 11 && b.picks().follow[1].id == 13 &&
-             b.picks().follow[2].id == 14 && std::string(b.picks().follow[0].name) == "Nelly",
+             b.picks().follow[2].id == 14 && std::string(b.picks().follow[0].name) == "Nelly" && !b.anim_on(),
          "round trip");
+  {
+    // A blob saved before the switch had 0 there
+    BoardPrefs old{};
+    old.tour = 1;
+    old.follow[0].id = 5;
+    memcpy(old.follow[0].name, "Ko", 3);
+    GolfApp o;
+    memcpy(o.prefs(), &old, sizeof old);
+    o.setup();
+    GCHECK(o.anim_on() && o.picks().tour == 1 && o.picks().follow[0].id == 5, "older blob: animations on");
+    JsonDocument doc;
+    o.state(doc.to<JsonObject>(), 0);
+    GCHECK(doc["anim"] == true, "state says anim");
+    GCHECK(a.set("golfanim", "1") == AppSet::CHANGED && a.anim_on(), "animations back on");
+  }
   BoardPrefs junk;
   memset(&junk, 0xAB, sizeof junk);
   junk.ver = 1;
@@ -324,7 +344,8 @@ void test_set_and_prefs() {
   GolfApp c;
   memcpy(c.prefs(), &junk, sizeof junk);
   c.setup();
-  GCHECK(c.picks().tour == 0 && board_follow_count(c.picks()) == 2 && strlen(c.picks().follow[0].name) == 23,
+  GCHECK(c.picks().tour == 0 && c.anim_on() && board_follow_count(c.picks()) == 2 &&
+             strlen(c.picks().follow[0].name) == 23,
          "junk cleaned: %d", (int) board_follow_count(c.picks()));
   junk.ver = 9;
   memcpy(c.prefs(), &junk, sizeof junk);

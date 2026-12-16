@@ -14,7 +14,7 @@ class GolfApp final : public BoardApp {
   ~GolfApp() override;
   Display id() const override { return Display::GOLF; }
   const char *const *set_keys() const override;
-  // golftour pga or lpga; golffollow, golfunfollow
+  // golftour pga or lpga; golffollow, golfunfollow, golfanim
   AppSet set(const std::string &key, const std::string &value) override;
   void state(JsonObject out, int64_t now) const override;
   const GolfExt &ext() const { return this->ext_; }
@@ -42,6 +42,9 @@ class GolfApp final : public BoardApp {
   LbNext next_card_(int64_t now, int w) const override;
   const char *last_head_() const override { return "LAST EVENT"; }
   std::string ticker_(LbCard c, int64_t now) const override;
+  CueView cue_view_() const override;
+  AnimKind cue_of_(const CueView &prev, const CueView &cur, AppCue *out) const override;
+  uint8_t scene_() const override;
 
  private:
   GolfExt ext_, p_ext_;

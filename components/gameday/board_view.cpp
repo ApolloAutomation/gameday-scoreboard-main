@@ -700,7 +700,7 @@ void put_sky(BoardView &v, const UpdateFields &f) {
   }
   if (memcmp(&s, &was, sizeof s) != 0) {
     // A new box or craft restarts; the rest updates
-    if (fresh || was.kind != s.kind || was.flip != s.flip || was.scale != s.scale)
+    if (fresh || was.kind != s.kind || was.flip != s.flip || was.scale != s.scale || was.scene != s.scene)
       v.sky_t0 = millis();
     was = s;
   }

@@ -30,5 +30,7 @@ void sky_fill(AppSky &s, const char *hex, int32_t lat_e4, int32_t lon_e4, int64_
 void sky_plane_at(const AppSky &s, const flights::PlaneSprite &sp, uint32_t t, int &x, int &y);
 // The scene at t ms; still holds t at 0.
 void sky_paint(Px565 &p, const AppSky &s, uint32_t t);
+// The racing oval alone, for sky_paint.
+void oval_paint(Px565 &p, const AppSky &s, uint32_t t);
 
 }  // namespace espn

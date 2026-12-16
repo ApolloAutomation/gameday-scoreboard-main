@@ -1,5 +1,7 @@
 #include "scene.h"
 
+#include "course_scene.h"
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -1374,6 +1376,12 @@ Scene scene_make(const AnimArgs &a, int w, int h, uint32_t color, uint32_t alt, 
     sc.args.flags &= (uint8_t) ~kAnimMirror;
   sc.g = stage_geom(w, h);
   sc.seed = seed;
+  if (course_kind(a.kind)) {
+    // Its own art; the caption's name in gold
+    sc.args.flags = 0;
+    palette_word(sc.word, sc.word_hi, Kit{0xFFD000, 0x806800, 0});
+    return sc;
+  }
   const Kit off = kit_colors(color, alt);
   const Kit def = kit_against(off, other, other_alt);
   palette(sc.off, off, seed);
@@ -1414,6 +1422,8 @@ Scene scene_make(const AnimArgs &a, int w, int h, uint32_t color, uint32_t alt, 
 }
 
 uint32_t scene_ms(AnimKind k) {
+  if (course_kind(k))
+    return course_ms(k);
   switch (k) {
     case AnimKind::TD_PASS:
       return 3200;
@@ -1439,6 +1449,8 @@ uint32_t scene_ms(AnimKind k) {
 }
 
 int scene_boxes(const Scene &sc, uint32_t t, PxBox *out) {
+  if (course_kind(sc.args.kind))
+    return course_boxes(sc, t, out);
   Stage st;
   stage_at(sc, t, st);
   Px565 frame;
@@ -1509,6 +1521,11 @@ int scene_boxes(const Scene &sc, uint32_t t, PxBox *out) {
 }
 
 void scene_draw(Px565 &p, const Scene &sc, uint32_t t) {
+  if (course_kind(sc.args.kind)) {
+    course_draw(p, sc, t);
+    draw_caption(p, sc, t);
+    return;
+  }
   Stage st;
   stage_at(sc, t, st);
   p.mirror = (sc.args.flags & kAnimMirror) != 0;
