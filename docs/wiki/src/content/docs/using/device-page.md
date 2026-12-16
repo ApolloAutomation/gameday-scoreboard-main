@@ -308,8 +308,8 @@ The **Golf** and **NASCAR** cards come after the Panel card. They start open unt
 | Setting | What it does |
 | --- | --- |
 | The line under the description | What the panel has: the event and where it stands, like **TOTO Japan Classic: Round 3. On the panel now.**, the next event, like **Nothing on this week. Next: Charles Schwab Cup Championship, Nov 12.**, or **Can't reach the golf scores right now. The panel keeps trying.** Before the panel has read anything: **Nothing read yet: the panel reads golf while Golf is on it.** |
-| **Show now** | Puts the display on the main board. While it's there, **Back to Scoreboard** takes its place. |
-| **Second area**: **Show there** | On two rows of two, and three or four panels in a row: puts the display in the second area while the main board shows something else. |
+| **Show now** | Puts the display on the main board, and the panel back on its Scoreboard page if it's on another one. While it's there, **Back to Scoreboard** takes its place. With the **Idle display** on **Off or dim**, the line says so when the panel stays dark: golf never lights it, and NASCAR lights it while a race is on. |
+| **Second area**: **Show there** | On two rows of two, and three or four panels in a row: puts the display in the second area while the main board shows something else. The second area is part of the Scoreboard page, so the panel goes back to that page if it's on another one. |
 | **Tour** (Golf) | **PGA Tour** or **LPGA Tour**. |
 | **Golfers you follow**, **Drivers you follow** | Up to four, each with where they stand while they're in the current event, like **Chanettee Wannasaen T15 -8 thru 14** or **#10 Ty Dillon P22 +2 laps**. The × stops following them. |
 | **Find a golfer**, **Find a driver** | Type part of a name, or for NASCAR a car number like **#24**, and tap a match to follow them. Accents don't matter. The list is the names in ESPN's listing for this week, which the panel reads while the display is on it, so tap **Show now** first. With four followed, the hint says **You follow 4, the most. Remove one to add another.** |
@@ -325,7 +325,7 @@ A line at the bottom points to the other way, a tour or series as your team: **C
 
 ## The Flight Tracker card
 
-The **Flight Tracker** card comes after the Panel card. It sets up the [Flight Tracker](/using/flights/):
+The **Flight Tracker** card comes after the Panel card, and after the Golf and NASCAR cards when the panel has them. It sets up the [Flight Tracker](/using/flights/):
 
 | Setting | What it does |
 | --- | --- |

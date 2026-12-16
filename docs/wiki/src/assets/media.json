@@ -2757,7 +2757,7 @@
   "panel": null,
   "width": 1090,
   "height": 908,
-  "bytes": 34974,
+  "bytes": 35690,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [

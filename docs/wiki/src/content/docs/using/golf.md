@@ -132,7 +132,7 @@ In the [night hours](/using/brightness-and-clock/#night-hours) the clock takes t
 
 ### How often it reads
 
-The leaderboard as often as the [golf board](#how-often-it-updates): every minute during a round, every 5 minutes between rounds, and less often between tournaments. The tour's schedule only after a final or with no event listed, then every 6 hours, or 15 minutes after a failed read. Both come from ESPN, and wait while ESPN turns the panel away. After three failed reads the ticker starts with "Can't reach ESPN right now".
+The leaderboard as often as the [golf board](#how-often-it-updates): every minute during a round, every 5 minutes between rounds, and less often between tournaments. The tour's schedule only after a final or with no event listed, then every 6 hours, or 15 minutes after a failed read. Both come from ESPN, and wait while ESPN turns the panel away. After three failed reads the ticker starts with "Can't reach ESPN right now". When your team is the same tour, one read serves both.
 
 ## Following a tour
 

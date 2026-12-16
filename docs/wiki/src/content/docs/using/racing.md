@@ -27,7 +27,7 @@ The **NASCAR** card, after the Golf card, holds NASCAR's settings:
 
 | Setting | What it does |
 | --- | --- |
-| The line under the description | What the panel has, like "Xfinity 500: Race lap 143/500.", "Up next: NASCAR Cup Series at Miami, Today 8:00p." or "Can't reach the NASCAR scores right now. The panel keeps trying." |
+| The line under the description | What the panel has, like "Xfinity 500: Race lap 143/500.", "Up next: NASCAR Cup Series at Miami, Sun 8:00 PM." or "Can't reach the NASCAR scores right now. The panel keeps trying." |
 | **Show now**, **Back to Scoreboard** | Puts NASCAR on the board, or the scoreboard back. |
 | **Second area**: **Show there** | On two rows of two and three or four panels in a row: puts NASCAR in the second area while the board shows something else. |
 | **Drivers you follow** | Up to four, each with their car number and, while they're in the race, their place, laps down and laps led, like "#10 Ty Dillon P22 +2 laps". The × stops following them. |
@@ -126,11 +126,11 @@ On two rows of two, and three or four panels in a row, pick **NASCAR** under **S
 
 ### Night hours and Off or dim
 
-In the [night hours](/using/brightness-and-clock/#night-hours) the clock takes the NASCAR display's place, unless a race is on: then NASCAR stays up while the panel keeps reading it. With the **Idle display** on **Off or dim** and NASCAR on the board, the panel goes dark or dim and lights up while a race is on.
+In the [night hours](/using/brightness-and-clock/#night-hours) the clock takes the NASCAR display's place, unless a race is on: then NASCAR stays up while the panel keeps reading it, through five hours from the start even when ESPN's answers are slow to come. With the **Idle display** on **Off or dim** and NASCAR on the board, the panel goes dark or dim and lights up while a race is on.
 
 ### How often it reads
 
-The race as often as the [racing board](#how-often-it-updates): every 30 seconds during the race and less often between races. The series' schedule only after a race or with no race listed, then every 6 hours, or 15 minutes after a failed read. Both come from ESPN, and wait while ESPN turns the panel away. After three failed reads the ticker starts with "Can't reach ESPN right now".
+The race as often as the [racing board](#how-often-it-updates): every 30 seconds during the race and less often between races. The series' schedule only after a race or with no race listed, then every 6 hours, or 15 minutes after a failed read. Both come from ESPN, and wait while ESPN turns the panel away. After three failed reads the ticker starts with "Can't reach ESPN right now". When your team is the NASCAR Cup Series too, one read serves both.
 
 ## Following a series
 
