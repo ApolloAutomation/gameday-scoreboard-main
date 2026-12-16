@@ -7,15 +7,11 @@ sidebar:
 
 There are three ways to have racing on the panel:
 
-- **The NASCAR display**, coming in the next release: the NASCAR Cup Series on a page of its own, which can fill the panel, with up to four drivers you follow wherever they run. Your team stays as it is. See [The NASCAR display](#the-nascar-display).
+- **The NASCAR display**: the NASCAR Cup Series on a page of its own, which can fill the panel, with up to four drivers you follow wherever they run. Your team stays as it is. See [The NASCAR display](#the-nascar-display).
 - **The F1 display**, the same for Formula 1, with its circuit, weather and championships. See [The F1 display](/using/f1/).
 - **A series as your team**, in **My team**, the way the rest of this page describes, with the scoreboard's ticker and Home Assistant's **Game Status**. See [Following a series](#following-a-series).
 
 ## The NASCAR display
-
-:::note[Coming in the next release]
-The NASCAR display, its card on the device page and the **On the panel** row in Quick settings come with the next release.
-:::
 
 The NASCAR display shows the Cup Series on the board or in the [second area](/using/panel-sizes/#the-second-area), whatever team you follow. During a race it shows the running order, the lap and the drivers you follow. Between races it shows the next race with a countdown and the last winner. It needs no account, sign-up or key.
 
@@ -49,10 +45,6 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 | During the race | **Running order** for 20 seconds, then **Following** for 8 seconds while a driver you follow is in it. |
 | Up to 2 days after the race | **Final** for 15 seconds, then the order for 10 and Following for 8. |
 | Before the race and between races | **Next** for 15 seconds, then **Last race** for 10 seconds once the panel has seen a race end. |
-
-:::note[Coming in the next release]
-The small oval in the pictures below comes with the next release. See [Animations](#animations).
-:::
 
 **Running order.** A gray band along the top with the lap, like "Lap 143/500", "White flag" with one lap to go and "Checkered" once the race is over, and on 128 wide the race's name on the left of it, like "Martinsville". Under it six rows with the place and the last name, and on 128 wide the car number and the laps down, like "+2L". A driver you follow is in gold. When some are further back, the first of them takes the last row, with their own place, like "22". The NASCAR display leaves out caution and red-flag colors.
 
@@ -119,10 +111,6 @@ The small oval in the pictures below comes with the next release. See [Animation
 The ticker has the race as on the [racing board](#during-a-session), then "Next race:" with the next one's days once known, and on Next and Last race "Last:" with the last winner. Before the panel has read anything the board says "NASCAR" and the ticker "Reading the NASCAR schedule".
 
 ### Animations
-
-:::note[Coming in the next release]
-The NASCAR display's animations and its **Animations** switch come with the next release.
-:::
 
 While NASCAR is on the main board during a race, two moments play a short pixel-art scene across the whole panel, with a caption across the top:
 
@@ -262,7 +250,7 @@ ESPN lists only the race for the NASCAR Cup Series, not its practice or qualifyi
 
 A series as your team follows the series, not a driver. Not there yet:
 
-- Following a driver with a series as your team. The [NASCAR display](#following-drivers), coming in the next release, follows up to four NASCAR drivers. Following an F1 driver or team.
+- Following a driver with a series as your team. The [NASCAR display](#following-drivers) follows up to four NASCAR drivers. Following an F1 driver or team.
 - A series as a favorite. The **Racing** tab is hidden while you add a favorite. See [Favorite teams](/using/favorites/).
 - Racing in **Live games**. Its league buttons and the **On now** tab leave racing out.
 - Other series, like NASCAR's O'Reilly Auto Parts Series (formerly the Xfinity Series), the Truck Series or IndyCar.
