@@ -62,6 +62,11 @@ void fill_racing_filter(JsonDocument &f) {
   keep(c["status"]["type"].to<JsonObject>(), {"name"});
 }
 
+void fill_racing_filter_ext(JsonDocument &f) {
+  fill_racing_filter(f);
+  keep(f["sports"][0]["leagues"][0]["events"][0]["competitors"][0].as<JsonObject>(), {"id", "lapsLed", "startOrder"});
+}
+
 // The season calendar only. Its entries have no id: the event's is in $ref.
 void fill_racing_calendar_filter(JsonDocument &f) {
   JsonObject e = f["leagues"][0]["calendar"].add<JsonObject>();
@@ -195,7 +200,50 @@ static bool timed(RaceKind k) {
   return k == RaceKind::PRACTICE || k == RaceKind::QUALIFYING || k == RaceKind::SPRINT_QUALIFYING;
 }
 
-int racing_from_doc(JsonObjectConst root, GameSnapshot &out) {
+// One competitor's row; ms a timed session's lap time.
+static void read_race_row(JsonVariantConst c, int order, bool by_time, uint32_t id, RaceRow &row, int32_t &ms) {
+  ms = -1;
+  row.place = (uint8_t) clamp_int(field(c, "place"), 0, 255, 0);
+  if (row.place == 0 && order >= 1 && order <= 99)
+    row.place = (uint8_t) order;  // a list in order with no places: the order is the place
+  std::string name = ascii_fold(text(c, "lastName"));
+  if (name.empty())
+    name = ascii_fold(text(c, "displayName"));
+  GolfRow::put(row.name, sizeof(row.name), name);
+  GolfRow::put(row.num, sizeof(row.num), text(field(c, "vehicle"), "number"));
+  std::string status = text(field(field(c, "status"), "type"), "name");
+  row.out = status == "STATUS_RETIRED" ? 'R' : status == "STATUS_DISQUALIFIED" ? 'D' : 0;
+  row.winner = flag(c, "winner");
+  std::string gap;
+  if (by_time) {
+    // ESPN's behindTime there is wrong in a sprint shootout (the
+    // driver's own time) and missing in some practices: the gap comes
+    // from the lap times below.
+    gap = text(c, "time");
+    ms = time_ms(gap);
+    if (ms < 0)
+      gap.clear();
+  } else {
+    long down = whole(field(c, "behindLaps"), 0);  // NASCAR's is negative
+    down = down < 0 ? -down : down;
+    row.laps_down = (uint16_t) (down > 999 ? 999 : down);
+    gap = text(c, "behindTime");  // NASCAR's is always ".000"
+    if (gap.empty() || gap[0] != '+')
+      gap.clear();
+  }
+  GolfRow::put(row.gap, sizeof(row.gap), gap);
+  row.id = id;
+  const long led = whole(field(c, "lapsLed"), 0);
+  row.laps_led = (uint16_t) (led < 0 ? 0 : led > 9999 ? 9999 : led);
+  row.start = (uint8_t) clamp_int(field(c, "startOrder"), 0, 255, 0);
+}
+
+int racing_from_doc(JsonObjectConst root, GameSnapshot &out, RaceExt *ext) {
+  if (ext != nullptr) {
+    for (RaceRow &f : ext->follow)
+      f = RaceRow{};
+    ext->n_field = 0;
+  }
   JsonVariantConst league = root["sports"][0]["leagues"][0];
   if (league.isNull())
     return -1;
@@ -334,6 +382,7 @@ int racing_from_doc(JsonObjectConst root, GameSnapshot &out) {
     Kept kept[kRaceRows + 1];
     size_t nk = 0;
     int index = 0;
+    int32_t follow_ms[kFollowMax];
     for (JsonVariantConst c : field(shown->ev, "competitors").as<JsonArrayConst>()) {
       index++;
       JsonVariantConst order_v = field(c, "order");
@@ -341,39 +390,26 @@ int racing_from_doc(JsonObjectConst root, GameSnapshot &out) {
       size_t at = nk;
       while (at > 0 && order < kept[at - 1].order)
         at--;
-      if (at >= kRaceRows)
+      // A followed driver wherever they run
+      int follow = -1;
+      uint32_t id = 0;
+      if (ext != nullptr) {
+        id = athlete_id(c);
+        for (size_t k = 0; k < kFollowMax && id != 0; k++)
+          if (ext->want[k] == id)
+            follow = (int) k;
+        add_field_name(ext->field, ext->n_field, kRaceField, id, text(field(c, "vehicle"), "number"), c);
+      }
+      if (at >= kRaceRows && follow < 0)
         continue;
       Kept k{order, -1, RaceRow{}};
-      RaceRow &row = k.row;
-      row.place = (uint8_t) clamp_int(field(c, "place"), 0, 255, 0);
-      if (row.place == 0 && order >= 1 && order <= 99)
-        row.place = (uint8_t) order;  // a list in order with no places: the order is the place
-      std::string name = ascii_fold(text(c, "lastName"));
-      if (name.empty())
-        name = ascii_fold(text(c, "displayName"));
-      GolfRow::put(row.name, sizeof(row.name), name);
-      GolfRow::put(row.num, sizeof(row.num), text(field(c, "vehicle"), "number"));
-      std::string status = text(field(field(c, "status"), "type"), "name");
-      row.out = status == "STATUS_RETIRED" ? 'R' : status == "STATUS_DISQUALIFIED" ? 'D' : 0;
-      row.winner = flag(c, "winner");
-      std::string gap;
-      if (by_time) {
-        // ESPN's behindTime there is wrong in a sprint shootout (the
-        // driver's own time) and missing in some practices: the gap comes
-        // from the lap times below.
-        gap = text(c, "time");
-        k.ms = time_ms(gap);
-        if (k.ms < 0)
-          gap.clear();
-      } else {
-        long down = whole(field(c, "behindLaps"), 0);  // NASCAR's is negative
-        down = down < 0 ? -down : down;
-        row.laps_down = (uint16_t) (down > 999 ? 999 : down);
-        gap = text(c, "behindTime");  // NASCAR's is always ".000"
-        if (gap.empty() || gap[0] != '+')
-          gap.clear();
+      read_race_row(c, order, by_time, id, k.row, k.ms);
+      if (follow >= 0) {
+        ext->follow[follow] = k.row;
+        follow_ms[follow] = k.ms;
       }
-      GolfRow::put(row.gap, sizeof(row.gap), gap);
+      if (at >= kRaceRows)
+        continue;
       for (size_t i = nk; i > at; i--)
         kept[i] = kept[i - 1];
       kept[at] = k;
@@ -393,6 +429,14 @@ int racing_from_doc(JsonObjectConst root, GameSnapshot &out) {
       }
       k.row.winner = phase == RacePhase::FINAL && (k.row.winner || k.row.place == 1);
       r.rows.push_back(k.row);
+    }
+    for (size_t i = 0; ext != nullptr && i < kFollowMax; i++) {
+      RaceRow &f = ext->follow[i];
+      if (f.id == 0)
+        continue;
+      if (by_time && follow_ms[i] >= 0 && lead >= 0 && follow_ms[i] > lead)
+        GolfRow::put(f.gap, sizeof(f.gap), gap_text(follow_ms[i] - lead));
+      f.winner = phase == RacePhase::FINAL && (f.winner || f.place == 1);
     }
   }
   s.valid = true;

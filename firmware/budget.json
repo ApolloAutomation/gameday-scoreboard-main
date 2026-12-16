@@ -24,6 +24,14 @@
     }
   },
   "host": {
+    "app_golf_header": {
+      "heap": 3000,
+      "json": 24000
+    },
+    "app_nascar_header": {
+      "heap": 1600,
+      "json": 23600
+    },
     "box_mlb_final": {
       "heap": 2000,
       "json": 18400

@@ -150,6 +150,12 @@ struct GolfRow {
   char name[24]{};        // last name, ascii_fold()ed, at most 23 chars: "McIlroy", "Neergaard-Petersen"
   char score[5]{};        // to par as ESPN writes it, at most 4 chars: "-12", "E", "+3"
   char tee[8]{};          // "8:27p" in the panel's time zone; filled on the main loop
+  // The Golf display's read only (GolfExt); 0 otherwise.
+  uint32_t id{0};
+  int8_t today{0};         // this round to par, from todayDetail
+  bool today_known{false};
+  int8_t move{0};          // ESPN's movement: places gained is negative
+  uint8_t start_hole{0};
   void set_tee(const std::string &t) { put(this->tee, sizeof(this->tee), t); }
   static void put(char *dst, size_t cap, const std::string &s) {
     size_t n = s.size() < cap ? s.size() : cap - 1;
@@ -205,8 +211,35 @@ struct RaceRow {          // plain characters, copied as a block like GolfRow
   char gap[12]{};         // race: ESPN's behindTime when it starts with '+' ("+13.078",
                           // "+1:20.588"); timed sessions: from the lap times ("+0.253"),
                           // and the leader's own time ("1:10.763"); "" none
+  // The NASCAR display's read only (RaceExt); 0 otherwise.
+  uint32_t id{0};
+  uint16_t laps_led{0};
+  uint8_t start{0};  // startOrder, 0 unknown
 };
 static_assert(std::is_trivially_copyable<RaceRow>::value, "race rows copy as a block");
+
+// The Golf and NASCAR displays' extras from one header read.
+static const size_t kFollowMax = 4;
+static const size_t kGolfField = 24, kRaceField = 40;
+// One entrant, for the device page's search.
+struct FieldName {
+  uint32_t id{0};
+  char num[4]{};
+  char name[24]{};  // displayName, ascii_fold()ed: "Aki Iwai"
+};
+// Rows land at their want's index; id 0 missing.
+struct GolfExt {
+  uint32_t want[kFollowMax]{};
+  GolfRow follow[kFollowMax]{};
+  FieldName field[kGolfField]{};
+  uint8_t n_field{0};
+};
+struct RaceExt {
+  uint32_t want[kFollowMax]{};
+  RaceRow follow[kFollowMax]{};
+  FieldName field[kRaceField]{};
+  uint8_t n_field{0};
+};
 
 struct Racing {
   RacePhase phase{RacePhase::PRE};
