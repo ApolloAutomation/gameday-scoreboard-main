@@ -83,6 +83,21 @@ let restart = "";
 let stopped = false;
 const ROTATE_OPTIONS = '<option value="30">30 s</option>'
 + Array.from({ length: 30 }, (_, i) => '<option value="' + (i + 1) * 60 + '">' + (i + 1) + " min</option>").join("");
+const boardCard = (k, title, about, extra, who, find, team) => `
+      <details class="card boardcard" id="${k}Card" hidden>
+        <summary><h2>${title}</h2><span class="peek sum" id="${k}Sum"></span></summary>
+        <p class="hint">${about}</p>
+        <p class="bnow" id="${k}Now" role="status"></p>
+        <div class="showbtns"><button class="btn primary" id="${k}Show">Show now</button><button class="btn" id="${k}Back" hidden>Back to Scoreboard</button></div>
+        <div class="ctl" id="${k}AreaRow" hidden><label>Second area<small id="${k}AreaHint"></small></label><button class="btn" id="${k}Area">Show there</button></div>
+        ${extra}
+        <div class="sub">${who}</div>
+        <div class="chips follows" id="${k}Chips"></div>
+        <div class="ctl"><label for="${k}Find">${find}<small id="${k}FindHint"></small></label></div>
+        <div class="flightrow"><input id="${k}Find" type="search" autocomplete="off" spellcheck="false" placeholder="${k === "nascar" ? "Name or car number" : "Name"}" aria-describedby="${k}FindHint"></div>
+        <div class="flightpicks" id="${k}Picks" role="group" aria-label="Matches" hidden></div>
+        <p class="hint">${team}</p>
+      </details>`;
 document.body.innerHTML = `
   <div class="wrap">
     <header class="top">
@@ -128,6 +143,12 @@ document.body.innerHTML = `
 
     <section class="card quick" id="quick" aria-labelledby="quickTitle">
       <h2 id="quickTitle">Quick settings</h2>
+      <div class="onpanel" id="onPanel" hidden>
+        <div class="sub" id="onPanelTitle">On the panel</div>
+        <div class="dispbtns" id="dispBtns" role="group" aria-labelledby="onPanelTitle"></div>
+        <p class="hint" id="onPanelNow" role="status"></p>
+        <p class="hint" id="onPanelMore" hidden></p>
+      </div>
       <div class="qcols">
         <div class="qcol">
           <div id="quickCtls"></div>
@@ -148,7 +169,7 @@ document.body.innerHTML = `
           <div id="splitCtls" hidden>
             <div class="sub" id="splitTitle">Second area</div>
             <div class="ctl"><label for="split">Shows<small id="splitHint"></small></label><select id="split" aria-describedby="splitHint"></select></div>
-            <div class="ctl" id="splitTeamRow" hidden><label>Second team<small>Any team but your own, not a golf tour or a racing series.</small></label><button class="btn" id="splitTeam">Pick a team</button></div>
+            <div class="ctl" id="splitTeamRow" hidden><label>Second team<small>Any team but your own. For golf or NASCAR, choose Golf or NASCAR under Shows instead.</small></label><button class="btn" id="splitTeam">Pick a team</button></div>
             <div class="ctl" id="fullRow" hidden><label>Full screen<small id="fullHint"></small></label><button class="sw" data-set="full" aria-label="Full screen" aria-describedby="fullHint"></button></div>
             <div class="ctl" id="areaDetailRow" hidden><label>Game details<small>While your football game is on, its field, the drive and each side's chance to win take the place of the clock, the date or the scores here. Not while the main board shows the Field view.</small></label><button class="sw" data-set="areadetail" aria-label="Game details"></button></div>
             <p class="hint" id="splitNow" role="status"></p>
@@ -212,6 +233,11 @@ document.body.innerHTML = `
           </div>
         </div>
       </details>
+      ${boardCard("golf", "Golf", "A golf tour's leaderboard on a page of its own that can fill the panel: the leaders, the golfers you follow wherever they stand, the winner and the next event. Your team stays as it is.",
+'<div class="ctl"><label id="golfTourLabel">Tour<small>Whose leaderboard the panel shows.</small></label><span class="seg" role="group" aria-labelledby="golfTourLabel"><button data-tour="pga" aria-pressed="false">PGA Tour</button><button data-tour="lpga" aria-pressed="false">LPGA Tour</button></span></div>',
+"Golfers you follow", "Find a golfer", "Want golf as your team instead, with the scoreboard's ticker? Use Change team, then the Golf tab.")}
+      ${boardCard("nascar", "NASCAR", "The NASCAR Cup Series on a page of its own that can fill the panel: the running order and the lap, the drivers you follow wherever they run, the winner and the next race. Your team stays as it is.",
+"", "Drivers you follow", "Find a driver", "Want NASCAR as your team instead, with the scoreboard's ticker? Use Change team, then the Racing tab.")}
       <details class="card flightcard" id="flightCard" hidden>
         <summary><h2>Flight Tracker</h2><span class="peek sum" id="flightSum"></span></summary>
         <p class="hint">The planes in the sky near a spot you pick: the nearest one's flight, airline, route, type, height, speed and how far away it is, taking turns with a list of the nearest. Choose Flight Tracker under Showing, or for the second area.</p>
@@ -241,7 +267,7 @@ document.body.innerHTML = `
       </details>
       <details class="card" id="favCard">
         <summary><h2>Favorites</h2><span class="peek sum" id="favSum"></span></summary>
-        <p class="hint">Up to 16 teams from any league, not golf tours or racing series yet. In Favorite teams mode the order is the priority. Buttons 1 to 4 on a WizMote remote jump to the first four.</p>
+        <p class="hint">Up to 16 teams from any league. Golf and NASCAR have their own cards instead, where you can follow golfers and drivers. In Favorite teams mode the order is the priority. Buttons 1 to 4 on a WizMote remote jump to the first four.</p>
         <div class="ctl"><label>Only today's games<small>The playlist skips favorites that aren't playing today.</small></label><button class="sw" data-set="today" aria-label="Only today's games"></button></div>
         <div id="favCtls"></div>
         <button class="btn" id="favAdd">Add a favorite</button>
@@ -474,6 +500,8 @@ if (!S || foldsSet) return;
 foldsSet = true;
 const full = { favCard: favKeys, playerCard: S.players, betCard: S.bets, mktCard: showsMarkets() ? [1] : [] };
 for (const id in full) if (typeof folded(id) !== "boolean") $("#" + id).open = (full[id] || []).length > 0;
+openUnlessChosen("golfCard");
+openUnlessChosen("nascarCard");
 };
 const openUnlessChosen = (id) => { if (typeof folded(id) !== "boolean") $("#" + id).open = true; };
 let toastTimer;
@@ -521,7 +549,7 @@ idle: Number, idledim: Number, nightbri: Number, night: (v) => v === "1",
 nightstart: String, nightend: String,
 watch: (v) => v === "1", watchstay: Number, watchmine: (v) => v === "1",
 split: Number, splitteam: (v) => (v && v !== "none" ? ref(v) : {}), display: Number, full: (v) => v === "1",
-flyhome: String, flyplace: String, flyradius: String, flyreceiver: String, wxticker: (v) => v === "1",
+flyhome: String, flyplace: String, flyradius: String, flyreceiver: String, wxticker: (v) => v === "1", golftour: String,
 live: (v) => v.split(",").filter(Boolean),
 team: (v) => ref(v),
 favs: (v) => v.split(",").filter(Boolean).map(ref),
@@ -990,7 +1018,7 @@ $("#nightbriVal").textContent = String(S.nightbri || 1);
 }
 const now = { clock: "the clock", scores: "recent scores", today: "today's game", logo: "your team's logo" }[S.idle_view];
 const main = ((S.displays || []).find((d) => d.id === Number(S.display || 0)) || {}).key;
-const wakes = { f1: "an F1 session is on", markets: "a market you listed opens", flights: "a plane comes near",
+const wakes = { f1: "an F1 session is on", nascar: "a NASCAR race is on", markets: "a market you listed opens", flights: "a plane comes near",
 weather: "the National Weather Service has a warning or a watch out for home" }[main];
 $("#idleNow").textContent = S.dark ? "The panel is dark until " + (wakes || "a game you follow starts") + "."
 : now ? "Showing " + now + (S.night_now ? ", in the night hours," : "") + " until a game you follow starts."
@@ -1014,6 +1042,10 @@ return S.split_at === "bottom" && show === 0 ? 4 : show;
 const otherDisplays = () => ((S && S.displays) || []).filter((d) => d.id !== 0);
 const displayName = (id) => (((S && S.displays) || []).find((d) => d.id === id) || {}).name || "";
 const mainDisplay = () => Number((S && S.display) || 0);
+const hasDisplay = (id) => ((S && S.displays) || []).some((d) => d.id === id);
+const GOLF_ID = 5;
+const NASCAR_ID = 6;
+const AREA_NAMES = { bottom: "the bottom half", right2: "the right two panels", right1: "the right panel" };
 const splitOffered = (show) => {
 const out = (S.split_at === "bottom" ? "1234" : "01234").split("").map((c) => [Number(c), ...SPLIT_CHOICES[c]]);
 if (mainDisplay() !== 0 || show === 5)
@@ -1320,11 +1352,17 @@ const pickShowing = (v) => {
 const page = pageOf();
 if (v.startsWith("display:")) {
 setGD({ display: v.slice(8) });
-if (page !== "Scoreboard") post(showing.ent.id, "set", { option: "Scoreboard" });
+if (showing && page !== "Scoreboard") {
+post(showing.ent.id, "set", { option: "Scoreboard" }).then((ok) => {
+if (!ok || !showing) return;
+showing.ent = Object.assign({}, showing.ent, { value: "Scoreboard", state: "Scoreboard" });
+renderAll();
+});
+}
 return;
 }
 if (v === "Scoreboard" && mainDisplay() !== 0) setGD({ display: "0" });
-if (v !== page) post(showing.ent.id, "set", { option: v });
+if (showing && v !== page) post(showing.ent.id, "set", { option: v });
 };
 const renderShowing = () => {
 if (!showing) return;
@@ -1400,7 +1438,7 @@ row.appendChild(s);
 host.appendChild(row);
 showing = { sel: s, ent: e };
 s.onchange = () => pickShowing(s.value);
-return { update(ev) { showing.ent = ev; renderShowing(); } };
+return { update(ev) { showing.ent = ev; renderShowing(); renderOnPanel(); } };
 }
 if (domain === "select") {
 const s = el("select");
@@ -2244,6 +2282,16 @@ const cur = S ? refKey(S.team) : "";
 const tiles = $("#tiles");
 tiles.innerHTML = "";
 const words = (t) => (isBoard(t[0]) || levelOf(t) ? lgInfo(t[0]).tab + " " + levelOf(t) + " " : "") + t[3] + " " + t[2];
+const promo = q || pickFav || pickBet || pickPlayer || pickSplit ? null
+: { Golf: [GOLF_ID, "golfCard", "golf", "Golf"], Racing: [NASCAR_ID, "nascarCard", "NASCAR", "NASCAR"] }[lgInfo(league).tab];
+if (promo && hasDisplay(promo[0])) {
+const ban = el("div", "cbanner");
+ban.appendChild(el("span", null, "Want " + promo[2] + " on a page of its own, without changing your team?"));
+const go = el("button", "btn", "Open the " + promo[3] + " card");
+go.onclick = () => { closePicker(); goCard(promo[1]); };
+ban.appendChild(go);
+tiles.appendChild(ban);
+}
 let list = TEAMS.filter((t) => !((pickFav || pickBet || pickPlayer || pickSplit) && isBoard(t[0])) && !((pickPlayer || pickProp) && !fromEspn(t[0]))
 && (q ? words(t).toLowerCase().includes(q) : lgInfo(t[0]).tab === lgInfo(league).tab));
 if (!list.length) {
@@ -2997,12 +3045,212 @@ line += " The clock is up for the night hours, and Weather comes back after them
 else if (f.home && !chosen) line += " Choose Weather under Showing to put it on the panel.";
 $("#wxNow").textContent = line;
 };
+const goCard = (id) => {
+const card = $("#" + id);
+if (!card || card.hidden) return;
+card.open = true;
+card.scrollIntoView({ block: "start", behavior: "smooth" });
+card.querySelector("summary").focus({ preventScroll: true });
+};
+const CARD_LINKS = [[GOLF_ID, "golfCard", "Golf"], [NASCAR_ID, "nascarCard", "NASCAR"]];
+let dispKey = "";
+const renderOnPanel = () => {
+const list = (S && S.displays) || [];
+$("#onPanel").hidden = !list.length;
+if (!list.length) return;
+const row = $("#dispBtns");
+const key = list.map((d) => d.id + ":" + d.name).join("|");
+if (dispKey !== key) {
+dispKey = key;
+row.innerHTML = "";
+for (const d of list) {
+const b = el("button", "dbtn", d.name);
+b.dataset.id = d.id;
+b.onclick = () => pickShowing(d.id === 0 ? "Scoreboard" : "display:" + d.id);
+row.appendChild(b);
+}
+}
+const page = pageOf();
+const onPage = !page || page === "Scoreboard";
+const cur = mainDisplay();
+row.querySelectorAll("button").forEach((b) => setOn(b, onPage && Number(b.dataset.id) === cur, "aria-pressed"));
+$("#onPanelNow").textContent = !onPage ? "The panel shows its " + page + " page now. Tap one to put it on the panel instead."
+: cur !== 0 && S.display_now === "clock" ? "The clock is up for the night hours, and " + displayName(cur) + " comes back after them."
+: "What the main board shows. Tap one to switch the panel to it.";
+const more = $("#onPanelMore");
+const links = CARD_LINKS.filter((c) => hasDisplay(c[0]));
+const mk = links.map((c) => c[1]).join("|");
+if (more.dataset.key !== mk) {
+more.dataset.key = mk;
+more.innerHTML = "";
+more.hidden = !links.length;
+if (links.length) more.append(links.map((c) => c[2]).join(" and ") + " settings, like who you follow: ");
+links.forEach((c, i) => {
+if (i) more.append(" · ");
+const a = el("a", null, c[2] + " card");
+a.href = "#" + c[1];
+a.onclick = (ev) => { ev.preventDefault(); goCard(c[1]); };
+more.appendChild(a);
+});
+}
+};
+const BOARDS = {
+golf: { id: GOLF_ID, name: "Golf", what: "golf", events: "events", whom: "golfer",
+how: "Search the golfers on this week's leaderboard by name. One you follow shows on the panel wherever they stand, even outside the top 10.",
+empty: "This week's field appears Wednesday." },
+nascar: { id: NASCAR_ID, name: "NASCAR", what: "NASCAR", events: "races", whom: "driver",
+how: "Search this week's drivers by name or car number. One you follow shows on the panel wherever they run.",
+empty: "This week's drivers appear once the race is listed." },
+};
+const boardPend = { golf: [], nascar: [] };
+const boardFollows = (k) => {
+boardPend[k] = boardPend[k].filter((p) => !p.ack || stateLeft <= p.ack + APPLY_MS);
+let list = (((S && S[k]) || {}).follow || []).slice();
+for (const p of boardPend[k]) {
+if (p.del) list = list.filter((f) => f.id !== p.id);
+else if (!list.some((f) => f.id === p.id)) list.push({ id: p.id, name: p.name, num: p.num });
+}
+return list;
+};
+const boardFollow = async (k, f, del) => {
+const p = { id: f.id, name: f.name, num: f.num, del, ack: 0 };
+boardPend[k].push(p);
+renderBoardCard(k);
+const ok = await setGD({ [k + (del ? "unfollow" : "follow")]: del ? String(f.id) : f.id + ":" + f.name });
+if (ok) p.ack = Date.now();
+else boardPend[k] = boardPend[k].filter((x) => x !== p);
+renderBoardCard(k);
+};
+const foldName = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const nameWithNum = (k, f) => (k === "nascar" && f.num ? "#" + f.num + " " : "") + f.name;
+const renderPicks = (k) => {
+const b = (S && S[k]) || {};
+const box = $("#" + k + "Picks");
+const q = foldName($("#" + k + "Find").value).trim();
+const mine = new Set(boardFollows(k).map((f) => f.id));
+const hits = !q ? [] : (b.field || []).filter((f) => !mine.has(f.id)
+&& (foldName(f.name).includes(q) || (!!f.num && q.replace(/^#/, "") === String(f.num)))).slice(0, 8);
+const sig = q ? JSON.stringify(hits) : "";
+if (box.dataset.sig === sig) return;
+box.dataset.sig = sig;
+box.innerHTML = "";
+box.hidden = !q;
+if (q && !hits.length) box.appendChild(el("p", "hint", "Nobody on this week's list matches."));
+for (const f of hits) {
+const btn = el("button", "btn", nameWithNum(k, f));
+btn.onclick = () => {
+$("#" + k + "Find").value = "";
+boardFollow(k, f, false);
+toast("Following " + f.name);
+};
+box.appendChild(btn);
+}
+};
+const followMeta = (k, f) => {
+if (k === "golf") return [f.pos, f.score, f.thru ? (/^\d+$/.test(f.thru) ? "thru " + f.thru : f.thru) : ""].filter(Boolean).join(" ");
+const pos = f.pos ? (/^\d+$/.test(f.pos) ? "P" + f.pos : f.pos) : "";
+return [[pos, f.detail].filter(Boolean).join(" "), f.led ? "led " + f.led : ""].filter(Boolean).join(", ");
+};
+const renderBoardCard = (k) => {
+const B = BOARDS[k];
+const card = $("#" + k + "Card");
+const b = S && S[k];
+card.hidden = !b || !hasDisplay(B.id);
+if (card.hidden) return;
+const d = S.displays.find((x) => x.id === B.id);
+const page = pageOf();
+const onPage = !page || page === "Scoreboard";
+const main = mainDisplay() === B.id;
+const show = splitShows();
+const area = AREA_NAMES[S.split_at] || "the second area";
+const tour = k === "golf" ? ((S.golftour || b.tour) === "lpga" ? "lpga" : "pga") : "";
+const series = k === "golf" ? (tour === "lpga" ? "LPGA Tour" : "PGA Tour") : "NASCAR Cup Series";
+const nextAt = !b.next ? "" : k === "nascar" && b.phase === "pre" ? dayTime(b.next_at) : golfDates(b.next_at, 0, k === "golf" ? 43200 : 0);
+const nextTxt = b.next ? b.next + (nextAt ? ", " + nextAt : "") : "";
+let line = b.failing ? "Can't reach the " + B.what + " scores right now. The panel keeps trying."
+: (b.phase === "live" || b.phase === "break") && b.event ? b.event + ": " + b.status + "."
+: b.phase === "pre" && nextTxt ? "Up next: " + nextTxt + "."
+: (b.phase === "final" || b.phase === "off") && b.event ? b.event + ": " + (b.status || "Final") + "." + (nextTxt ? " Next: " + nextTxt + "." : "")
+: nextTxt ? "Nothing on this week. Next: " + nextTxt + "."
+: b.read ? "No " + series + " " + B.events + " listed right now."
+: "Nothing read yet: the panel reads " + B.what + " while " + B.name + " is on it.";
+const shown = S.display_now === d.key || S.split_now === d.key;
+if (main && onPage) line += S.display_now === "clock" ? " The clock is up for the night hours, and " + B.name + " comes back after them." : " On the panel now.";
+else if (S.split_now === d.key) line += " In " + area + " now.";
+if (b.read && !shown && Date.now() / 1000 - b.read > 30 * 60)
+line += " Last read " + dayTime(b.read) + ": the panel reads " + B.what + " only while " + B.name + " is on it.";
+$("#" + k + "Now").textContent = line;
+const on = main && onPage;
+$("#" + k + "Show").hidden = on;
+$("#" + k + "Back").hidden = !main;
+$("#" + k + "AreaRow").hidden = show < 0;
+if (show >= 0) {
+const there = show === d.split;
+$("#" + k + "Area").hidden = there;
+$("#" + k + "AreaHint").textContent = there
+? B.name + " shows in " + area + " while the main board shows something else. Change it under Shows in Quick settings."
+: "Puts " + B.name + " in " + area + " while the main board shows something else.";
+}
+if (k === "golf") card.querySelectorAll("[data-tour]").forEach((x) => setOn(x, x.dataset.tour === tour, "aria-pressed"));
+const list = boardFollows(k);
+const max = b.max || 4;
+const chips = $("#" + k + "Chips");
+const sig = JSON.stringify(list);
+if (chips.dataset.sig !== sig) {
+chips.dataset.sig = sig;
+chips.innerHTML = "";
+if (!list.length) chips.appendChild(el("span", "nobody", "Nobody yet."));
+for (const f of list) {
+const c = el("span", "fchip");
+c.appendChild(el("b", null, nameWithNum(k, f)));
+const meta = followMeta(k, f);
+if (meta) c.appendChild(el("span", null, meta));
+const x = el("button", "fx", "×");
+x.setAttribute("aria-label", "Stop following " + f.name);
+x.onclick = () => boardFollow(k, f, true);
+c.appendChild(x);
+chips.appendChild(c);
+}
+}
+const field = b.field || [];
+const full = list.length >= max;
+const input = $("#" + k + "Find");
+input.disabled = full || !field.length;
+if (input.disabled) input.value = "";
+$("#" + k + "FindHint").textContent = full ? "You follow " + max + ", the most. Remove one to add another."
+: field.length ? B.how + " Up to " + max + "."
+: b.read ? B.empty : B.empty + " The names come once " + B.name + " has been on the panel.";
+renderPicks(k);
+const n = list.length;
+const sum = [k === "golf" ? series : "", n ? (k === "golf" ? "following " : "Following ") + n : "", on ? "on the panel" : ""].filter(Boolean).join(" · ");
+$("#" + k + "Sum").textContent = sum.charAt(0).toUpperCase() + sum.slice(1);
+};
+for (const k of Object.keys(BOARDS)) {
+const B = BOARDS[k];
+$("#" + k + "Show").onclick = () => { pickShowing("display:" + B.id); toast(B.name + " is going on the panel"); };
+$("#" + k + "Back").onclick = () => { pickShowing("Scoreboard"); toast("Back to the scoreboard"); };
+$("#" + k + "Area").onclick = () => {
+const d = ((S && S.displays) || []).find((x) => x.id === B.id);
+if (d) setGD({ split: String(d.split) });
+};
+const input = $("#" + k + "Find");
+input.oninput = () => renderPicks(k);
+input.onkeydown = (ev) => {
+if (ev.key !== "Enter") return;
+const first = $("#" + k + "Picks").querySelector("button");
+if (first) first.click();
+};
+}
+document.querySelectorAll("[data-tour]").forEach((x) => { x.onclick = () => setGD({ golftour: x.dataset.tour }); });
 const renderAll = () => {
 renderBoard();
 renderBets();
 renderMarkets();
 renderFlights();
 renderWeather();
+renderBoardCard("golf");
+renderBoardCard("nascar");
+renderOnPanel();
 renderPlayers();
 renderUpNext();
 renderSplash();

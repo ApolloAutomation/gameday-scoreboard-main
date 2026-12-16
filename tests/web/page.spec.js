@@ -5578,3 +5578,266 @@ test("the project's own landmark files build sets the panel takes", async ({ pag
   await expect(page.locator("#wxMarksSay")).toHaveText("There are no map landmarks for this area yet.");
   expect(asked).toEqual(["index.json"]);
 });
+
+// Golf and NASCAR displays and their cards (app_board.h)
+const ALL_DISPLAYS = [
+  { id: 0, key: "gameday", name: "Scoreboard", split: 5 },
+  { id: 1, key: "f1", name: "F1", split: 6 },
+  { id: 2, key: "markets", name: "Stocks & Crypto", split: 7 },
+  { id: 3, key: "flights", name: "Flight Tracker", split: 8 },
+  { id: 4, key: "weather", name: "Weather", split: 9 },
+  { id: 5, key: "golf", name: "Golf", split: 10 },
+  { id: 6, key: "nascar", name: "NASCAR", split: 11 },
+];
+const DISPLAY_ORDER = ["Scoreboard", "F1", "Stocks & Crypto", "Flight Tracker", "Weather", "Golf", "NASCAR"];
+// The header's 21 golfers; the panel's leaderboard keeps 10
+const LPGA_FIELD = ["Aki Iwai", "Miyu Yamashita", "Akie Iwai", "Mao Saigo", "Ayaka Furue", "Nasa Hataoka", "Hinako Shibuno",
+  "Yuka Saso", "Rio Takeda", "Minami Katsu", "Momoko Ueda", "Ai Suzuki", "Shiho Oyama", "Sakura Koiwai",
+  "Chanettee Wannasaen", "Lydia Ko", "Hyo Joo Kim", "Celine Boutier", "Jin Young Ko", "Ruoning Yin", "Lilia Vu"]
+  .map((name, i) => ({ id: 5129950 + i * 101, name }));
+const WANNASAEN = LPGA_FIELD[14];
+const GOLF_LIVE = { tour: "lpga", phase: "live", event: "TOTO Japan Classic", status: "Round 3", card: "live",
+                    read: Math.floor(Date.now() / 1000), field: LPGA_FIELD };
+const NASCAR_FIELD = [{ id: 4269, name: "William Byron", num: "24" }, { id: 3893, name: "Chase Elliott", num: "9" },
+  { id: 4683, name: "Austin Dillon", num: "3" }, { id: 4064, name: "Ty Dillon", num: "10" }];
+const NASCAR_LIVE = { phase: "live", event: "Xfinity 500", status: "Race lap 143/500", card: "live",
+                      read: Math.floor(Date.now() / 1000), field: NASCAR_FIELD };
+// The event stream first says the Clock page
+const onClockPage = (page) => {
+  let first = true;
+  return page.route("**/events", (route) => {
+    if (!first) return route.continue();
+    first = false;
+    return route.fulfill({
+      status: 200, contentType: "text/event-stream",
+      body: "event: state\ndata: " + JSON.stringify({ id: "select/Select Page", domain: "select", name: "Select Page",
+        state: "Clock", value: "Clock", option: ["Scoreboard", "Clock"] }) + "\n\n",
+    });
+  });
+};
+
+test("On the panel has a button for each display, and Golf put there from the Clock page shows on the main board", async ({ page, request }) => {
+  // Only the scoreboard listed: the row, no card links
+  await reset(request);
+  await page.goto("/");
+  const row = page.getByRole("group", { name: "On the panel" });
+  await expect(row.getByRole("button")).toHaveText(["Scoreboard"]);
+  await expect(row.getByRole("button", { name: "Scoreboard" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#onPanelMore")).toBeHidden();
+  await expect(page.locator("#golfCard")).toBeHidden();
+  await expect(page.locator("#nascarCard")).toBeHidden();
+
+  await reset(request, { displays: ALL_DISPLAYS, golf: GOLF_LIVE });
+  await onClockPage(page);
+  await page.reload();
+  await expect(row.getByRole("button")).toHaveText(DISPLAY_ORDER);
+  await expect(page.getByRole("combobox", { name: "Showing" })).toHaveValue("Clock");
+  await expect(row.locator('button[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.locator("#onPanelNow")).toHaveText("The panel shows its Clock page now. Tap one to put it on the panel instead.");
+  const toPage = page.waitForRequest((r) => r.method() === "POST"
+    && decodeURIComponent(r.url()).endsWith("/select/Select Page/set?option=Scoreboard"));
+  await row.getByRole("button", { name: "Golf", exact: true }).click();
+  await expectSet(request, { display: "5" });
+  await toPage;
+  await expect(row.getByRole("button", { name: "Golf", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#golfNow")).toHaveText("TOTO Japan Classic: Round 3. On the panel now.");
+  expect((await deviceState(request)).display_now).toBe("golf");
+  // Back to the scoreboard from the row
+  await row.getByRole("button", { name: "Scoreboard" }).click();
+  await expectSet(request, { display: "0" });
+  await expect(row.getByRole("button", { name: "Scoreboard" })).toHaveAttribute("aria-pressed", "true");
+  // NASCAR on the Scoreboard page: no page post
+  await row.getByRole("button", { name: "NASCAR" }).click();
+  await expectSet(request, { display: "6" });
+  await expect(page.getByRole("combobox", { name: "Showing" })).toHaveValue("display:6");
+});
+
+test("the Golf card shows what the panel has, puts it on the panel, in the second area and changes the tour", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS, panels: 2, rows: 2, golf: GOLF_LIVE });
+  await page.goto("/");
+  const card = page.locator("#golfCard");
+  await expect(card).toBeVisible();
+  await expect(page.locator("#golfNow")).toHaveText("TOTO Japan Classic: Round 3.");
+  await expect(page.locator("#golfSum")).toHaveText("LPGA Tour");
+  await expect(card.getByRole("button", { name: "LPGA Tour" })).toHaveAttribute("aria-pressed", "true");
+  await card.getByRole("button", { name: "PGA Tour", exact: true }).click();
+  await expectSet(request, { golftour: "pga" });
+  await expect(card.getByRole("button", { name: "PGA Tour", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#golfSum")).toHaveText("PGA Tour");
+  // Another tour starts afresh
+  await expect(page.locator("#golfNow")).toHaveText("Nothing read yet: the panel reads golf while Golf is on it.");
+
+  await card.getByRole("button", { name: "Show now" }).click();
+  await expectSet(request, { display: "5" });
+  await expect(card.getByRole("button", { name: "Show now" })).toBeHidden();
+  await expect(page.locator("#golfNow")).toHaveText("Nothing read yet: the panel reads golf while Golf is on it. On the panel now.");
+  await expect(page.locator("#golfSum")).toHaveText("PGA Tour · on the panel");
+  await card.getByRole("button", { name: "Back to Scoreboard" }).click();
+  await expectSet(request, { display: "0" });
+  await expect(card.getByRole("button", { name: "Show now" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Back to Scoreboard" })).toBeHidden();
+
+  // The 2x2's bottom half
+  await expect(page.locator("#golfAreaHint")).toHaveText("Puts Golf in the bottom half while the main board shows something else.");
+  await card.getByRole("button", { name: "Show there" }).click();
+  await expectSet(request, { split: "10" });
+  await expect(card.getByRole("button", { name: "Show there" })).toBeHidden();
+  await expect(page.locator("#golfAreaHint")).toHaveText("Golf shows in the bottom half while the main board shows something else. "
+    + "Change it under Shows in Quick settings.");
+  await expect(page.locator("#split")).toHaveValue("10");
+  expect((await deviceState(request)).split_now).toBe("golf");
+
+  // Between events, and the panel unable to read
+  await reset(request, { displays: ALL_DISPLAYS, tz_iana: "America/Chicago",
+    golf: { phase: "none", read: Math.floor(Date.now() / 1000), next: "Charles Schwab Cup Championship", next_at: 1794459600 } });
+  await page.reload();
+  await expect(page.locator("#golfNow")).toHaveText("Nothing on this week. Next: Charles Schwab Cup Championship, Nov 12.");
+  await reset(request, { displays: ALL_DISPLAYS, golf: { ...GOLF_LIVE, failing: true } });
+  await page.reload();
+  await expect(page.locator("#golfNow")).toHaveText("Can't reach the golf scores right now. The panel keeps trying.");
+});
+
+test("a golfer outside the top 10 is followed by searching this week's field, and shows as a chip to remove", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS, golf: GOLF_LIVE });
+  await page.goto("/");
+  const card = page.locator("#golfCard");
+  const find = card.getByRole("searchbox", { name: /^Find a golfer/ });
+  await expect(page.locator("#golfChips")).toHaveText("Nobody yet.");
+  await expect(page.locator("#golfFindHint")).toHaveText("Search the golfers on this week's leaderboard by name. One you follow "
+    + "shows on the panel wherever they stand, even outside the top 10. Up to 4.");
+  await find.fill("Smith");
+  await expect(page.locator("#golfPicks")).toHaveText("Nobody on this week's list matches.");
+  // Letters with or without their accents
+  await find.fill("chanettée");
+  await expect(page.locator("#golfPicks button")).toHaveText(["Chanettee Wannasaen"]);
+  await find.fill("WANNA");
+  await expect(page.locator("#golfPicks button")).toHaveText(["Chanettee Wannasaen"]);
+  await page.locator("#golfPicks button").click();
+  await expectSet(request, { golffollow: WANNASAEN.id + ":Chanettee Wannasaen" });
+  await expect(find).toHaveValue("");
+  await expect(page.locator("#golfChips .fchip b")).toHaveText(["Chanettee Wannasaen"]);
+  await expect(page.locator("#golfSum")).toHaveText("LPGA Tour · following 1");
+  // Already followed: not offered again
+  await find.fill("wannasaen");
+  await expect(page.locator("#golfPicks")).toHaveText("Nobody on this week's list matches.");
+  await find.press("Enter");
+  expect((await deviceState(request)).golf.follow).toEqual([{ id: WANNASAEN.id, name: "Chanettee Wannasaen" }]);
+
+  // The panel's next read places her
+  await reset(request, { displays: ALL_DISPLAYS, golf: { ...GOLF_LIVE,
+    follow: [{ id: WANNASAEN.id, name: "Chanettee Wannasaen", pos: "T15", score: "-8", thru: "14" }] } });
+  await page.reload();
+  await expect(page.locator("#golfChips .fchip")).toHaveText(["Chanettee WannasaenT15 -8 thru 14×"]);
+  await card.getByRole("button", { name: "Stop following Chanettee Wannasaen" }).click();
+  await expectSet(request, { golfunfollow: String(WANNASAEN.id) });
+  await expect(page.locator("#golfChips")).toHaveText("Nobody yet.");
+
+  // Four is the most
+  const four = LPGA_FIELD.slice(0, 4).map((f) => ({ ...f }));
+  await reset(request, { displays: ALL_DISPLAYS, golf: { ...GOLF_LIVE, follow: four } });
+  await page.reload();
+  await expect(find).toBeDisabled();
+  await expect(page.locator("#golfFindHint")).toHaveText("You follow 4, the most. Remove one to add another.");
+
+  // No field yet: read, or never on the panel
+  await reset(request, { displays: ALL_DISPLAYS, golf: { phase: "none", read: Math.floor(Date.now() / 1000), field: [] } });
+  await page.reload();
+  await expect(find).toBeDisabled();
+  await expect(page.locator("#golfFindHint")).toHaveText("This week's field appears Wednesday.");
+  await reset(request, { displays: ALL_DISPLAYS });
+  await page.reload();
+  await expect(page.locator("#golfFindHint")).toHaveText("This week's field appears Wednesday. The names come once Golf has been on the panel.");
+});
+
+test("the NASCAR card follows a driver by car number and says the lap", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS, nascar: NASCAR_LIVE });
+  await page.goto("/");
+  const card = page.locator("#nascarCard");
+  await expect(page.locator("#nascarNow")).toHaveText("Xfinity 500: Race lap 143/500.");
+  await expect(card.getByRole("button", { name: "LPGA Tour" })).toHaveCount(0);
+  const find = card.getByRole("searchbox", { name: /^Find a driver/ });
+  await find.fill("#24");
+  await expect(page.locator("#nascarPicks button")).toHaveText(["#24 William Byron"]);
+  await find.press("Enter");
+  await expectSet(request, { nascarfollow: "4269:William Byron" });
+  await expect(page.locator("#nascarChips .fchip b")).toHaveText(["#24 William Byron"]);
+  await find.fill("dillon");
+  await expect(page.locator("#nascarPicks button")).toHaveText(["#3 Austin Dillon", "#10 Ty Dillon"]);
+  await reset(request, { displays: ALL_DISPLAYS, nascar: { ...NASCAR_LIVE, follow: [
+    { id: 4064, name: "Ty Dillon", num: "10", pos: "22", detail: "+2 laps" },
+    { id: 4269, name: "William Byron", num: "24", pos: "1", led: 362 }] } });
+  await page.reload();
+  await expect(page.locator("#nascarChips .fchip")).toHaveText(["#10 Ty DillonP22 +2 laps×", "#24 William ByronP1, led 362×"]);
+  await expect(page.locator("#nascarSum")).toHaveText("Following 2");
+  await card.getByRole("button", { name: "Show now" }).click();
+  await expectSet(request, { display: "6" });
+  await expect(page.locator("#nascarSum")).toHaveText("Following 2 · on the panel");
+  // One row: no second area to offer
+  await expect(page.locator("#nascarAreaRow")).toBeHidden();
+});
+
+test("the team chooser's Golf and Racing tabs point to the Golf and NASCAR cards", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS });
+  await page.goto("/");
+  await page.locator("#pick").click();
+  await page.locator(".tabs button", { hasText: "Golf" }).click();
+  await expect(page.locator("#tiles .cbanner")).toHaveText("Want golf on a page of its own, without changing your team?Open the Golf card");
+  await expect(page.locator("#tiles .tile .n")).toHaveText(["PGA Tour", "LPGA Tour"]);
+  await page.locator(".tabs button", { hasText: "Racing" }).click();
+  await expect(page.locator("#tiles .cbanner")).toHaveText("Want NASCAR on a page of its own, without changing your team?Open the NASCAR card");
+  // Searching shows teams only
+  await page.locator("#q").fill("nascar");
+  await expect(page.locator("#tiles .cbanner")).toHaveCount(0);
+  await page.locator(".tabs button", { hasText: "Golf" }).click();
+  await page.getByRole("button", { name: "Open the Golf card" }).click();
+  await expect(page.locator("#modal")).not.toHaveClass(/open/);
+  await expect(page.locator("#golfCard")).toHaveJSProperty("open", true);
+  await expect(page.locator("#golfCard > summary")).toBeFocused();
+  await expect(page.locator("#golfCard > summary")).toBeInViewport();
+  // Other tabs, and firmware without the displays: none
+  await page.locator("#pick").click();
+  await page.locator(".tabs button", { hasText: "NFL" }).click();
+  await expect(page.locator("#tiles .cbanner")).toHaveCount(0);
+  await page.getByRole("button", { name: "Close" }).click();
+  await reset(request);
+  await page.reload();
+  await page.locator("#pick").click();
+  await page.locator(".tabs button", { hasText: "Golf" }).click();
+  await expect(page.locator("#tiles .cbanner")).toHaveCount(0);
+});
+
+test.describe("Golf and NASCAR as an owner finds them", () => {
+  test.use({ expand: false });
+
+  test("the cards start open, and Quick settings' links open a folded one and scroll to it", async ({ page, request }) => {
+    await reset(request, { displays: ALL_DISPLAYS });
+    await page.goto("/");
+    await expect(page.locator("#golfCard")).toHaveJSProperty("open", true);
+    await expect(page.locator("#nascarCard")).toHaveJSProperty("open", true);
+    // Folded by the owner, it stays folded
+    await page.locator("#golfCard > summary").click();
+    await page.reload();
+    await expect(page.locator("#golfCard")).toHaveJSProperty("open", false);
+    await expect(page.locator("#nascarCard")).toHaveJSProperty("open", true);
+    const more = page.locator("#onPanelMore");
+    await expect(more).toHaveText("Golf and NASCAR settings, like who you follow: Golf card · NASCAR card");
+    await more.getByRole("link", { name: "Golf card" }).click();
+    await expect(page.locator("#golfCard")).toHaveJSProperty("open", true);
+    await expect(page.locator("#golfCard > summary")).toBeInViewport();
+    await expect(page.locator("#golfCard").getByRole("button", { name: "Show now" })).toBeVisible();
+  });
+
+  test("on a 375 px phone the row and both cards fit without sideways scrolling", async ({ page, request }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await reset(request, { displays: ALL_DISPLAYS, panels: 2, rows: 2, golf: { ...GOLF_LIVE,
+      follow: [{ id: WANNASAEN.id, name: "Chanettee Wannasaen", pos: "T15", score: "-8", thru: "14" }] },
+    nascar: { ...NASCAR_LIVE, follow: [{ id: 4064, name: "Ty Dillon", num: "10", pos: "22", detail: "+2 laps" }] } });
+    await page.goto("/");
+    await expect(page.locator("#golfChips .fchip")).toHaveCount(1);
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(await wide()).toBeLessThanOrEqual(0);
+    // The row starts within the first screen
+    const top = await page.locator("#dispBtns").evaluate((n) => n.getBoundingClientRect().top + window.scrollY);
+    expect(top).toBeLessThan(800);
+  });
+});

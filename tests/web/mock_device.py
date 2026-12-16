@@ -58,6 +58,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -137,6 +138,15 @@ FLIGHT_LIMITS = {k: int(v) for k, v in re.findall(r"static const \w+ (k\w+) = (\
 WEATHER_H = (REPO / "components/gameday/app_weather.h").read_text(encoding="utf-8")
 WEATHER_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kWeatherSetKeys\[\] = \{(.*?)\};", WEATHER_H, re.S).group(1)))
 WEATHER_ID = int(DISPLAY_IDS["WEATHER"])
+# Golf's and NASCAR's keys and limits (app_board.cpp)
+BOARD_CPP = (REPO / "components/gameday/app_board.cpp").read_text(encoding="utf-8")
+BOARD_H = (REPO / "components/gameday/app_board.h").read_text(encoding="utf-8")
+GOLF_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kGolfSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
+NASCAR_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kNascarSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
+GOLF_ID = int(DISPLAY_IDS["GOLF"])
+NASCAR_ID = int(DISPLAY_IDS["NASCAR"])
+FOLLOW_MAX = int(re.search(r"kFollowMax = (\d+);", (REPO / "components/gameday/espn_parse.h").read_text(encoding="utf-8"))[1])
+FOLLOW_NAME_MAX = int(re.search(r"struct FollowPick \{.*?char name\[(\d+)\]", BOARD_H, re.S)[1]) - 1
 COORDS_RE = re.compile(r"[ \t]*([+-]?)([0-9]{1,3})(?:\.([0-9]*))?(?:[ \t]*,[ \t]*|[ \t]+)"
                        r"([+-]?)([0-9]{1,3})(?:\.([0-9]*))?[ \t]*\Z")
 
@@ -150,6 +160,51 @@ def flights_doc():
 def weather_doc():
     """WeatherApp::state()'s settings: the ticker switch (0 or 1) and the units."""
     return {"ticker": 0, "units": "imperial"}
+
+
+def board_doc(kind):
+    """BoardApp::state() before any read: nobody followed, nothing listed."""
+    doc = {"max": FOLLOW_MAX, "follow": [], "field": [], "phase": "none"}
+    return {"tour": "pga", **doc} if kind == "golf" else doc
+
+
+def board_name(v):
+    """clean_name() (app_board.cpp): plain ASCII, edges trimmed, 23 at most."""
+    out = "".join(c for c in unicodedata.normalize("NFKD", v) if 0x20 <= ord(c) < 0x7F).strip(" ")
+    return out[:FOLLOW_NAME_MAX]
+
+
+def board_set(kind, k, v):
+    """GolfApp::set() and NascarApp::set(): the tour, and up to four followed by id."""
+    b = STATE.setdefault(kind, board_doc(kind))
+    if k == "golftour":
+        if v in ("pga", "lpga") and v != b.get("tour"):
+            # Another tour: its own event and field
+            b.update({"tour": v, "field": [], "phase": "none"})
+            for x in ("event", "status", "next", "next_at", "card", "read", "failing"):
+                b.pop(x, None)
+            b["follow"] = [{x: f[x] for x in ("id", "name", "num") if x in f} for f in b["follow"]]
+        return
+    pid, colon, name = v.partition(":") if k.endswith("follow") and not k.endswith("unfollow") else (v, "", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", pid, re.ASCII) or int(pid) > 0xFFFFFFFF:
+        return
+    pid = int(pid)
+    follow = b["follow"]
+    if k.endswith("unfollow"):
+        b["follow"] = [f for f in follow if f["id"] != pid]
+        return
+    known = next((f for f in b.get("field", []) if f["id"] == pid), None)
+    slot = next((f for f in follow if f["id"] == pid), None)
+    name = board_name(name) if colon else ""
+    name = name or (known or slot or {}).get("name", "")
+    if not name or (slot is None and len(follow) >= FOLLOW_MAX):
+        return
+    num = (known or slot or {}).get("num", "")
+    entry = {"id": pid, "name": name, **({"num": num} if num else {})}
+    if slot is None:
+        follow.append(entry)
+    else:
+        slot.update(entry)
 
 
 def parse_coords(v):
@@ -210,7 +265,8 @@ def set_keys():
     """handle_set_()'s keys: kSetKeys, then each display's the firmware has."""
     ids = display_ids()
     return SET_KEYS + (MARKET_KEYS if MARKETS in ids else ()) + (FLIGHT_SET_KEYS if FLIGHTS_ID in ids else ()) + \
-        (WEATHER_SET_KEYS if WEATHER_ID in ids else ())
+        (WEATHER_SET_KEYS if WEATHER_ID in ids else ()) + (GOLF_SET_KEYS if GOLF_ID in ids else ()) + \
+        (NASCAR_SET_KEYS if NASCAR_ID in ids else ())
 
 
 def display_doc(d):
@@ -453,6 +509,9 @@ INITIAL["displays"] = [display_doc(0)]
 INITIAL["flights"] = flights_doc()
 # Weather settings; resets may add status, temp and alerts
 INITIAL["weather"] = weather_doc()
+# Golf and NASCAR; resets add the event, field and follows
+INITIAL["golf"] = board_doc("golf")
+INITIAL["nascar"] = board_doc("nascar")
 
 
 def web_server_option(key):
@@ -559,6 +618,9 @@ def reset_state(overrides):
         STATE["flights"] = {**flights_doc(), **overrides["flights"]}
     if isinstance(overrides.get("weather"), dict):
         STATE["weather"] = {**weather_doc(), **overrides["weather"]}
+    for kind in ("golf", "nascar"):
+        if isinstance(overrides.get(kind), dict):
+            STATE[kind] = {**board_doc(kind), **overrides[kind]}
     # rotate and rotatesec are one setting
     if isinstance(overrides.get("rotate"), int) and "rotatesec" not in overrides:
         STATE["rotatesec"] = clamp(overrides["rotate"], "kRotateMinMinutes", "kRotateMaxMinutes") * 60
@@ -1109,6 +1171,10 @@ def apply_set(kv):
             markets_set(k, v)
         elif k in FLIGHT_SET_KEYS:
             flights_set(k, v)
+        elif k in GOLF_SET_KEYS:
+            board_set("golf", k, v)
+        elif k in NASCAR_SET_KEYS:
+            board_set("nascar", k, v)
         elif k in WEATHER_SET_KEYS:
             if v in ("0", "1"):
                 STATE.setdefault("weather", weather_doc())["ticker"] = int(v)
