@@ -51,17 +51,17 @@ In the Creator Stats card, under **Add an account**, pick the **Service**, type 
 | **YouTube** | Your handle, like `@apolloautomation` (with or without the @), a link to the channel, like `https://www.youtube.com/@apolloautomation`, or the channel's ID, the 24 letters and numbers starting with `UC` after `/channel/` in a link. An old `youtube.com/user/` link works too. | Subscribers, views and videos |
 | **Bluesky** | Your handle, like `name.bsky.social` or `@name.bsky.social`, your own domain if Bluesky shows that as your handle, or a link to your profile, like `https://bsky.app/profile/name.bsky.social`. A name with no dot, like `name`, is saved as `name.bsky.social`. | Followers and posts |
 | **Mastodon** | Your full address, like `@name@mastodon.social`, or a link to your profile, like `https://mastodon.social/@name`. | Followers and posts |
-| **GitHub** | A user, like `ApolloAutomation`, for their followers and public projects, or a project as `owner/project`, like `ApolloAutomation/gameday-scoreboard-main`, for its stars and forks. A `github.com` link works too. | Followers and public projects, or stars and forks |
+| **GitHub** | A user, like `ApolloAutomation`, for their followers and public projects, or a project as `owner/project`, like `ApolloAutomation/gameday-scoreboard-main`, for its stars and forks. A `github.com` link works too, and an organisation's page, like `https://github.com/orgs/ApolloAutomation`, adds the organisation as a user. | Followers and public projects, or stars and forks |
 
 A few things to know:
 
 - **YouTube**: a handle has 3 to 30 letters, numbers, dots, dashes or underscores. A `youtube.com/c/` link won't do; open the channel and use its @handle instead.
-- **Mastodon**: use the server from your profile link. Some servers give you an address on one name and keep your profile on another, and the panel asks the server named in the address you type. The server has to be one out on the internet: an IP address, a port, or a name only your home network knows, like one ending in `.local` or `.lan`, isn't taken.
+- **Mastodon**: use the server from your profile link. Some servers give you an address on one name and keep your profile on another, and the panel asks the server named in the address you type. The server has to be one out on the internet: an IP address in any form, a port, or a name only your home network knows, like one ending in `.local` or `.lan`, isn't taken.
 - **GitHub**: any user or public project, yours or not. A private project isn't found.
 
 The page refuses what the panel wouldn't take before it sends anything, with a message under the field: what a handle for that service looks like, **… is on the list already.** for an account you've added, or **All 6 are in use. Remove one first.** The same account can't be added twice, whatever its capital letters.
 
-Each account you add is checked once right away, even while Creator Stats isn't on the panel, so its line in the card fills in within a minute or so. After that, the panel reads it only while Creator Stats is up. See [How often it updates](#how-often-it-updates).
+Each account you add is checked once right away, even while Creator Stats isn't on the panel, so its line in the card fills in within a minute or so. If that check gets no answer, the panel tries twice more, waiting a little longer each time. After that, the panel reads it only while Creator Stats is up. See [How often it updates](#how-often-it-updates).
 
 ## Getting a YouTube key
 
@@ -75,7 +75,7 @@ YouTube's counts come from the YouTube Data API, which needs a key. The key is f
 6. Copy the key. It starts with `AIza` and is 39 characters long.
 7. On the device page, in the Creator Stats card, paste it into **Key** under **YouTube key** and tap **Save**. The field empties, and the line above it says **Saved, ending in** and the key's last 4 characters.
 
-Google can take a few minutes to apply a new key or a new restriction. If the card says something's wrong with the key right after you save it, wait five minutes, then tap **Remove** and save the key again: the panel checks every YouTube channel at once after a new key, and otherwise waits an hour before it tries the key again.
+Google can take a few minutes to apply a new key or a new restriction. If the card says something's wrong with the key right after you save it, wait five minutes, then paste the same key and tap **Save** again: saving a key, new or the same, checks every YouTube channel the key's problem held at once. Otherwise the panel waits an hour (10 minutes when the API isn't turned on) before it tries the key again.
 
 Every channel read uses 1 unit of the 10,000 units Google gives a key each day. With six YouTube channels on the panel all day, it uses about 900, so the free quota is plenty. Use a key made only for the panel and keep it limited to YouTube Data API v3, so that if it ever leaks it can do nothing else. **Remove** deletes it from the panel. To stop it working altogether, delete it in the Google Cloud console under **Credentials**.
 
@@ -128,7 +128,7 @@ The panel shows one account at a time, 8 seconds each, in the card's order, and 
 
 **How the counts read.** Under 10,000 a count shows whole, like "4,321". From there it's cut to fit, like "12.3K", "2.42M" or "123M", and never rounded up, so a channel at 99,999 subscribers shows "99.9K", not "100K". The device page and its card always have the exact counts. A YouTube channel that hides its subscriber count shows its views first and its videos second, and the card on the device page says so.
 
-**Gray counts** are old: from before a problem, or more than half an hour since the last good read. A YouTube channel's counts stop showing a day after its last good read. Bluesky's, Mastodon's and GitHub's stay, in gray, until the next good read.
+**Gray counts** are old: from before a problem, or older than two of the account's usual reads, and at least half an hour. Six GitHub accounts read once an hour, so theirs turn gray only after two hours without a good read. A YouTube channel's counts stop showing a day after its last good read. Bluesky's, Mastodon's and GitHub's stay, in gray, until the next good read.
 
 With no accounts yet, the panel says **Add channels on the device page**, and the ticker **Creator Stats: add your channels on the device page**.
 
@@ -140,15 +140,15 @@ When an account has a problem, its card says so in amber in place of its counts,
 | --- | --- | --- | --- |
 | **Checking** | Checking | The account hasn't been read yet. | Wait. With Creator Stats off the panel, a new account is read once; after that, only while it's up. |
 | **Needs a key / see page** | No key | A YouTube channel, with no key saved. | Save a key. See [Getting a YouTube key](#getting-a-youtube-key). |
-| **Key not / accepted** | Bad key | YouTube says the key isn't a real key. | Copy the key again from the Google Cloud console and save it. The panel tries again in an hour, or at once after you save a different key. |
-| **Key / refused** | Refused | YouTube refused the key without saying why. | Check that YouTube Data API v3 is turned on for the key's project. The panel tries again in an hour. |
-| **Turn on the / YouTube API** | API off | YouTube Data API v3 isn't turned on in the key's project. | Turn it on (step 3 above). The panel tries again every 10 minutes. |
-| **Key blocks / YouTube** | Blocked | The key's API restrictions leave out YouTube Data API v3. | Tick YouTube Data API v3 under the key's **API restrictions** (step 5 above). The panel tries again in an hour; to try sooner, tap **Remove** and save the key again. |
+| **Key not / accepted** | Bad key | YouTube says the key isn't a real key. | Copy the key again from the Google Cloud console and save it. The panel tries again in an hour, or at once when you save the key, even the same one. |
+| **Key / refused** | Refused | YouTube refused the key without saying why. | Check that YouTube Data API v3 is turned on for the key's project. The panel tries again in an hour, or at once when you save the key again. |
+| **Turn on the / YouTube API** | API off | YouTube Data API v3 isn't turned on in the key's project. | Turn it on (step 3 above). The panel tries again every 10 minutes, or at once when you save the key again. |
+| **Key blocks / YouTube** | Blocked | The key's API restrictions leave out YouTube Data API v3. | Tick YouTube Data API v3 under the key's **API restrictions** (step 5 above). The panel tries again in an hour, or at once when you save the key again. |
 | **Daily quota / used up** | No quota | The key has used up its 10,000 units for the day, likely because something else uses it too. | Nothing. The panel tries again after midnight Pacific time, when Google starts the day's quota again. Use a key made only for the panel. |
-| **Not found / check name** | Not found | The service has no such channel, account, user or project. | Check the spelling, and for Mastodon the server. The panel looks again every hour. |
+| **Not found / check name** | Not found | The service has no such channel, account, user or project, or a Mastodon server sent the panel somewhere else. | Check the spelling, and for Mastodon the server from your profile link. The panel looks again every hour. |
 | **Server needs / sign-in** | Sign-in | The Mastodon server only answers apps that sign in, so the panel can't read it. | Nothing the panel can do. |
 | **Hourly limit / try later** | Limit | GitHub's hourly limit for your home's internet address is used up. GitHub lets each address make 60 reads an hour without signing in, shared by everything in your home that reads GitHub that way. | Nothing. The panel waits, 15 minutes at first and up to an hour. |
-| **Can't reach** and the service | No answer | Three reads in a row failed. | Check the internet connection. The panel keeps trying, waiting longer between tries, up to an hour. |
+| **Can't reach** and the service | No answer | Three reads in a row failed. A Mastodon server gets a few seconds to answer, so a slow one never holds up the scoreboard. | Check the internet connection. The panel keeps trying, waiting longer between tries, up to an hour. |
 | **Check it on / the page** | Check it | An account saved by an earlier version that the panel can't use. | Remove it and add it again. |
 
 <figure class="panel-shot" data-panel="128x64">
@@ -200,6 +200,8 @@ The panel reads only the counts of the accounts you list, from each service's pu
 - **Bluesky**: Bluesky's public profile service (`public.api.bsky.app`).
 - **Mastodon**: the server in each address you add, like `mastodon.social`.
 - **GitHub**: GitHub's public interface (`api.github.com`).
+
+The panel never follows YouTube or a Mastodon server to another address: an answer that points elsewhere counts as a failed read, or for Mastodon as not found. So your key goes only to YouTube, and a Mastodon server can't send the panel to something on your home network.
 
 Like any website, each service sees your home's internet address. Nothing is read from a service you have no account listed for, and nothing at all while Creator Stats is off the panel, apart from the one check after a change.
 
