@@ -357,6 +357,20 @@ test("creator stats card", async ({ page, request }, testInfo) => {
   await shot(page, testInfo, "creator-stats", page.locator("#crCard"));
 });
 
+test("creator stats problems and the key how-to", async ({ page, request }, testInfo) => {
+  const key = "AIza" + "x".repeat(31) + "k3Fz";
+  await reset(request, { displays: DISPLAYS.concat([{ id: 7, key: "creators", name: "Creator Stats", split: 12 }]),
+    creators: { key, list: [
+      { svc: "yt", handle: "@apolloautomation", st: "quota", main: 2420, second: 512345, third: 86, ago: 5400 },
+      { svc: "bs", handle: "example.bsky.social", st: "unreach", main: 1280, second: 342, ago: 2400 },
+      { svc: "md", handle: "example@mastodon.example", st: "notfound" },
+      { svc: "gh", handle: "example-org", st: "limit", main: 35, second: 12, ago: 3900 }] } });
+  await open(page);
+  await expect(page.locator("#crList .crrow")).toHaveCount(4);
+  await page.locator("#crCard details.howto summary").click();
+  await shot(page, testInfo, "creator-stats-problems", page.locator("#crCard"));
+});
+
 test("device card with an update ready", async ({ page, request }, testInfo) => {
   await page.clock.setFixedTime(FW_NOW);
   await reset(request, { health: HEALTHY }, { wifi: WIFI });
