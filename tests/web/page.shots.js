@@ -343,6 +343,20 @@ test("golf and nascar cards", async ({ page, request }, testInfo) => {
   await shot(page, testInfo, "nascar", page.locator("#nascarCard"));
 });
 
+test("creator stats card", async ({ page, request }, testInfo) => {
+  // Built here so no key-shaped text sits in the repo
+  const key = "AIza" + "x".repeat(31) + "k3Fz";
+  await reset(request, { displays: DISPLAYS.concat([{ id: 7, key: "creators", name: "Creator Stats", split: 12 }]), display: 7,
+    display_now: "creators", creators: { key, list: [
+      { svc: "yt", handle: "@apolloautomation", st: "ok", main: 2420, second: 512345, third: 86, ago: 240 },
+      { svc: "bs", handle: "example.bsky.social", st: "ok", main: 1280, second: 342, ago: 60 },
+      { svc: "md", handle: "example@mastodon.social", st: "ok", main: 412, second: 1830, ago: 180 },
+      { svc: "gh", handle: "ApolloAutomation/gameday-scoreboard-main", st: "wait" }] } });
+  await open(page);
+  await expect(page.locator("#crList .crrow")).toHaveCount(4);
+  await shot(page, testInfo, "creator-stats", page.locator("#crCard"));
+});
+
 test("device card with an update ready", async ({ page, request }, testInfo) => {
   await page.clock.setFixedTime(FW_NOW);
   await reset(request, { health: HEALTHY }, { wifi: WIFI });

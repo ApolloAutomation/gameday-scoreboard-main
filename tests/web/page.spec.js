@@ -5951,3 +5951,287 @@ test.describe("Golf and NASCAR as an owner finds them", () => {
     expect(top).toBeLessThan(800);
   });
 });
+
+// ---- Creator Stats ----------------------------------------------------------
+const CR_DISPLAYS = ALL_DISPLAYS.concat([{ id: 7, key: "creators", name: "Creator Stats", split: 12 }]);
+// Built here so no key-shaped text sits in the repo
+const crKey = (end) => "AIza" + "x".repeat(31) + end;
+const CR_ACCOUNTS = [
+  { svc: "yt", handle: "@apolloautomation", st: "ok", main: 2420000, second: 123456789, third: 6000, ago: 120 },
+  { svc: "yt", handle: "@hiddenexample", st: "ok", main: 98765, second: 12, hidden: true, ago: 300 },
+  { svc: "bs", handle: "example.bsky.social", st: "unreach", main: 12345, second: 890, ago: 5400 },
+  { svc: "md", handle: "example@mastodon.example", st: "notfound" },
+  { svc: "gh", handle: "example-org/example-repo", st: "wait" },
+];
+
+test("the Creator Stats card shows only with the display, and each account's counts and problems", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS });
+  await page.goto("/");
+  await expect(page.locator("#golfCard")).toBeVisible();
+  await expect(page.locator("#crCard")).toBeHidden();
+
+  await reset(request, { displays: CR_DISPLAYS, creators: { list: CR_ACCOUNTS, key: crKey("k3Fz") } });
+  await page.reload();
+  const card = page.locator("#crCard");
+  await expect(card).toBeVisible();
+  await expect(page.locator("#crSum")).toHaveText("5 of 6");
+  await expect(page.locator("#crNow")).toHaveText("The counts update only while Creator Stats is up.");
+  await expect(page.locator("#crList .crrow > label")).toHaveText([
+    "@apolloautomationYouTube · 2,420,000 subscribers · 123,456,789 views · 6,000 videosChecked 2 min ago.",
+    "@hiddenexampleYouTube · 98,765 views · 12 videosChecked 5 min ago. This channel hides its subscriber count, so views show first.",
+    "example.bsky.socialBluesky · 12,345 followers · 890 postsCan't reach Bluesky right now. The panel keeps trying. Counts from 1 h 30 min ago.",
+    "@example@mastodon.exampleMastodonmastodon.example has no account example. Check that it's the server from your profile link. "
+      + "The panel looks again every hour.",
+    "example-org/example-repoGitHubWaiting for its first check.",
+  ]);
+  // Problems stand out; a good read or a wait doesn't
+  await expect(page.locator("#crList .crrow small.crst")).toHaveCount(2);
+  await expect(page.locator("#crKeyNow")).toHaveText("Saved, ending in k3Fz.");
+  await expect(card.getByRole("button", { name: "Remove", exact: true })).toBeVisible();
+  // The full key never reaches the page
+  const doc = await deviceState(request);
+  expect(JSON.stringify(doc)).not.toContain(crKey("k3Fz"));
+  expect(doc.creators.key).toEqual({ set: true, end: "k3Fz" });
+
+  // Every other state's sentence
+  const each = ["badkey", "refused", "apioff", "blocked", "quota", "signin", "limit"];
+  await reset(request, { displays: CR_DISPLAYS, creators: { key: crKey("abcd"),
+    list: each.map((st, i) => ({ svc: st === "signin" ? "md" : st === "limit" ? "gh" : "yt",
+      handle: st === "signin" ? "name@social.example" : st === "limit" ? "user" + i : "@channel" + i, st })) } });
+  await page.reload();
+  await expect(page.locator("#crList .crst")).toHaveText([
+    "YouTube didn't accept the key. Copy it again from Google Cloud.",
+    "YouTube refused the key. Check that YouTube Data API v3 is turned on for it.",
+    "YouTube Data API v3 isn't turned on for this key. Turn it on in Google Cloud.",
+    "The key's API restrictions leave out YouTube Data API v3. Allow it in Google Cloud.",
+    "Today's YouTube quota for this key is used up. It starts again at midnight Pacific time.",
+    "This Mastodon server only answers apps that sign in, so the panel can't read it.",
+    "GitHub's hourly limit for your home network is used up. The panel tries again later.",
+  ]);
+  // A refused saved account, a project, no key
+  await reset(request, { displays: CR_DISPLAYS, creators: { list: [
+    { svc: "gh", handle: "-bad-", st: "ok" },
+    { svc: "gh", handle: "example-org/example-repo", st: "ok", main: 1500, second: 42, ago: 30 },
+    { svc: "gh", handle: "example", st: "notfound" },
+    { svc: "yt", handle: "@apolloautomation", st: "ok", main: 10, ago: 30 }] } });
+  await page.reload();
+  await expect(page.locator("#crList .crrow > label")).toHaveText([
+    "-bad-GitHubThe panel can't use this account as saved. Remove it and add it again.",
+    "example-org/example-repoGitHub · 1,500 stars · 42 forksChecked 30 s ago.",
+    "exampleGitHubGitHub has no user example. Check the spelling. The panel looks again every hour.",
+    "@apolloautomationYouTubeNeeds a YouTube key, below.",
+  ]);
+  await expect(page.locator("#crKeyNow")).toHaveText("No key saved. YouTube accounts wait for one.");
+  await expect(card.getByRole("button", { name: "Remove", exact: true })).toBeHidden();
+});
+
+test("Creator Stats adds an account as the panel saves it, and refuses a bad, repeated or seventh one before posting", async ({ page, request }) => {
+  await reset(request, { displays: CR_DISPLAYS });
+  await page.goto("/");
+  const card = page.locator("#crCard");
+  const svc = card.getByRole("combobox", { name: "Service" });
+  const handle = card.getByRole("textbox", { name: /^Account/ });
+  await expect(page.locator("#crSum")).toHaveText("No accounts yet");
+  await expect(page.locator("#crList")).toHaveText("None yet.");
+  await expect(page.locator("#crNow")).toHaveText("No accounts yet. Add one below.");
+  await expect(handle).toHaveAttribute("placeholder", "@apolloautomation");
+  await expect(page.locator("#crHint")).toHaveText("Your handle, like @apolloautomation, or a channel ID starting with UC. "
+    + "A link to the channel works too. Up to 6 in all.");
+  await svc.selectOption("md");
+  await expect(handle).toHaveAttribute("placeholder", "@name@mastodon.social");
+  await expect(page.locator("#crHint")).toContainText("Use the server from your profile link");
+
+  // A link, as the panel will save it
+  await svc.selectOption("yt");
+  await handle.fill("https://www.youtube.com/@ApolloAutomation/videos");
+  await expect(page.locator("#crHint")).toHaveText("Saves as @ApolloAutomation on YouTube");
+  await handle.press("Enter");
+  await expectSet(request, { cr: "0,yt,@ApolloAutomation" });
+  await expect(page.locator("#toast")).toHaveText("Added @ApolloAutomation on YouTube");
+  await expect(handle).toHaveValue("");
+  await expect(page.locator("#crList .crrow > label")).toHaveText(["@ApolloAutomationYouTubeNeeds a YouTube key, below."]);
+  await expect(page.locator("#crSum")).toHaveText("1 of 6");
+
+  for (const [s, typed, saved, name] of [["bs", "@Example", "example.bsky.social", "example.bsky.social on Bluesky"],
+    ["md", "https://fosstodon.org/@example_name", "example_name@fosstodon.org", "@example_name@fosstodon.org on Mastodon"],
+    ["gh", "github.com/Example-Org/example-repo.git", "Example-Org/example-repo", "Example-Org/example-repo on GitHub"]]) {
+    await svc.selectOption(s);
+    await handle.fill(typed);
+    await expect(page.locator("#crHint")).toHaveText("Saves as " + name);
+    await card.getByRole("button", { name: "Add", exact: true }).click();
+    await expectSet(request, { cr: "0," + s + "," + saved });
+  }
+  await expect(page.locator("#crList .crrow > label")).toHaveCount(4);
+
+  // Refused here, never posted
+  const before = (await sets(request)).length;
+  const refuse = async (s, typed, say) => {
+    await svc.selectOption(s);
+    await handle.fill(typed);
+    await card.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.locator("#crMsg")).toHaveText(say);
+  };
+  await refuse("yt", "", "Type an account first.");
+  await refuse("yt", "youtube.com/c/Example", /^A YouTube handle has 3 to 30 letters.*A \/c\/ link won't do: use the @handle\.$/);
+  await refuse("yt", "@APOLLOAUTOMATION", "@APOLLOAUTOMATION on YouTube is on the list already.");
+  await refuse("bs", "not a handle", "A Bluesky handle looks like a web address, like name.bsky.social.");
+  await refuse("md", "name@panel.local", "A Mastodon address has two parts, like @name@mastodon.social, on a server out on the internet.");
+  await refuse("md", "name@192.168.1.20", "A Mastodon address has two parts, like @name@mastodon.social, on a server out on the internet.");
+  await refuse("gh", "-example", "A GitHub name has letters, numbers and dashes, like octocat, or a project like esphome/esphome.");
+  await expect(page.locator("#crHint")).toHaveText("A GitHub name has letters, numbers and dashes, like octocat, or a project like esphome/esphome.");
+  // Typing clears the message
+  await handle.fill("example");
+  await expect(page.locator("#crMsg")).toBeHidden();
+  expect((await sets(request)).length).toBe(before);
+
+  // A double tap adds once; six is the most
+  await handle.fill("fifth");
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await handle.fill("fifth");
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.locator("#crMsg")).toHaveText("fifth on GitHub is on the list already.");
+  await handle.fill("sixth");
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.locator("#crList .crrow > label")).toHaveCount(6);
+  await handle.fill("seventh");
+  await card.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.locator("#crMsg")).toHaveText("All 6 are in use. Remove one first.");
+  expect((await sets(request)).filter((q) => q.cr).map((q) => q.cr.split(",")[2]))
+    .toEqual(["@ApolloAutomation", "example.bsky.social", "example_name@fosstodon.org", "Example-Org/example-repo", "fifth", "sixth"]);
+  expect((await deviceState(request)).creators.list.map((a) => a.handle))
+    .toEqual(["@ApolloAutomation", "example.bsky.social", "example_name@fosstodon.org", "Example-Org/example-repo", "fifth", "sixth"]);
+});
+
+test("Creator Stats moves and removes accounts, a tap at a time", async ({ page, request }) => {
+  await reset(request, { displays: CR_DISPLAYS, creators: { list: CR_ACCOUNTS.slice(0, 3), key: crKey("k3Fz") } });
+  await page.goto("/");
+  const card = page.locator("#crCard");
+  const names = page.locator("#crList .crrow > label");
+  await expect(card.getByRole("button", { name: "Move @apolloautomation on YouTube up" })).toBeDisabled();
+  await expect(card.getByRole("button", { name: "Move example.bsky.social on Bluesky down" })).toBeDisabled();
+  await card.getByRole("button", { name: "Move example.bsky.social on Bluesky up" }).click();
+  await expectSet(request, { crmove: "3,2" });
+  await expect(names.nth(1)).toContainText(/^example\.bsky\.social/);
+  await card.getByRole("button", { name: "Remove @apolloautomation on YouTube" }).click();
+  await expectSet(request, { crdel: "1" });
+  await expect(page.locator("#toast")).toHaveText("Removed @apolloautomation");
+  await expect(names).toHaveCount(2);
+  await expect(names.first()).toContainText(/^example\.bsky\.social/);
+  expect((await deviceState(request)).creators.list.map((a) => a.slot + ":" + a.handle)).toEqual(["1:example.bsky.social", "2:@hiddenexample"]);
+});
+
+test("the YouTube key is posted in the request body, never kept in the field or shown back whole", async ({ page, request }) => {
+  await reset(request, { displays: CR_DISPLAYS, creators: { list: [{ svc: "yt", handle: "@apolloautomation" }] } });
+  await page.goto("/");
+  const card = page.locator("#crCard");
+  const key = card.getByRole("textbox", { name: /^Key/ });
+  await expect(key).toHaveAttribute("type", "text");
+  await expect(key).toHaveAttribute("autocomplete", "off");
+  await expect(page.locator("#crKeyNow")).toHaveText("No key saved. YouTube accounts wait for one.");
+  await expect(page.locator("#crList .crst")).toHaveText(["Needs a YouTube key, below."]);
+  await expect(card.locator(".howto summary")).toHaveText("How to get a free YouTube key");
+  await expect(card).toContainText("The page sends the key to the panel unencrypted, and the panel trusts your home network");
+
+  const save = card.getByRole("button", { name: "Save", exact: true });
+  const before = (await sets(request)).length;
+  await save.click();
+  await expect(page.locator("#crKeyMsg")).toHaveText("Paste the key first.");
+  await key.fill("AIza-too-short");
+  await save.click();
+  await expect(page.locator("#crKeyMsg")).toHaveText("A YouTube key is 39 letters and numbers starting with AIza. Copy it again from Google Cloud.");
+  await key.fill("GOCSPX-" + "x".repeat(28));
+  await save.click();
+  await expect(page.locator("#crKeyMsg")).toHaveText("That's from an OAuth client, not an API key. Make an API key under Create credentials.");
+  expect((await sets(request)).length).toBe(before);
+
+  // Paste spaces go; the key travels in the body
+  const k = crKey("Zq9_");
+  await key.fill(" " + k + " ");
+  const posted = page.waitForRequest((r) => r.url().includes("/gameday/set") && r.method() === "POST");
+  await save.click();
+  const req = await posted;
+  expect(req.url()).not.toContain("AIza");
+  expect(req.url()).toMatch(/\/gameday\/set$/);
+  expect(req.headers()["content-type"]).toBe("application/x-www-form-urlencoded");
+  expect(req.postData()).toBe("crytkey=" + k);
+  await expectSet(request, { crytkey: k });
+  await expect(page.locator("#toast")).toHaveText("YouTube key saved");
+  await expect(key).toHaveValue("");
+  await expect(page.locator("#crKeyMsg")).toBeHidden();
+  await expect(page.locator("#crKeyNow")).toHaveText("Saved, ending in Zq9_.");
+  await expect(page.locator("#crList .crrow > label")).toHaveText(["@apolloautomationYouTubeWaiting for its first check."]);
+  expect(JSON.stringify(await deviceState(request))).not.toContain(k);
+
+  // Removed the same way
+  const gone = page.waitForRequest((r) => r.url().includes("/gameday/set") && r.method() === "POST");
+  await card.getByRole("button", { name: "Remove", exact: true }).click();
+  expect((await gone).postData()).toBe("crytkey=none");
+  await expect(page.locator("#toast")).toHaveText("YouTube key removed");
+  await expect(page.locator("#crKeyNow")).toHaveText("No key saved. YouTube accounts wait for one.");
+
+  // A saved key the panel can't use
+  await reset(request, { displays: CR_DISPLAYS, creators: { key: "short" } });
+  await page.reload();
+  await expect(page.locator("#crKeyNow")).toHaveText("The saved key isn't one the panel can use. Save it again.");
+});
+
+test("Creator Stats goes on the panel, in the second area, and says when Idle display leaves it dark", async ({ page, request }) => {
+  await reset(request, { displays: CR_DISPLAYS, panels: 2, rows: 2, creators: { list: CR_ACCOUNTS.slice(0, 1) } });
+  await page.goto("/");
+  const card = page.locator("#crCard");
+  await card.getByRole("button", { name: "Show now" }).click();
+  await expectSet(request, { display: "7" });
+  await expect(page.locator("#toast")).toHaveText("Creator Stats is going on the panel");
+  await expect(page.locator("#crNow")).toHaveText("On the panel now.");
+  await expect(page.locator("#crSum")).toHaveText("1 of 6 · on the panel");
+  await expect(page.getByRole("group", { name: "On the panel" }).getByRole("button", { name: "Creator Stats" }))
+    .toHaveAttribute("aria-pressed", "true");
+  await card.getByRole("button", { name: "Back to Scoreboard" }).click();
+  await expectSet(request, { display: "0" });
+  await expect(card.getByRole("button", { name: "Show now" })).toBeVisible();
+  await expect(page.locator("#crAreaHint")).toHaveText("Puts Creator Stats in the bottom half while the main board shows something else.");
+  await card.getByRole("button", { name: "Show there" }).click();
+  await expectSet(request, { split: "12" });
+  await expect(page.locator("#crNow")).toHaveText("In the bottom half now.");
+  await expect(card.getByRole("button", { name: "Show there" })).toBeHidden();
+  await expect(page.locator("#split")).toHaveValue("12");
+
+  // Off or dim: nothing on it lights the panel
+  await reset(request, { displays: CR_DISPLAYS, display: 7, idle: 4, idle_view: "clock", dark: true, creators: { list: [] } });
+  await page.reload();
+  const dark = "The panel stays dark while Creator Stats is on the main board: nothing there lights it.";
+  await expect(page.locator("#crNow")).toHaveText("No accounts yet. Add one below. " + dark);
+  await expect(page.locator("#idleNow")).toHaveText(dark);
+  await expect(page.locator("#onPanelNow")).toHaveText(dark + " Tap one to switch the panel to it.");
+  // The night hours' clock
+  await reset(request, { displays: CR_DISPLAYS, display: 7, night_now: true, creators: { list: CR_ACCOUNTS.slice(0, 1) } });
+  await page.reload();
+  await expect(page.locator("#crNow")).toHaveText("The clock is up for the night hours, and Creator Stats comes back after them.");
+});
+
+test.describe("Creator Stats as an owner finds it", () => {
+  test.use({ expand: false });
+
+  test("the card starts open, Quick settings links to it, and it fits a 375 px phone", async ({ page, request }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await reset(request, { displays: CR_DISPLAYS, panels: 2, rows: 2, creators: { list: CR_ACCOUNTS, key: crKey("k3Fz") } });
+    await page.goto("/");
+    await expect(page.locator("#crCard")).toHaveJSProperty("open", true);
+    const more = page.locator("#onPanelMore");
+    await expect(more).toHaveText("Golf, NASCAR and Creator Stats settings, like who you follow and your accounts: "
+      + "Golf card · NASCAR card · Creator Stats card");
+    await page.locator("#crCard > summary").click();
+    await expect(page.locator("#crCard")).toHaveJSProperty("open", false);
+    await more.getByRole("link", { name: "Creator Stats card" }).click();
+    await expect(page.locator("#crCard")).toHaveJSProperty("open", true);
+    await expect(page.locator("#crCard > summary")).toBeInViewport();
+    await page.locator("#crCard .howto summary").click();
+    await expect(page.locator("#crCard .howto ol li")).toHaveCount(6);
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(await wide()).toBeLessThanOrEqual(0);
+    // Creator Stats alone: its own words
+    await reset(request, { displays: [ALL_DISPLAYS[0], CR_DISPLAYS[7]] });
+    await page.reload();
+    await expect(more).toHaveText("Creator Stats settings, like your accounts: Creator Stats card");
+  });
+});

@@ -296,6 +296,34 @@
         "Golfers you follow", "Find a golfer", "Want golf as your team instead, with the scoreboard's ticker? Use Change team, then the Golf tab.")}
       ${boardCard("nascar", "NASCAR", "The NASCAR Cup Series on a page of its own that can fill the panel: the running order and the lap, the drivers you follow wherever they run, the winner and the next race. Your team stays as it is.",
         "", "Drivers you follow", "Find a driver", "Want NASCAR as your team instead, with the scoreboard's ticker? Use Change team, then the Racing tab.")}
+      <details class="card boardcard" id="crCard" hidden>
+        <summary><h2>Creator Stats</h2><span class="peek sum" id="crSum"></span></summary>
+        <p class="hint">Subscriber and follower counts for up to 6 of your own accounts on YouTube, Bluesky, Mastodon and GitHub, one at a time on the panel. Bluesky, Mastodon and GitHub need nothing to sign up for. YouTube needs a free key of your own, below. The panel reads the counts only while Creator Stats is up: YouTube every 10 minutes, Bluesky and Mastodon every 5, GitHub every 30 or more. After a change it checks each account once, even while something else is up.</p>
+        <p class="bnow" id="crNow" role="status"></p>
+        <div class="showbtns"><button class="btn primary" id="crShow">Show now</button><button class="btn" id="crBack" hidden>Back to Scoreboard</button></div>
+        <div class="ctl" id="crAreaRow" hidden><label>Second area<small id="crAreaHint"></small></label><button class="btn" id="crArea">Show there</button></div>
+        <div class="sub">Your accounts</div>
+        <div id="crList"></div>
+        <div class="sub">Add an account</div>
+        <div class="ctl"><label for="crSvc">Service</label><select id="crSvc"><option value="yt">YouTube</option><option value="bs">Bluesky</option><option value="md">Mastodon</option><option value="gh">GitHub</option></select></div>
+        <div class="ctl"><label for="crHandle">Account<small id="crHint"></small></label></div>
+        <div class="flightrow"><input id="crHandle" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" aria-describedby="crHint"><button class="btn primary" id="crAdd">Add</button></div>
+        <p class="betmsg" id="crMsg" role="alert" hidden></p>
+        <div class="sub">YouTube key</div>
+        <p class="hint" id="crKeyNow" role="status"></p>
+        <div class="ctl"><label for="crKey">Key<small>Only YouTube needs one. The panel keeps it and this page shows only its last 4 characters.</small></label></div>
+        <div class="flightrow"><input id="crKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="AIza..."><button class="btn primary" id="crKeySave">Save</button><button class="btn" id="crKeyClear" hidden>Remove</button></div>
+        <p class="betmsg" id="crKeyMsg" role="alert" hidden></p>
+        <details class="howto"><summary>How to get a free YouTube key</summary><ol>
+          <li>Open the <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud console</a> and sign in with any Google account.</li>
+          <li>Make a new project. Any name works, like Pulse.</li>
+          <li>Search for YouTube Data API v3 and click Enable.</li>
+          <li>Open APIs &amp; Services, then Credentials, then Create credentials, then API key.</li>
+          <li>Open the new key. Under API restrictions choose Restrict key, tick only YouTube Data API v3, and save.</li>
+          <li>Copy the key, which starts with AIza, and paste it here.</li>
+        </ol><p class="hint">It's free for this: the panel uses at most about 900 of the 10,000 units Google gives a key each day. Using YouTube's figures means agreeing to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms of Service</a> and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a>.</p></details>
+        <p class="hint">The page sends the key to the panel unencrypted, and the panel trusts your home network, so someone on it could get at the key. Use a key made only for the panel, limited to YouTube Data API v3.</p>
+      </details>
       <details class="card flightcard" id="flightCard" hidden>
         <summary><h2>Flight Tracker</h2><span class="peek sum" id="flightSum"></span></summary>
         <p class="hint">The planes in the sky near a spot you pick: the nearest one's flight, airline, route, type, height, speed and how far away it is, taking turns with a list of the nearest. Choose Flight Tracker under Showing, or for the second area.</p>
@@ -565,6 +593,7 @@
     for (const id in full) if (typeof folded(id) !== "boolean") $("#" + id).open = (full[id] || []).length > 0;
     openUnlessChosen("golfCard");
     openUnlessChosen("nascarCard");
+    openUnlessChosen("crCard");
   };
   const openUnlessChosen = (id) => { if (typeof folded(id) !== "boolean") $("#" + id).open = true; };
 
@@ -686,15 +715,17 @@
     if (stateAgain) { stateAgain = false; fetchState(); }
   };
   const scheduleState = (ms) => { clearTimeout(stateTimer); stateTimer = setTimeout(fetchState, ms); };
-  const postSet = async (params, attempt = 0) => {
+  // body: values in a form body, out of the address
+  const postSet = async (params, body, attempt = 0) => {
     try {
-      const r = await fetch("/gameday/set?" + qs(params), { method: "POST" });
+      const r = await fetch(body ? "/gameday/set" : "/gameday/set?" + qs(params), body
+        ? { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: qs(params) } : { method: "POST" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       return true;
     } catch (e) {
       if (attempt < 1) {
         await new Promise((res) => setTimeout(res, 500));
-        return postSet(params, attempt + 1);
+        return postSet(params, body, attempt + 1);
       }
       toast("Device did not respond (" + (e.message || "network") + "). Try again.");
       return false;
@@ -704,7 +735,7 @@
   // retry) never lands after a later one. The device applies them on its main
   // loop, so re-read shortly after.
   let setQueue = Promise.resolve();
-  const setGD = (params) => {
+  const setGD = (params, body) => {
     const mine = {};
     for (const k of Object.keys(params)) {
       if (!stateForm[k]) continue;
@@ -717,7 +748,7 @@
       if (!mine.live.v.length) { delete mine.live; delete held.live; }
     }
     if (Object.keys(mine).length) { overlay(); renderAll(); }
-    const run = setQueue.then(() => postSet(params)).then((ok) => {
+    const run = setQueue.then(() => postSet(params, body)).then((ok) => {
       for (const k of Object.keys(mine)) {
         if (held[k] !== mine[k]) continue;  // a later tap posted this key again
         if (ok) held[k].ack = Date.now();
@@ -1157,6 +1188,7 @@
   const WAKES = { f1: "an F1 session is on", nascar: "a NASCAR race is on", markets: "a market you listed opens", flights: "a plane comes near",
     weather: "the National Weather Service has a warning or a watch out for home" };
   const darkLine = (key) => key === "golf" ? "The panel stays dark while Golf is on the main board: golf doesn't light it."
+    : key === "creators" ? "The panel stays dark while Creator Stats is on the main board: nothing there lights it."
     : "The panel is dark until " + (WAKES[key] || "a game you follow starts") + ".";
   const renderIdle = () => {
     // Firmware from before the setting leaves idle out.
@@ -1209,6 +1241,7 @@
   const hasDisplay = (id) => ((S && S.displays) || []).some((d) => d.id === id);
   const GOLF_ID = 5;
   const NASCAR_ID = 6;
+  const CREATORS_ID = 7;
   const AREA_NAMES = { bottom: "the bottom half", right2: "the right two panels", right1: "the right panel" };
   // [value, label, hint]: old choices, the scoreboard, displays
   const splitOffered = (show) => {
@@ -3393,7 +3426,10 @@
     card.scrollIntoView({ block: "start", behavior: "smooth" });
     card.querySelector("summary").focus({ preventScroll: true });
   };
-  const CARD_LINKS = [[GOLF_ID, "golfCard", "Golf"], [NASCAR_ID, "nascarCard", "NASCAR"]];
+  const CARD_LINKS = [[GOLF_ID, "golfCard", "Golf", "who you follow"], [NASCAR_ID, "nascarCard", "NASCAR", "who you follow"],
+    [CREATORS_ID, "crCard", "Creator Stats", "your accounts"]];
+  // "A, B and C"
+  const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a.join(""));
   let dispKey = "";
   const renderOnPanel = () => {
     const list = (S && S.displays) || [];
@@ -3426,7 +3462,7 @@
       more.dataset.key = mk;
       more.innerHTML = "";
       more.hidden = !links.length;
-      if (links.length) more.append(links.map((c) => c[2]).join(" and ") + " settings, like who you follow: ");
+      if (links.length) more.append(andList(links.map((c) => c[2])) + " settings, like " + andList([...new Set(links.map((c) => c[3]))]) + ": ");
       links.forEach((c, i) => {
         if (i) more.append(" · ");
         const a = el("a", null, c[2] + " card");
@@ -3596,6 +3632,285 @@
   }
   document.querySelectorAll("[data-tour]").forEach((x) => { x.onclick = () => setGD({ golftour: x.dataset.tour }); });
 
+  // ---- Creator Stats (components/gameday/creators.h) ------------------------
+  const CR_SVC = { yt: "YouTube", bs: "Bluesky", md: "Mastodon", gh: "GitHub" };
+  const CR_HELP = {
+    yt: ["@apolloautomation", "Your handle, like @apolloautomation, or a channel ID starting with UC. A link to the channel works too."],
+    bs: ["name.bsky.social", "Your handle, like name.bsky.social, or your own domain if Bluesky shows one."],
+    md: ["@name@mastodon.social", "Your full address, like @name@mastodon.social. Use the server from your profile link, which can differ from the one in your address."],
+    gh: ["octocat or owner/project", "A user, for their followers, or a project like esphome/esphome, for its stars."],
+  };
+  const CR_BAD = {
+    yt: "A YouTube handle has 3 to 30 letters, numbers, dots, dashes or underscores, like @apolloautomation, or use a link to the channel. A /c/ link won't do: use the @handle.",
+    bs: "A Bluesky handle looks like a web address, like name.bsky.social.",
+    md: "A Mastodon address has two parts, like @name@mastodon.social, on a server out on the internet.",
+    gh: "A GitHub name has letters, numbers and dashes, like octocat, or a project like esphome/esphome.",
+  };
+  // What main, second and third count
+  const CR_WORDS = { yt: ["subscribers", "views", "videos"], bs: ["followers", "posts"], md: ["followers", "posts"],
+    gh: ["followers", "public projects"], repo: ["stars", "forks"], hidden: ["views", "videos"] };
+  const CR_ST = {
+    wait: "Waiting for its first check.",
+    nokey: "Needs a YouTube key, below.",
+    badkey: "YouTube didn't accept the key. Copy it again from Google Cloud.",
+    refused: "YouTube refused the key. Check that YouTube Data API v3 is turned on for it.",
+    apioff: "YouTube Data API v3 isn't turned on for this key. Turn it on in Google Cloud.",
+    blocked: "The key's API restrictions leave out YouTube Data API v3. Allow it in Google Cloud.",
+    quota: "Today's YouTube quota for this key is used up. It starts again at midnight Pacific time.",
+    signin: "This Mastodon server only answers apps that sign in, so the panel can't read it.",
+    limit: "GitHub's hourly limit for your home network is used up. The panel tries again later.",
+    bad: "The panel can't use this account as saved. Remove it and add it again.",
+  };
+  const CR_MAX = 6;
+  let crDrawn = null;
+  let crPending = [];  // posted, not yet listed by the panel
+  let crLock = 0;      // a move or remove's post time
+  const crLow = (s) => s.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  const crBytes = (s) => new TextEncoder().encode(s).length;
+  const crPart = (s) => s.split(/[/?#]/)[0];
+  const crStrip = (s, p) => (crLow(s.slice(0, p.length)) === p ? s.slice(p.length) : null);
+  const crDomain = (d) => {
+    if (!d || crBytes(d) > 62) return false;
+    const labels = d.split(".");
+    return labels.length >= 2 && !/^[\d.]+$/.test(d) && labels.every((l) => l.length <= 63 && /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(l));
+  };
+  // A link's %XX; null when it isn't UTF-8
+  const crUnescape = (s) => {
+    try {
+      const b = [];
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === "%" && /^[0-9a-f]{2}$/i.test(s.slice(i + 1, i + 3))) { b.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; }
+        else b.push(...new TextEncoder().encode(s[i]));
+      }
+      return new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(b));
+    } catch (_) { return null; }
+  };
+  const crYouTube = (s) => {
+    if (s.startsWith("user:")) s = "youtube.com/user/" + s.slice(5);
+    let t = crStrip(s, "youtube.com/");
+    if (t !== null) {
+      s = crUnescape(t);
+      if (s === null) return null;
+      if ((t = crStrip(s, "channel/")) !== null) s = crPart(t);
+      else if ((t = crStrip(s, "user/")) !== null) return /^[A-Za-z0-9]{1,30}$/.test(crPart(t)) ? "user:" + crPart(t) : null;
+      else if (s[0] === "@") s = crPart(s);
+      else return null;
+    }
+    if (/^UC[A-Za-z0-9_-]{22}$/.test(s)) return s;
+    if (s[0] === "@") s = s.slice(1);
+    const n = [...s].length;
+    return n >= 3 && n <= 30 && crBytes(s) < 62 && [...s].every((c) => c > "\x7f" || /[A-Za-z0-9._-]/.test(c)) ? "@" + s : null;
+  };
+  const crBluesky = (s) => {
+    s = crLow(crPart(crStrip(s, "bsky.app/profile/") ?? s));
+    if (s[0] === "@") s = s.slice(1);
+    if (s.startsWith("did:plc:")) return /^did:plc:[a-z2-7]{24}$/.test(s) ? s : null;
+    if (s && !s.includes(".")) s += ".bsky.social";
+    return crDomain(s) ? s : null;
+  };
+  const crMastodon = (s) => {
+    let user, host;
+    const slash = s.indexOf("/@");
+    if (slash >= 0) {
+      host = s.slice(0, slash);
+      user = crPart(s.slice(slash + 2));
+    } else {
+      if (s[0] === "@") s = s.slice(1);
+      const at = s.indexOf("@");
+      if (at < 0) return null;
+      user = s.slice(0, at);
+      host = s.slice(at + 1);
+    }
+    host = crLow(host).replace(/\/$/, "");
+    const out = user + "@" + host;
+    // Not a name or address on the home network
+    return /^\w{1,30}$/.test(user) && crDomain(host) && !/\.(local|lan|home|internal|localhost|arpa|localdomain)$/.test(host)
+      && !/\.\d+$/.test(host) && crBytes(out) <= 62 ? out : null;
+  };
+  const crGitHub = (s) => {
+    s = crStrip(s, "github.com/") ?? s;
+    if (s[0] === "@") s = s.slice(1);
+    s = s.split(/[?#]/)[0].replace(/\/+$/, "");
+    const name = (x) => /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(x);
+    const a = s.indexOf("/");
+    if (a < 0) return name(s) ? s : null;
+    const repo = crPart(s.slice(a + 1)).replace(/\.git$/, "");
+    const out = s.slice(0, a) + "/" + repo;
+    return name(s.slice(0, a)) && /^[A-Za-z0-9._-]+$/.test(repo) && repo !== "." && repo !== ".." && crBytes(out) <= 62 ? out : null;
+  };
+  // parse_handle (creators.cpp): the account as saved, or null
+  const crParse = (svc, text) => {
+    if (crBytes(text) > 120 || /[\x00-\x1f\x7f]/.test(text)) return null;
+    let s = text.replace(/^[ \t]+|[ \t]+$/g, "");
+    s = crStrip(s, "https://") ?? crStrip(s, "http://") ?? s;
+    s = crStrip(s, "www.") ?? crStrip(s, "m.") ?? s;
+    const out = { yt: crYouTube, bs: crBluesky, md: crMastodon, gh: crGitHub }[svc](s);
+    return out && crBytes(out) <= 62 ? out : null;
+  };
+  // full_handle: how the page and ticker name it
+  const crName = (a) => (a.svc === "md" ? "@" + a.handle : a.handle.replace(/^user:/, ""));
+  const crSame = (a, b) => a.svc === b.svc && crLow(a.handle) === crLow(b.handle);
+  const crKeyOk = (k) => /^AIza[A-Za-z0-9_-]{35}$/.test(k);
+  const crCount = (v) => Number(v).toLocaleString();
+  const crFigures = (a) => {
+    const words = a.svc === "gh" && a.handle.includes("/") ? CR_WORDS.repo : a.hidden ? CR_WORDS.hidden : CR_WORDS[a.svc];
+    return ["main", "second", "third"].map((k, i) => (a[k] != null && words[i] ? crCount(a[k]) + " " + words[i] : "")).filter(Boolean).join(" · ");
+  };
+  const crStatus = (a) => {
+    const ago = a.ago != null ? span(a.ago) : "";
+    let t = a.st === "ok" ? (ago ? "Checked " + ago + " ago." : "")
+      : a.st === "notfound" ? (a.svc === "md" ? a.handle.split("@")[1] + " has no account " + a.handle.split("@")[0] + ". Check that it's the server from your profile link."
+        : CR_SVC[a.svc] + " has no " + (a.svc === "gh" ? (a.handle.includes("/") ? "project " : "user ") : a.svc === "yt" ? "channel " : "account ") + crName(a) + ". Check the spelling.")
+        + " The panel looks again every hour."
+      : a.st === "unreach" ? "Can't reach " + (a.svc === "md" ? a.handle.split("@")[1] : CR_SVC[a.svc]) + " right now. The panel keeps trying."
+      : CR_ST[a.st] || "";
+    if (a.st !== "ok" && ago) t += " Counts from " + ago + " ago.";
+    if (a.hidden) t += " This channel hides its subscriber count, so views show first.";
+    return t;
+  };
+  const crList = () => ((S && S.creators && S.creators.list) || []);
+  const renderCreators = () => {
+    const card = $("#crCard");
+    const c = S && S.creators;
+    card.hidden = !c || !hasDisplay(CREATORS_ID);
+    if (card.hidden) return;
+    const d = S.displays.find((x) => x.id === CREATORS_ID);
+    const list = crList();
+    const max = c.max || CR_MAX;
+    const page = pageOf();
+    const onPage = !page || page === "Scoreboard";
+    const on = mainDisplay() === CREATORS_ID && onPage;
+    const show = splitShows();
+    const area = AREA_NAMES[S.split_at] || "the second area";
+    const shown = S.display_now === d.key || S.split_now === d.key;
+    let line = list.length ? "" : "No accounts yet. Add one below.";
+    if (on) line += (line ? " " : "") + (S.dark ? darkLine(d.key) : S.display_now === "clock"
+      ? "The clock is up for the night hours, and Creator Stats comes back after them." : "On the panel now.");
+    else if (S.split_now === d.key) line += (line ? " " : "") + "In " + area + " now.";
+    else if (list.length && !shown) line += "The counts update only while Creator Stats is up.";
+    $("#crNow").textContent = line;
+    $("#crShow").hidden = on;
+    $("#crBack").hidden = !on;
+    $("#crAreaRow").hidden = show < 0;
+    if (show >= 0) {
+      const there = show === d.split;
+      $("#crArea").hidden = there;
+      $("#crAreaHint").textContent = there
+        ? "Creator Stats shows in " + area + " while the main board shows something else. Change it under Shows in Quick settings."
+        : "Puts Creator Stats in " + area + " while the main board shows something else.";
+    }
+    $("#crSum").textContent = (list.length ? list.length + " of " + max : "No accounts yet") + (on ? " · on the panel" : "");
+    const k = c.key || {};
+    $("#crKeyNow").textContent = !k.set ? "No key saved." + (list.some((a) => a.svc === "yt") ? " YouTube accounts wait for one." : "")
+      : k.ok === false ? "The saved key isn't one the panel can use. Save it again." : "Saved, ending in " + k.end + ".";
+    $("#crKeyClear").hidden = !k.set;
+    const sig = JSON.stringify(list.map((a) => [a.slot, a.svc, a.handle, a.st, a.main, a.second, a.third, a.hidden, a.ago == null ? -1 : Math.floor(a.ago / 60)]));
+    // Slots stay old until the panel has the tap
+    if (crLock && sig === crDrawn && stateLeft <= crLock + APPLY_MS) return;
+    const unlock = crLock !== 0;
+    crLock = 0;
+    if (sig === crDrawn && !unlock) return;
+    crDrawn = sig;
+    const host = $("#crList");
+    const focused = host.contains(document.activeElement);
+    host.textContent = "";
+    if (!list.length) host.appendChild(el("p", "nobody", "None yet."));
+    list.forEach((a, i) => {
+      const row = el("div", "ctl betrow mktrow crrow");
+      const name = el("label", null, crName(a));
+      name.appendChild(el("small", null, [CR_SVC[a.svc], crFigures(a)].filter(Boolean).join(" · ")));
+      const say = crStatus(a);
+      if (say) name.appendChild(el("small", a.st === "ok" || a.st === "wait" ? null : "crst", say));
+      row.appendChild(name);
+      const tools = el("span", "mkttools");
+      const button = (text, label, enabled, params, done) => {
+        const b = el("button", "betdel", text);
+        b.title = label;
+        b.setAttribute("aria-label", label);
+        b.disabled = !enabled;
+        b.onclick = () => {
+          crLock = Infinity;
+          host.querySelectorAll("button").forEach((x) => { x.disabled = true; });
+          setGD(params).then((ok) => {
+            crLock = ok ? Date.now() : 0;
+            if (!ok) { crDrawn = null; renderCreators(); }
+            if (ok && done) toast(done);
+          });
+        };
+        tools.appendChild(b);
+      };
+      const who = crName(a) + " on " + CR_SVC[a.svc];
+      button("▲", "Move " + who + " up", i > 0, { crmove: a.slot + "," + (a.slot - 1) });
+      button("▼", "Move " + who + " down", i < list.length - 1, { crmove: a.slot + "," + (a.slot + 1) });
+      button("✕", "Remove " + who, true, { crdel: a.slot }, "Removed " + crName(a));
+      row.appendChild(tools);
+      host.appendChild(row);
+    });
+    if (focused && !host.contains(document.activeElement)) $("#crHandle").focus();
+  };
+  const crSay = (id, t) => {
+    $(id).textContent = t;
+    $(id).hidden = !t;
+  };
+  // What the panel will save, as it's typed
+  const crPreview = () => {
+    const svc = $("#crSvc").value;
+    const raw = $("#crHandle").value;
+    const got = raw.trim() ? crParse(svc, raw) : null;
+    $("#crHandle").placeholder = CR_HELP[svc][0];
+    $("#crHint").textContent = !raw.trim() ? CR_HELP[svc][1] + " Up to " + CR_MAX + " in all."
+      : got ? "Saves as " + crName({ svc, handle: got }) + " on " + CR_SVC[svc] : CR_BAD[svc];
+  };
+  crPreview();
+  $("#crSvc").onchange = () => { crSay("#crMsg", ""); crPreview(); };
+  $("#crHandle").oninput = () => { crSay("#crMsg", ""); crPreview(); };
+  $("#crHandle").onkeydown = (ev) => { if (ev.key === "Enter") $("#crAdd").click(); };
+  $("#crAdd").onclick = () => {
+    if (!S || !S.creators) return;
+    const svc = $("#crSvc").value;
+    const raw = $("#crHandle").value;
+    if (!raw.trim()) return crSay("#crMsg", "Type an account first.");
+    const handle = crParse(svc, raw);
+    if (!handle) return crSay("#crMsg", CR_BAD[svc]);
+    const list = crList();
+    // Count pending posts so a double tap adds once
+    crPending = crPending.filter((p) => Date.now() - p.at < 5000 && !list.some((a) => crSame(a, p)));
+    const mine = { svc, handle, at: Date.now() };
+    if (list.concat(crPending).some((a) => crSame(a, mine))) return crSay("#crMsg", crName(mine) + " on " + CR_SVC[svc] + " is on the list already.");
+    const max = S.creators.max || CR_MAX;
+    if (list.length + crPending.length >= max) return crSay("#crMsg", "All " + max + " are in use. Remove one first.");
+    crSay("#crMsg", "");
+    crPending.push(mine);
+    setGD({ cr: "0," + svc + "," + handle }).then((ok) => {
+      if (!ok) crPending = crPending.filter((p) => p !== mine);
+      else toast("Added " + crName(mine) + " on " + CR_SVC[svc]);
+    });
+    $("#crHandle").value = "";
+    crPreview();
+  };
+  // The key goes in the body, never the address
+  $("#crKeySave").onclick = () => {
+    const key = $("#crKey").value.replace(/\s/g, "");
+    if (!key) return crSay("#crKeyMsg", "Paste the key first.");
+    if (!crKeyOk(key)) return crSay("#crKeyMsg", /^GOCSPX-|\.apps\.googleusercontent\.com$/.test(key)
+      ? "That's from an OAuth client, not an API key. Make an API key under Create credentials."
+      : "A YouTube key is 39 letters and numbers starting with AIza. Copy it again from Google Cloud.");
+    crSay("#crKeyMsg", "");
+    $("#crKey").value = "";
+    setGD({ crytkey: key }, true).then((ok) => { if (ok) toast("YouTube key saved"); });
+  };
+  $("#crKey").onkeydown = (ev) => { if (ev.key === "Enter") $("#crKeySave").click(); };
+  $("#crKey").oninput = () => crSay("#crKeyMsg", "");
+  $("#crKeyClear").onclick = () => setGD({ crytkey: "none" }, true).then((ok) => { if (ok) toast("YouTube key removed"); });
+  $("#crShow").onclick = () => { pickShowing("display:" + CREATORS_ID); toast("Creator Stats is going on the panel"); };
+  $("#crBack").onclick = () => { pickShowing("Scoreboard"); toast("Back to the scoreboard"); };
+  $("#crArea").onclick = () => {
+    const d = ((S && S.displays) || []).find((x) => x.id === CREATORS_ID);
+    if (!d) return;
+    setGD({ split: String(d.split) });
+    toScoreboardPage();
+  };
+
   const renderAll = () => {
     renderBoard();
     renderBets();
@@ -3604,6 +3919,7 @@
     renderWeather();
     renderBoardCard("golf");
     renderBoardCard("nascar");
+    renderCreators();
     renderOnPanel();
     renderPlayers();
     renderUpNext();
