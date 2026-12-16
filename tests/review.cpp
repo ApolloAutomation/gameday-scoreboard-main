@@ -119,6 +119,18 @@ int main(int argc, char **argv) {
     if (only == "markets")
       return 0;
   }
+  if (only.empty() || only == "golf") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d golf cards\n", render_golf_views(dir, review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "golf")
+      return 0;
+  }
+  if (only.empty() || only == "nascar") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d NASCAR cards\n", render_nascar_views(dir, review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "nascar")
+      return 0;
+  }
   for (const ScenePlay &p : kScenePlays) {
     const AnimKind k = anim_sample(p.play).args.kind;
     if (!only.empty() && only != anim_name(k) && only != p.play)

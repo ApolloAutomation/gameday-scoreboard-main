@@ -45,7 +45,8 @@ build/replay: replay.cpp $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components
 #   make review            writes build/review/*.gif and *.png (REVIEW_DIR to move it)
 #   REVIEW_FONTS=<dir>     spleen BDFs: labels drawn as on the panel
 #   REVIEW_ONLY=<kind>     one kind: field, map, planes, wide, ticker, sky,
-#                          flights, boot, weather, f1, markets, or a play
+#                          flights, boot, weather, f1, markets, golf,
+#                          nascar, or a play
 REVIEW_DIR ?= build/review
 REVIEW_BIN = build/review_gifs
 REVIEW_HDRS = gif_write.h png_write.h scene_render.h field_render.h review_field.h review_map.h review_ticker.h \

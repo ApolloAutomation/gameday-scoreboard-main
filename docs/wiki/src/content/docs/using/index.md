@@ -27,8 +27,8 @@ You control the panel from its **device page**, a web page the panel serves itse
 - [Hockey: NHL](/using/hockey/)
 - [Hockey: AHL and ECHL](/using/minor-league-hockey/)
 - [Soccer: MLS and the Premier League](/using/soccer/)
-- [Golf: PGA Tour and LPGA Tour](/using/golf/)
-- [Racing: Formula 1 and NASCAR Cup Series](/using/racing/)
+- [Golf: PGA Tour and LPGA Tour](/using/golf/): a tour as your team, or, coming in the next release, the Golf display with the golfers you follow.
+- [Racing: Formula 1 and NASCAR Cup Series](/using/racing/): a series as your team, or, coming in the next release, the NASCAR display with the drivers you follow.
 - [Bets](/using/bets/): type in bets and player props you've placed, and the ticker says whether each one is covering or on track.
 - [The ticker](/using/ticker/): the scrolling line along the bottom.
 - [Panel sizes and layouts](/using/panel-sizes/): one 64x64 panel, a 128x64 display, three or four panels in a row, or two rows of two, and the second area.
