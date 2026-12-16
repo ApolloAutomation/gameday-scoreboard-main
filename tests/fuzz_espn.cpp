@@ -17,6 +17,8 @@
 #include "captive.h"
 #include "espn_parse.h"
 #include "app_f1.h"
+#include "app_golf.h"
+#include "app_nascar.h"
 #include "f1.h"
 #include "field.h"
 #include "app_flights.h"
@@ -592,6 +594,40 @@ size_t f1_app(const uint8_t *data, size_t size, int64_t now) {
   return n + a.poll_ms(now) + (a.busy(now) ? 1 : 0);
 }
 
+// Golf's and NASCAR's displays fed the input as every read.
+size_t board_app(BoardApp &a, const uint8_t *data, size_t size, int64_t now) {
+  for (int i = 0; i < 4; i++) {
+    AppRequest rq;
+    if (!a.request(now, rq))
+      break;
+    JsonDocument filter, doc;
+    const bool ok = a.filter(filter) &&
+                    !deserializeJson(doc, (const char *) data, size, DeserializationOption::Filter(filter),
+                                     DeserializationOption::NestingLimit(40)) &&
+                    a.parse_doc(doc.as<JsonObjectConst>(), now);
+    a.ended(AppResult{ok ? 200 : 500, false, 0});
+    a.apply(ok, now);
+  }
+  size_t n = 0;
+  for (const int64_t t : {now, now + 9, now + 3 * 86400})
+    for (int w : {64, 128, 192, 256})
+      for (int h : {64, 128}) {
+        if (h == 128 && w != 128)
+          continue;
+        AppFrame f;
+        a.frame(w, h, t, f);
+        if (f.texts.size() > kAppTexts || f.rows.name.size() > 6 || f.rows.pos.size() != f.rows.name.size())
+          abort();
+        app_frame_trim(f);
+        if (!app_frame_problems(f, w, h).empty())
+          abort();
+        n += f.ticker.size();
+      }
+  JsonDocument st;
+  a.state(st.to<JsonObject>(), now);
+  return n + st.size() + a.poll_ms(now) + (a.busy(now) ? 1 : 0);
+}
+
 const Sport kSports[] = {Sport::FOOTBALL, Sport::BASEBALL, Sport::BASKETBALL, Sport::HOCKEY, Sport::SOCCER};
 
 // Every sparkline point inside its box.
@@ -924,6 +960,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 
   sink = sink + f1(data, size, chunk, now);
   sink = sink + f1_app(data, size, now);
+  {
+    GolfApp golf;
+    golf.set("golffollow", "5129950:Aki Iwai");
+    golf.set("golffollow", "4832026:Chanettee Wannasaen");
+    sink = sink + board_app(golf, data, size, now);
+    NascarApp nascar;
+    nascar.set("nascarfollow", "4511:Ty Dillon");
+    sink = sink + board_app(nascar, data, size, now);
+  }
 
   {
     // A racing series: its header, then the calendar for the next race weekend
