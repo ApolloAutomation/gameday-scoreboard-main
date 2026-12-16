@@ -31,8 +31,8 @@
 namespace espn {
 
 // Saved as a byte: append only, never renumber.
-enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WEATHER = 4 };
-constexpr int kDisplayCount = 5;
+enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WEATHER = 4, GOLF = 5, NASCAR = 6 };
+constexpr int kDisplayCount = 7;
 static_assert(kGameSourceCount + kDisplayCount - 1 == kSourceCount, "a Source per display but Game Day");
 static_assert(kHealthApps == kDisplayCount - 1, "the health block has a slot per display but Game Day");
 
@@ -47,6 +47,10 @@ inline const char *display_key(Display d) {
       return "flights";
     case Display::WEATHER:
       return "weather";
+    case Display::GOLF:
+      return "golf";
+    case Display::NASCAR:
+      return "nascar";
     default:
       return "gameday";
   }
@@ -63,6 +67,10 @@ inline const char *display_name(Display d) {
       return "Flight Tracker";
     case Display::WEATHER:
       return "Weather";
+    case Display::GOLF:
+      return "Golf";
+    case Display::NASCAR:
+      return "NASCAR";
     default:
       return "Scoreboard";
   }

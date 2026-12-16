@@ -82,8 +82,8 @@ bool boot_was_planned() { return ::espn::boot_log_valid(boot_log) && boot_log.pl
 // curl's, which ESPN's edge accepts (poll_timing.h).
 static const char *const USER_AGENT = ::espn::kUserAgent;
 // Log names, indexed by Source.
-static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN", "MLB", "HockeyTech", "F1", "Markets", "Flights",
-                                                                     "Weather"};
+static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN",    "MLB",     "HockeyTech", "F1",    "Markets",
+                                                             "Flights", "Weather", "Golf",       "NASCAR"};
 
 static const uint32_t MINUTE = 60 * 1000;
 static const uint32_t SCHEDULE_INTERVAL = 6 * 60 * MINUTE;
