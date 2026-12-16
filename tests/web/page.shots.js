@@ -350,7 +350,7 @@ test("creator stats card", async ({ page, request }, testInfo) => {
     display_now: "creators", creators: { key, list: [
       { svc: "yt", handle: "@apolloautomation", st: "ok", main: 2420, second: 512345, third: 86, ago: 240 },
       { svc: "bs", handle: "example.bsky.social", st: "ok", main: 1280, second: 342, ago: 60 },
-      { svc: "md", handle: "example@mastodon.social", st: "ok", main: 412, second: 1830, ago: 180 },
+      { svc: "md", handle: "example@mastodon.example", st: "ok", main: 412, second: 1830, ago: 180 },
       { svc: "gh", handle: "ApolloAutomation/gameday-scoreboard-main", st: "wait" }] } });
   await open(page);
   await expect(page.locator("#crList .crrow")).toHaveCount(4);

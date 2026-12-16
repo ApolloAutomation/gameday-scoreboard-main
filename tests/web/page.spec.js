@@ -6000,10 +6000,10 @@ test("the Creator Stats card shows only with the display, and each account's cou
       handle: st === "signin" ? "name@social.example" : st === "limit" ? "user" + i : "@channel" + i, st })) } });
   await page.reload();
   await expect(page.locator("#crList .crst")).toHaveText([
-    "YouTube didn't accept the key. Copy it again from Google Cloud.",
-    "YouTube refused the key. Check that YouTube Data API v3 is turned on for it.",
-    "YouTube Data API v3 isn't turned on for this key. Turn it on in Google Cloud.",
-    "The key's API restrictions leave out YouTube Data API v3. Allow it in Google Cloud.",
+    "YouTube didn't accept the key. Copy it again from Google Cloud. The panel tries again in an hour, or when you save the key again.",
+    "YouTube refused the key. Check that YouTube Data API v3 is turned on for it. The panel tries again in an hour, or when you save the key again.",
+    "YouTube Data API v3 isn't turned on for this key. Turn it on in Google Cloud. The panel tries again in 10 minutes, or when you save the key again.",
+    "The key's API restrictions leave out YouTube Data API v3. Allow it in Google Cloud. The panel tries again in an hour, or when you save the key again.",
     "Today's YouTube quota for this key is used up. It starts again at midnight Pacific time.",
     "This Mastodon server only answers apps that sign in, so the panel can't read it.",
     "GitHub's hourly limit for your home network is used up. The panel tries again later.",
@@ -6077,8 +6077,17 @@ test("Creator Stats adds an account as the panel saves it, and refuses a bad, re
   await refuse("bs", "not a handle", "A Bluesky handle looks like a web address, like name.bsky.social.");
   await refuse("md", "name@panel.local", "A Mastodon address has two parts, like @name@mastodon.social, on a server out on the internet.");
   await refuse("md", "name@192.168.1.20", "A Mastodon address has two parts, like @name@mastodon.social, on a server out on the internet.");
-  await refuse("gh", "-example", "A GitHub name has letters, numbers and dashes, like octocat, or a project like esphome/esphome.");
-  await expect(page.locator("#crHint")).toHaveText("A GitHub name has letters, numbers and dashes, like octocat, or a project like esphome/esphome.");
+  await refuse("gh", "-example", "A GitHub name has letters, numbers and dashes, like ApolloAutomation, or a project like ApolloAutomation/gameday-scoreboard-main.");
+  await expect(page.locator("#crHint")).toHaveText("A GitHub name has letters, numbers and dashes, like ApolloAutomation, or a project like ApolloAutomation/gameday-scoreboard-main.");
+  await refuse("md", "name@192.168.1.0x1", "A Mastodon address has two parts, like @name@mastodon.social, on a server out on the internet.");
+  // www. and m. come off a link only
+  for (const [s, typed, name] of [["md", "https://m.example.org/@name", "@name@m.example.org on Mastodon"],
+    ["yt", "m.example", "@m.example on YouTube"], ["bs", "www.example.com", "www.example.com on Bluesky"],
+    ["gh", "https://github.com/orgs/Example-Org/repositories", "Example-Org on GitHub"]]) {
+    await svc.selectOption(s);
+    await handle.fill(typed);
+    await expect(page.locator("#crHint")).toHaveText("Saves as " + name);
+  }
   // Typing clears the message
   await handle.fill("example");
   await expect(page.locator("#crMsg")).toBeHidden();
@@ -6173,6 +6182,20 @@ test("the YouTube key is posted in the request body, never kept in the field or 
   await reset(request, { displays: CR_DISPLAYS, creators: { key: "short" } });
   await page.reload();
   await expect(page.locator("#crKeyNow")).toHaveText("The saved key isn't one the panel can use. Save it again.");
+});
+
+test("saving the same YouTube key again checks a channel the key's problem held", async ({ page, request }) => {
+  await reset(request, { displays: CR_DISPLAYS, creators: { key: crKey("k3Fz"),
+    list: [{ svc: "yt", handle: "@apolloautomation", st: "badkey", main: 10, ago: 7200 }] } });
+  await page.goto("/");
+  const card = page.locator("#crCard");
+  await expect(page.locator("#crList .crst")).toHaveText("YouTube didn't accept the key. Copy it again from Google Cloud. "
+    + "The panel tries again in an hour, or when you save the key again. Counts from 2 h ago.");
+  await card.getByRole("textbox", { name: /^Key/ }).fill(crKey("k3Fz"));
+  await card.getByRole("button", { name: "Save", exact: true }).click();
+  await expectSet(request, { crytkey: crKey("k3Fz") });
+  await expect(page.locator("#toast")).toHaveText("YouTube key saved");
+  await expect(page.locator("#crList .crrow > label")).toHaveText(["@apolloautomationYouTube · 10 subscribersWaiting to be checked. Counts from 2 h ago."]);
 });
 
 test("Creator Stats goes on the panel, in the second area, and says when Idle display leaves it dark", async ({ page, request }) => {

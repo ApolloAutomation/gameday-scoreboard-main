@@ -504,8 +504,11 @@ Bluesky, Mastodon and GitHub. `creators.h` holds the saved blob (`Prefs`,
 the owner's YouTube Data API key), each service's check (`parse_handle`
 takes a typed handle or a pasted link and saves one form: `@handle`, a
 `UC` channel id or `user:name` for YouTube, a domain or `did:plc:` for
-Bluesky, `user@server` for Mastodon, where a home address, a port or a
-`.local` or `.lan` name is refused, and a GitHub user or `owner/project`),
+Bluesky, `user@server` for Mastodon, where a home address, a port, a
+`.local` or `.lan` name or a last label that isn't letters (so no address
+lwIP would read, hex parts included) is refused, and a GitHub user or
+`owner/project`; `www.` and `m.` come off only before a service's own
+host),
 the key's (`key_ok`: `AIza` and 35 more), the set keys (`cr`, `crdel`,
 `crmove`, `crytkey`, through `creators_set`), the read addresses, the
 filters and `read_doc`, and the words. A saved slot that fails a later,
@@ -513,7 +516,10 @@ stricter check is kept and shown as one to fix (`St::BAD`), never dropped.
 Each slot's `Stat` follows its account (`slot_id`) through moves and
 deletes. Reads run only while the display is on screen, plus one check per
 account after any change to the list or the key (`Stat::check`, which
-`idle_poll_ms` and `night_poll_ms` serve); `poll_ms` is the earliest due
+`idle_poll_ms` and `night_poll_ms` serve, owed until an answer: a read
+dropped for a newer change or one with no answer arms it again, up to
+three tries); saving the same key again rechecks the YouTube accounts its
+problem held; `poll_ms` is the earliest due
 account's time from the last read's start. YouTube reads each channel every
 10 minutes, Bluesky and Mastodon every 5, GitHub every 30 minutes, or 10
 times the number of GitHub accounts, so a panel makes at most six of the 60
@@ -532,7 +538,13 @@ hour; GitHub's 403 or 429 is its hourly limit, 15 minutes doubling to an
 hour. Each host backs off on its own (`Host`: 30 seconds doubling to an
 hour, 5 minutes when refused, 10 minutes for GitHub, whose every try counts),
 and each Mastodon account's server apart, so a dead server the owner named
-costs little. The fetch task works from `asked_`, the request's copy of the
+costs little. `AppRequest::no_redirect` (YouTube, Mastodon) sends a read
+through `open_`'s second client, which never follows a redirect and gives
+up after 8 s, so the key stays with YouTube and a server can't point the
+panel into the home network; Mastodon's 3xx is not found.
+`AppRequest::own_host` (Mastodon) also caps the body at 64 KB and 15 s in
+`ContainerReader` and keeps a failed read out of `AppTimes`. Counts gray
+past twice the account's read interval, half an hour at least. The fetch task works from `asked_`, the request's copy of the
 account, never the saved list, and the answer is matched back by its id.
 YouTube's figures are shown for a day after their last read, no longer.
 `frame` turns one account a card every 8 seconds: on 64 wide the service,

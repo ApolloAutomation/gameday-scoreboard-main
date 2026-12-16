@@ -36,7 +36,7 @@ bool strip(std::string &s, const char *p) {
   return true;
 }
 
-// Spaces off both ends, scheme and www off the front.
+// Spaces off both ends; a link's scheme, www. and m.
 std::string tidy(const std::string &in) {
   size_t a = 0, b = in.size();
   while (a < b && (in[a] == ' ' || in[a] == '\t'))
@@ -46,8 +46,15 @@ std::string tidy(const std::string &in) {
   std::string s = in.substr(a, b - a);
   if (!strip(s, "https://"))
     strip(s, "http://");
-  if (!strip(s, "www."))
-    strip(s, "m.");
+  for (const char *p : {"www.", "m."}) {
+    if (!starts_ci(s, p))
+      continue;
+    // Only before a service's own host
+    const std::string rest = s.substr(strlen(p));
+    if (starts_ci(rest, "youtube.com/") || starts_ci(rest, "bsky.app/") || starts_ci(rest, "github.com/"))
+      s = rest;
+    break;
+  }
   return s;
 }
 
@@ -87,17 +94,26 @@ bool gh_c(char c) { return alnum_c(c) || c == '-'; }
 // A handle's characters, counted as letters; -1 refused.
 int handle_chars(const std::string &s) {
   int n = 0;
-  for (size_t i = 0; i < s.size(); i++) {
+  for (size_t i = 0; i < s.size(); n++) {
     const unsigned char c = (unsigned char) s[i];
     if (c < 0x80) {
       if (!id_c((char) c) && c != '.')
         return -1;
-      n++;
-    } else if ((c & 0xC0) != 0x80) {
-      if (c < 0xC2 || c > 0xF4)
-        return -1;
-      n++;
+      i++;
+      continue;
     }
+    // Well-formed UTF-8 only, as the page decodes
+    const size_t more = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : 1;
+    if (c < 0xC2 || c > 0xF4 || i + more >= s.size())
+      return -1;
+    const unsigned char lo = c == 0xE0 ? 0xA0 : c == 0xF0 ? 0x90 : 0x80;
+    const unsigned char hi = c == 0xED ? 0x9F : c == 0xF4 ? 0x8F : 0xBF;
+    for (size_t k = 1; k <= more; k++) {
+      const unsigned char b = (unsigned char) s[i + k];
+      if (b < (k == 1 ? lo : 0x80) || b > (k == 1 ? hi : 0xBF))
+        return -1;
+    }
+    i += more + 1;
   }
   return n;
 }
@@ -140,9 +156,9 @@ bool public_host(const std::string &h) {
   for (const char *t : kLocal)
     if (ends(h, t))
       return false;
-  // An address: every label digits
-  size_t i = h.rfind('.');
-  return !all_of(h, i + 1, digit_c);
+  // Never an address: lwIP reads digits and 0x
+  const std::string tld = h.substr(h.rfind('.') + 1);
+  return tld.rfind("xn--", 0) == 0 || all_of(tld, 0, lower_c);
 }
 
 bool youtube(std::string s, std::string &out) {
@@ -232,6 +248,9 @@ bool github(std::string s, std::string &out) {
   strip(s, "github.com/");
   if (!s.empty() && s[0] == '@')
     s.erase(0, 1);
+  // An organisation's page: its name
+  if (strip(s, "orgs/"))
+    s = part(s);
   s = s.substr(0, s.find_first_of("?#"));
   while (!s.empty() && s.back() == '/')
     s.pop_back();

@@ -459,6 +459,9 @@ struct AppRequest {
   std::string body;  // POST when set
   std::vector<AppHeader> headers;
   bool errors{false};  // 400 to 404 bodies parsed too
+  bool no_redirect{false};  // a redirect is the answer
+  // A host the owner named: short, capped, untimed
+  bool own_host{false};
 };
 
 // One copy of each, shared by every display.

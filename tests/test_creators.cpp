@@ -77,12 +77,25 @@ void test_handles() {
          "an escaped link");
   CCHECK(handle(Svc::YOUTUBE, "@\x01\x02\x03") == "-" && handle(Svc::YOUTUBE, std::string(121, 'a')) == "-",
          "controls, too long");
+  // Only UTF-8 the page would decode
+  CCHECK(handle(Svc::YOUTUBE, "youtube.com/@%C3abc") == "-" && handle(Svc::YOUTUBE, "youtube.com/@abc%E3%81") == "-" &&
+             handle(Svc::YOUTUBE, "youtube.com/@abc%C0%AE") == "-" && handle(Svc::YOUTUBE, "@abc\xED\xA0\x80") == "-" &&
+             handle(Svc::YOUTUBE, "@abc\xF4\x90\x80\x80") == "-" && handle(Svc::YOUTUBE, "@ab\x80" "c") == "-",
+         "broken UTF-8");
+  CCHECK(handle(Svc::YOUTUBE, "@ab\xF0\x9F\x98\x80") == "@ab\xF0\x9F\x98\x80", "four bytes, one letter");
+  // www. and m. go only before the service's host
+  CCHECK(handle(Svc::YOUTUBE, "m.example") == "@m.example" && handle(Svc::YOUTUBE, "www.example") == "@www.example",
+         "a handle that starts with m.");
+  CCHECK(handle(Svc::YOUTUBE, "WWW.YouTube.com/@abc") == "@abc", "any case");
 
   // Bluesky: domains and dids
   CCHECK(handle(Svc::BLUESKY, "@Example.bsky.social") == "example.bsky.social", "lowercased");
   CCHECK(handle(Svc::BLUESKY, "https://bsky.app/profile/example.com") == "example.com", "a profile link");
   CCHECK(handle(Svc::BLUESKY, "example") == "example.bsky.social", "a bare name");
   CCHECK(handle(Svc::BLUESKY, "did:plc:abcdefghijklmnopqrstuvwx") == "did:plc:abcdefghijklmnopqrstuvwx", "a did");
+  CCHECK(handle(Svc::BLUESKY, "m.example.com") == "m.example.com" &&
+             handle(Svc::BLUESKY, "https://www.bsky.app/profile/example.com") == "example.com",
+         "m. kept on a handle, www. off a link");
   CCHECK(handle(Svc::BLUESKY, "did:plc:short") == "-" && handle(Svc::BLUESKY, "-bad.example.com") == "-" &&
              handle(Svc::BLUESKY, "a..b") == "-" && handle(Svc::BLUESKY, "x_y.example.com") == "-",
          "bad domains");
@@ -97,6 +110,13 @@ void test_handles() {
              handle(Svc::MASTODON, "a@nas.lan") == "-" && handle(Svc::MASTODON, "a@host.example:8080") == "-",
          "home addresses and ports");
   CCHECK(handle(Svc::MASTODON, "bad-name@mastodon.example") == "-", "user names are letters, digits, _");
+  CCHECK(handle(Svc::MASTODON, "a@192.168.1.0x1") == "-" && handle(Svc::MASTODON, "a@0xc0.0xa8.0x1.0x1") == "-" &&
+             handle(Svc::MASTODON, "a@0300.0250.1.1") == "-" && handle(Svc::MASTODON, "a@1.2.3.4x") == "-",
+         "addresses in hex and octal");
+  CCHECK(handle(Svc::MASTODON, "a@123.example") == "a@123.example" && handle(Svc::MASTODON, "a@example.xn--p1ai") ==
+                                                                       "a@example.xn--p1ai",
+         "a name's last part is letters");
+  CCHECK(handle(Svc::MASTODON, "https://m.example.org/@name") == "name@m.example.org", "a server named m.");
 
   // GitHub: a user or a project
   CCHECK(handle(Svc::GITHUB, "example-user") == "example-user", "a user");
@@ -106,6 +126,11 @@ void test_handles() {
   CCHECK(handle(Svc::GITHUB, "-bad") == "-" && handle(Svc::GITHUB, std::string(40, 'a')) == "-" &&
              handle(Svc::GITHUB, "a/..") == "-" && handle(Svc::GITHUB, "a b") == "-",
          "bad names");
+  CCHECK(handle(Svc::GITHUB, "https://github.com/orgs/Example-Org/repositories") == "Example-Org" &&
+             handle(Svc::GITHUB, "github.com/orgs/Example-Org") == "Example-Org",
+         "an organisation's link");
+  CCHECK(handle(Svc::GITHUB, "m.example") == "-" && handle(Svc::GITHUB, "https://www.github.com/example") == "example",
+         "m. on a name, www. on a link");
   CCHECK(handle(Svc::NONE, "x") == "-", "no service");
 }
 
@@ -686,25 +711,22 @@ void test_snapshot() {
   AppRequest r;
   CCHECK(a.request(kNow, r) && has(r.url, "youtube"), "first: YouTube");
   a.set("crmove", "1,3");
-  JsonDocument f, d;
-  CCHECK(a.filter(f), "its filter, from the read");
-  deserializeJson(d, slurp("creators_youtube_channel.json"), DeserializationOption::Filter(f));
-  CCHECK(a.parse_doc(d.as<JsonObjectConst>(), kNow), "parsed as YouTube");
-  a.ended(AppResult{200, false, 0});
-  a.apply(true, kNow);
-  CCHECK(std::string(a.saved().slots[2].handle) == "@apolloautomation" && a.stat(2).v[0] == 2420000 &&
-             a.stat(0).n == 0,
-         "the answer found its account");
+  // A change makes the component drop the read
+  a.dropped();
+  CCHECK(std::string(a.saved().slots[2].handle) == "@apolloautomation" && a.stat(2).n == 0 && a.stat(0).n == 0,
+         "nothing applied");
+  read_all(a, kNow, good);
+  CCHECK(a.status(2, kNow) == St::OK && a.stat(2).v[0] == 2420000, "read again where it moved");
   // Removed while read: dropped
-  CCHECK(a.request(kNow, r), "next");
+  const int64_t later = kNow + 3600;
+  CCHECK(a.request(later, r), "next");
   const std::string url = r.url;
   for (int i = 0; i < slot_count(a.saved()); i++)
     if (has(url, a.saved().slots[i].handle) || (has(url, "bsky") && a.saved().slots[i].svc == 2)) {
       a.set("crdel", std::to_string(i + 1));
       break;
     }
-  a.ended(AppResult{200, false, 0});
-  a.apply(true, kNow);
+  a.dropped();
   CCHECK(slot_count(a.saved()) == 5, "deleted, nothing applied");
   // A worker given up on fails that read
   auto fails = [&a]() {
@@ -714,9 +736,124 @@ void test_snapshot() {
     return n;
   };
   const int before = fails();
-  CCHECK(a.request(kNow, r), "another");
-  a.request(kNow, r);
+  CCHECK(a.request(later, r), "another");
+  a.request(later, r);
   CCHECK(fails() == before + 1, "the read given up on failed");
+}
+
+// Off screen, the one check holds till an answer.
+void test_checks() {
+  const Net silent = [](const AppRequest &, int64_t) { return Answer{0, ""}; };
+  CreatorsApp a;
+  a.setup();
+  a.shown(false);
+  a.set("cr", "0,bs,first");
+  AppRequest r;
+  CCHECK(a.request(kNow, r) && has(r.url, "first"), "first's check");
+  a.set("cr", "0,gh,second");
+  a.dropped();
+  CCHECK(a.stat(0).check && a.stat(1).check, "both owed");
+  read_all(a, kNow + 1, good);
+  CCHECK(a.status(0, kNow) == St::OK && a.status(1, kNow) == St::OK, "both read off screen: %s %s",
+         st_key(a.status(0, kNow)), st_key(a.status(1, kNow)));
+  CCHECK(a.idle_poll_ms(kNow + 2) == 0, "then nothing owed");
+
+  // No answer: tried again after the host's wait
+  CreatorsApp b;
+  b.setup();
+  b.shown(false);
+  b.set("cr", "0,bs,first");
+  step(b, kNow, silent);
+  CCHECK(b.status(0, kNow) == St::WAIT && b.stat(0).check && b.idle_poll_ms(kNow) >= 30000,
+         "a check with no answer is still owed");
+  int tries = 1;
+  for (int64_t t = kNow; t < kNow + 3600; t += 5)
+    tries += step(b, t, silent) ? 1 : 0;
+  CCHECK(tries == CreatorsApp::kNoDataFails && b.status(0, kNow) == St::UNREACH && !b.stat(0).check, "%d tries, %s",
+         tries, st_key(b.status(0, kNow)));
+
+  // The same key again: a held channel retries
+  const std::string key = test_key('y');
+  CreatorsApp y;
+  y.setup();
+  y.set("cr", "0,yt,@apolloautomation");
+  y.set("cr", "0,bs,example");
+  y.set("crytkey", key);
+  y.shown(true);
+  read_all(y, kNow, [](const AppRequest &q, int64_t n) {
+    return has(q.url, "youtube") ? file("creators_youtube_badkey.json", 400) : good(q, n);
+  });
+  CCHECK(y.status(0, kNow) == St::BADKEY && y.poll_ms(kNow) > 0, "held: %s", st_key(y.status(0, kNow)));
+  CCHECK(y.set("crytkey", key) == AppSet::CHANGED, "saved again");
+  CCHECK(y.status(0, kNow) == St::WAIT && y.stat(0).check && y.poll_ms(kNow) == 0, "checked now");
+  read_all(y, kNow, good);
+  CCHECK(y.status(0, kNow) == St::OK && y.set("crytkey", key) == AppSet::SAME, "read; then the same key is the same");
+
+  // Only the key and the owner's server never redirect
+  CreatorsApp m;
+  add_all(m, key);
+  m.shown(true);
+  std::map<std::string, AppRequest> seen;
+  for (int i = 0; i < 6; i++) {
+    AppRequest q;
+    step(m, kNow, [](const AppRequest &x, int64_t n) { return has(x.url, "mastodon") ? Answer{302, ""} : good(x, n); },
+         &q);
+    seen[espn::url_host(q.url)] = q;
+  }
+  const AppRequest &yt = seen["youtube.googleapis.com"], &md = seen["mastodon.example"],
+                   &bs = seen["public.api.bsky.app"], &gh = seen["api.github.com"];
+  CCHECK(yt.no_redirect && !yt.own_host && md.no_redirect && md.own_host && !bs.no_redirect && !bs.own_host &&
+             !gh.no_redirect && !gh.own_host,
+         "redirect flags");
+  CCHECK(m.status(2, kNow) == St::NOTFOUND, "a Mastodon redirect: not this server's: %s", st_key(m.status(2, kNow)));
+}
+
+// Gray means reads stopped, not a long wait.
+void test_gray() {
+  const uint32_t kStaleColor = 0x707070;
+  auto stale = [&](const CreatorsApp &a, int64_t t) {
+    int n = 0;
+    for (const auto &z : {std::pair<int, int>{128, 64}, {192, 64}, {256, 64}, {128, 128}}) {
+      AppFrame f;
+      a.frame(z.first, z.second, t, f);
+      for (const auto &tx : f.texts)
+        n += tx.color == kStaleColor ? 1 : 0;
+    }
+    return n;
+  };
+  CreatorsApp g;
+  g.setup();
+  for (const char *u : {"u-a", "u-b", "u-c", "u-d", "u-e", "u-f"})
+    g.set("cr", std::string("0,gh,") + u);
+  g.shown(true);
+  int grey = 0;
+  for (int64_t t = kNow; t < kNow + 3 * 3600; t += 30) {
+    read_all(g, t, good);
+    grey += stale(g, t);
+  }
+  CCHECK(grey == 0, "six GitHub accounts read hourly never gray: %d", grey);
+  CCHECK(stale(g, kNow + 3 * 3600 + 7300) > 0, "gray past two missed reads");
+  CreatorsApp b;
+  b.setup();
+  b.set("cr", "0,bs,example");
+  b.shown(true);
+  read_all(b, kNow, good);
+  CCHECK(stale(b, kNow + 1799) == 0 && stale(b, kNow + 1801) > 0, "Bluesky: half an hour");
+
+  // The list's handle gets the room a count leaves
+  CreatorsApp l;
+  l.setup();
+  l.set("cr", "0,gh,example-org-one");
+  l.set("cr", "0,gh,example-org-two");
+  l.shown(true);
+  read_all(l, kNow, good);
+  AppFrame f;
+  l.frame(128, 128, kNow, f);
+  const int row = l.shown_slot(kNow) == 0 ? 1 : 0;
+  bool found = false;
+  for (const auto &tx : f.texts)
+    found = found || (tx.x == 42 && tx.text == short_handle(l.saved().slots[row], 11) && tx.text.size() == 11);
+  CCHECK(found, "eleven letters beside a count");
 }
 
 void test_frames() {
@@ -821,6 +958,8 @@ int run_creators_tests(int &total_checks) {
   test_states();
   test_cadence();
   test_snapshot();
+  test_checks();
+  test_gray();
   test_frames();
   test_round_trip();
   env = saved;

@@ -107,6 +107,7 @@ class CreatorsApp final : public espn::App {
     uint32_t id{0};
     Svc svc{Svc::NONE};
     bool repo{false};
+    bool check{false};  // the read was one owed
     int64_t at{0};
   } asked_;
   Read p_;  // written by parse on the fetch task

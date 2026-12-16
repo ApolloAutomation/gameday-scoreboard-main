@@ -4,6 +4,7 @@
 #endif
 #include "app_creators.h"
 
+#include <algorithm>
 #include <climits>
 #include <cstdio>
 
@@ -40,8 +41,10 @@ bool key_state(St s) {
   return s == St::BADKEY || s == St::REFUSED || s == St::APIOFF || s == St::BLOCKED || s == St::QUOTA;
 }
 
-// Figures from before a problem, or old: gray.
-bool gray(St st, int64_t age) { return (st != St::OK && st != St::WAIT) || age > CreatorsApp::kStaleS; }
+// Figures from before a problem, or two reads missed: gray.
+bool gray(St st, int64_t age, int64_t every) {
+  return (st != St::OK && st != St::WAIT) || age > std::max(CreatorsApp::kStaleS, 2 * every);
+}
 
 }  // namespace
 
@@ -109,6 +112,23 @@ espn::AppSet CreatorsApp::set(const std::string &key, const std::string &value) 
   char was[kKeyLen + 1];
   memcpy(was, this->prefs_.yt_key, sizeof was);
   const espn::AppSet r = creators_set(this->prefs_, key, value);
+  // The same key again: YouTube's held accounts retry
+  if (r == espn::AppSet::SAME && key == "crytkey" && this->has_key_()) {
+    bool held = false;
+    for (int i = 0; i < this->count_(); i++) {
+      Stat &s = this->stat_[i];
+      if (this->svc_(i) != Svc::YOUTUBE || !key_state(s.st))
+        continue;
+      held = true;
+      s.st = St::WAIT;
+      s.check = true;
+      s.due = 0;
+      s.fails = 0;
+    }
+    if (held)
+      this->host_[HOST_YOUTUBE].ok();
+    return held ? espn::AppSet::CHANGED : r;
+  }
   if (r != espn::AppSet::CHANGED)
     return r;
   this->rematch_(true);
@@ -264,13 +284,16 @@ bool CreatorsApp::request(int64_t now, espn::AppRequest &out) {
   out.body.clear();
   out.headers.clear();
   out.errors = v == Svc::YOUTUBE || v == Svc::BLUESKY;
+  // The key and the owner's server go nowhere else
+  out.no_redirect = v == Svc::YOUTUBE || v == Svc::MASTODON;
+  out.own_host = v == Svc::MASTODON;
   espn::app_header(out, "User-Agent", ::flights::caller_agent(espn::app_env().version));
   // The key in a header, never the address
   if (v == Svc::YOUTUBE)
     espn::app_header(out, "X-Goog-Api-Key", this->prefs_.yt_key);
   if (v == Svc::GITHUB)
     espn::app_header(out, "Accept", "application/vnd.github+json");
-  this->asked_ = Asked{true, this->stat_[i].id, v, slot_repo(sl), now};
+  this->asked_ = Asked{true, this->stat_[i].id, v, slot_repo(sl), this->stat_[i].check, now};
   this->p_ = Read{};
   this->stat_[i].check = false;
   this->last_start_ = now;
@@ -291,6 +314,10 @@ bool CreatorsApp::parse_doc(JsonObjectConst root, int64_t now) {
 }
 
 void CreatorsApp::dropped() {
+  // A check cut short is still owed
+  for (int i = 0; i < this->count_() && this->asked_.on && this->asked_.check; i++)
+    if (this->stat_[i].id == this->asked_.id)
+      this->stat_[i].check = true;
   this->asked_.on = false;
   this->result_ = espn::AppResult{};
 }
@@ -344,6 +371,9 @@ void CreatorsApp::finish_(bool ok, const Read &rd, int64_t now) {
       why = St::NOTFOUND;
     else if (v == Svc::MASTODON && status == 401)
       why = St::SIGNIN;
+    // Sent elsewhere: not this server's account
+    else if (v == Svc::MASTODON && status >= 300 && status < 400)
+      why = St::NOTFOUND;
     else if (v == Svc::GITHUB && (status == 403 || status == 429))
       why = St::LIMIT;
     else if (v == Svc::YOUTUBE && status >= 400 && status <= 403)
@@ -376,6 +406,8 @@ void CreatorsApp::finish_(bool ok, const Read &rd, int64_t now) {
     s.fails++;
   if (s.fails >= kNoDataFails)
     s.st = St::UNREACH;
+  else if (this->asked_.check)
+    s.check = true;  // still owed, after the host's wait
 }
 
 // ---- Frames --------------------------------------------------------------------------
@@ -410,7 +442,7 @@ void CreatorsApp::card_(int i, int x0, int cw, int64_t now, AppFrame &out) const
       add(out, x0, 31, cw, BoardFont::S8, AppAlign::CENTER, c, b);
     return;
   }
-  const bool grey = gray(st, now - s.read_at);
+  const bool grey = gray(st, now - s.read_at, this->every_(i));
   const uint32_t num = grey ? kStale : kWhite;
   const bool alt = now > 0 && (now / kAltS) % 2 == 1;
   if (!wide) {
@@ -432,19 +464,22 @@ void CreatorsApp::card_(int i, int x0, int cw, int64_t now, AppFrame &out) const
 // Rows of S8: service, handle, figures or why.
 void CreatorsApp::list_(const int *idx, int rows, int y0, int pitch, int w, int64_t now, AppFrame &out) const {
   const bool wide = w >= 190;
-  const int hw = wide ? 70 : 40, fx = wide ? 114 : 83, fw = wide ? 35 : 45, ww = wide ? 76 : 45;
+  const int fx = wide ? 114 : 83, fw = wide ? 35 : 45, ww = wide ? 76 : 45;
   for (int r = 0; r < rows; r++) {
     const int i = idx[r], y = y0 + r * pitch;
     const Slot &sl = this->prefs_.slots[i];
     const Stat &s = this->stat_[i];
+    const bool figures = this->fresh(i, now);
+    // A count leaves room before its five letters
+    const int hw = wide ? 70 : figures ? 58 : 40;
     add(out, 0, y, 40, BoardFont::S8, AppAlign::LEFT, kSvc, svc_name(slot_svc(sl)));
     add(out, 42, y, hw, BoardFont::S8, AppAlign::LEFT, kWhite, short_handle(sl, (size_t) hw / 5));
     const St st = this->status(i, now);
-    if (!this->fresh(i, now)) {
+    if (!figures) {
       add(out, fx, y, ww, BoardFont::S8, AppAlign::RIGHT, st == St::WAIT ? kLabel : kWarn, st_word(st));
       continue;
     }
-    const bool grey = gray(st, now - s.read_at);
+    const bool grey = gray(st, now - s.read_at, this->every_(i));
     add(out, fx, y, fw, BoardFont::S8, AppAlign::RIGHT, grey ? kStale : kWhite, count_short(s.v[0]));
     if (wide && s.n > 1)
       add(out, 152, y, 38, BoardFont::S8, AppAlign::RIGHT, grey ? kStale : kLabel, count_short(s.v[1]));

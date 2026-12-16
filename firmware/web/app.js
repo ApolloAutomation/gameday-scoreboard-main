@@ -298,7 +298,7 @@
         "", "Drivers you follow", "Find a driver", "Want NASCAR as your team instead, with the scoreboard's ticker? Use Change team, then the Racing tab.")}
       <details class="card boardcard" id="crCard" hidden>
         <summary><h2>Creator Stats</h2><span class="peek sum" id="crSum"></span></summary>
-        <p class="hint">Subscriber and follower counts for up to 6 of your own accounts on YouTube, Bluesky, Mastodon and GitHub, one at a time on the panel. Bluesky, Mastodon and GitHub need nothing to sign up for. YouTube needs a free key of your own, below. The panel reads the counts only while Creator Stats is up: YouTube every 10 minutes, Bluesky and Mastodon every 5, GitHub every 30 or more. After a change it checks each account once, even while something else is up.</p>
+        <p class="hint">Subscriber and follower counts for up to 6 of your own accounts on YouTube, Bluesky, Mastodon and GitHub, one at a time on the panel. Bluesky, Mastodon and GitHub need nothing to sign up for. YouTube needs a free key of your own, below. The panel reads the counts only while Creator Stats is up: YouTube every 10 minutes, Bluesky and Mastodon every 5, GitHub every 30 or more. An account you add, and each YouTube channel after a new key, is checked once, even while something else is up.</p>
         <p class="bnow" id="crNow" role="status"></p>
         <div class="showbtns"><button class="btn primary" id="crShow">Show now</button><button class="btn" id="crBack" hidden>Back to Scoreboard</button></div>
         <div class="ctl" id="crAreaRow" hidden><label>Second area<small id="crAreaHint"></small></label><button class="btn" id="crArea">Show there</button></div>
@@ -3638,13 +3638,13 @@
     yt: ["@apolloautomation", "Your handle, like @apolloautomation, or a channel ID starting with UC. A link to the channel works too."],
     bs: ["name.bsky.social", "Your handle, like name.bsky.social, or your own domain if Bluesky shows one."],
     md: ["@name@mastodon.social", "Your full address, like @name@mastodon.social. Use the server from your profile link, which can differ from the one in your address."],
-    gh: ["octocat or owner/project", "A user, for their followers, or a project like esphome/esphome, for its stars."],
+    gh: ["ApolloAutomation or owner/project", "A user, for their followers, or a project like ApolloAutomation/gameday-scoreboard-main, for its stars."],
   };
   const CR_BAD = {
     yt: "A YouTube handle has 3 to 30 letters, numbers, dots, dashes or underscores, like @apolloautomation, or use a link to the channel. A /c/ link won't do: use the @handle.",
     bs: "A Bluesky handle looks like a web address, like name.bsky.social.",
     md: "A Mastodon address has two parts, like @name@mastodon.social, on a server out on the internet.",
-    gh: "A GitHub name has letters, numbers and dashes, like octocat, or a project like esphome/esphome.",
+    gh: "A GitHub name has letters, numbers and dashes, like ApolloAutomation, or a project like ApolloAutomation/gameday-scoreboard-main.",
   };
   // What main, second and third count
   const CR_WORDS = { yt: ["subscribers", "views", "videos"], bs: ["followers", "posts"], md: ["followers", "posts"],
@@ -3652,10 +3652,10 @@
   const CR_ST = {
     wait: "Waiting for its first check.",
     nokey: "Needs a YouTube key, below.",
-    badkey: "YouTube didn't accept the key. Copy it again from Google Cloud.",
-    refused: "YouTube refused the key. Check that YouTube Data API v3 is turned on for it.",
-    apioff: "YouTube Data API v3 isn't turned on for this key. Turn it on in Google Cloud.",
-    blocked: "The key's API restrictions leave out YouTube Data API v3. Allow it in Google Cloud.",
+    badkey: "YouTube didn't accept the key. Copy it again from Google Cloud. The panel tries again in an hour, or when you save the key again.",
+    refused: "YouTube refused the key. Check that YouTube Data API v3 is turned on for it. The panel tries again in an hour, or when you save the key again.",
+    apioff: "YouTube Data API v3 isn't turned on for this key. Turn it on in Google Cloud. The panel tries again in 10 minutes, or when you save the key again.",
+    blocked: "The key's API restrictions leave out YouTube Data API v3. Allow it in Google Cloud. The panel tries again in an hour, or when you save the key again.",
     quota: "Today's YouTube quota for this key is used up. It starts again at midnight Pacific time.",
     signin: "This Mastodon server only answers apps that sign in, so the panel can't read it.",
     limit: "GitHub's hourly limit for your home network is used up. The panel tries again later.",
@@ -3725,11 +3725,13 @@
     const out = user + "@" + host;
     // Not a name or address on the home network
     return /^\w{1,30}$/.test(user) && crDomain(host) && !/\.(local|lan|home|internal|localhost|arpa|localdomain)$/.test(host)
-      && !/\.\d+$/.test(host) && crBytes(out) <= 62 ? out : null;
+      && /\.([a-z]+|xn--[a-z0-9-]+)$/.test(host) && crBytes(out) <= 62 ? out : null;
   };
   const crGitHub = (s) => {
     s = crStrip(s, "github.com/") ?? s;
     if (s[0] === "@") s = s.slice(1);
+    const org = crStrip(s, "orgs/");
+    if (org !== null) s = crPart(org);
     s = s.split(/[?#]/)[0].replace(/\/+$/, "");
     const name = (x) => /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(x);
     const a = s.indexOf("/");
@@ -3743,7 +3745,9 @@
     if (crBytes(text) > 120 || /[\x00-\x1f\x7f]/.test(text)) return null;
     let s = text.replace(/^[ \t]+|[ \t]+$/g, "");
     s = crStrip(s, "https://") ?? crStrip(s, "http://") ?? s;
-    s = crStrip(s, "www.") ?? crStrip(s, "m.") ?? s;
+    // A link's www. or m., before the service's host
+    const sub = crStrip(s, "www.") ?? crStrip(s, "m.");
+    if (sub !== null && /^(youtube\.com|bsky\.app|github\.com)\//i.test(sub)) s = sub;
     const out = { yt: crYouTube, bs: crBluesky, md: crMastodon, gh: crGitHub }[svc](s);
     return out && crBytes(out) <= 62 ? out : null;
   };
@@ -3764,6 +3768,7 @@
         + " The panel looks again every hour."
       : a.st === "unreach" ? "Can't reach " + (a.svc === "md" ? a.handle.split("@")[1] : CR_SVC[a.svc]) + " right now. The panel keeps trying."
       : CR_ST[a.st] || "";
+    if (a.st === "wait" && ago) t = "Waiting to be checked.";
     if (a.st !== "ok" && ago) t += " Counts from " + ago + " ago.";
     if (a.hidden) t += " This channel hides its subscriber count, so views show first.";
     return t;

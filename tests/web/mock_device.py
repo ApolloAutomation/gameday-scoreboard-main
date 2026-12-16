@@ -500,7 +500,9 @@ def cr_mastodon(s):
     host = host[:-1] if host.endswith("/") else host
     out = user + "@" + host
     local = re.search(r"\.(local|lan|home|internal|localhost|arpa|localdomain)$", host)
-    ok = re.fullmatch(r"\w{1,30}", user, re.ASCII) and cr_domain(host) and not local and not re.search(r"\.[0-9]+$", host)
+    # public_host(): the last label letters, never an address
+    tld = re.search(r"\.([a-z]+|xn--[a-z0-9-]+)$", host)
+    ok = re.fullmatch(r"\w{1,30}", user, re.ASCII) and cr_domain(host) and not local and tld
     return out if ok and cr_bytes(out) <= CREATOR_LIMITS["kHandleMax"] else None
 
 
@@ -508,6 +510,8 @@ def cr_github(s):
     t = cr_strip(s, "github.com/")
     s = s if t is None else t
     s = s[1:] if s.startswith("@") else s
+    org = cr_strip(s, "orgs/")
+    s = s if org is None else cr_part(org)
     s = re.split(r"[?#]", s, maxsplit=1)[0].rstrip("/")
 
     def name(x):
@@ -527,10 +531,14 @@ def cr_parse(svc, text):
     if cr_bytes(text) > CREATOR_LIMITS["kInputMax"] or any(ord(c) < 0x20 or ord(c) == 0x7F for c in text):
         return None
     s = text.strip(" \t")
-    for a, b in (("https://", "http://"), ("www.", "m.")):
-        t = cr_strip(s, a)
-        t = cr_strip(s, b) if t is None else t
-        s = s if t is None else t
+    t = cr_strip(s, "https://")
+    t = cr_strip(s, "http://") if t is None else t
+    s = s if t is None else t
+    # tidy(): www. or m. only before a service's host
+    t = cr_strip(s, "www.")
+    t = cr_strip(s, "m.") if t is None else t
+    if t is not None and re.match(r"(youtube\.com|bsky\.app|github\.com)/", t, re.I):
+        s = t
     out = {"yt": cr_youtube, "bs": cr_bluesky, "md": cr_mastodon, "gh": cr_github}[svc](s)
     return out if out and cr_bytes(out) <= CREATOR_LIMITS["kHandleMax"] else None
 
@@ -584,6 +592,11 @@ def creators_set(k, v):
             # A new key: YouTube's accounts start over
             for a in work:
                 if a["svc"] == "yt" and a.get("st") not in ("bad", "nokey"):
+                    a["st"] = "wait"
+        elif key:
+            # The same key again: held accounts retry
+            for a in work:
+                if a["svc"] == "yt" and a.get("st") in ("badkey", "refused", "apioff", "blocked", "quota"):
                     a["st"] = "wait"
     CREATORS["list"] = work
 
