@@ -123,7 +123,7 @@ The page puts what you change most at the top, and folds the rest away. From the
 
 1. **Quick settings**, right under the board: the **On the panel** row (coming in the next release), **Panel on**, **Brightness**, **Follow this game** while there's a game to follow, the **Idle display**, and on three or four panels in a row or two rows of two, what the second area **Shows**.
 2. The mode buttons, **My team**, **Live games** and **Favorite teams**, with the mode's own bar under them, then the **Up next** list.
-3. The cards: **Panel**, **Golf** and **NASCAR** (coming in the next release), **Flight Tracker**, **Weather**, **Favorites**, **Favorite players**, **Bets** and **Stocks & Crypto**, then **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device**. On a wide screen they sit in two columns, with Ticker to Device on the right.
+3. The cards: **Panel**, **Golf**, **NASCAR** and **Creator Stats** (coming in the next release), **Flight Tracker**, **Weather**, **Favorites**, **Favorite players**, **Bets** and **Stocks & Crypto**, then **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device**. On a wide screen they sit in two columns, with Ticker to Device on the right.
 
 <figure class="page-shot">
 
@@ -134,7 +134,7 @@ The page puts what you change most at the top, and folds the rest away. From the
 
 Tapping the words beside a switch flips it too, not just the switch. On a phone, a setting with a description and a list or a slider puts the list or the slider under the words, so the description has the width of the screen.
 
-Every card but Quick settings folds into its name: tap the name to open the card, and tap it again to fold it. **Flight Tracker**, **Weather**, **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device** start folded, with a few words beside the name saying what's inside, like the place the Flight Tracker watches, or **No location yet**. **Device** opens by itself when an update is out; see [The Device card](#the-device-card). **Panel** starts open, and so do **Golf** and **NASCAR** until you fold them. **Favorites** and **Favorite players** start open when they hold anything, with how many beside the name, like **3 of 16**, and **Bets** when it holds a bet, like **2 of 8**. Otherwise they start folded, so **Bets** holding only player props starts folded, with how many beside it, like **1 prop**. **Stocks & Crypto** starts open while the main board or the second area shows Stocks & Crypto. See [The Flight Tracker card](#the-flight-tracker-card) and [The Stocks & Crypto card](#the-stocks--crypto-card).
+Every card but Quick settings folds into its name: tap the name to open the card, and tap it again to fold it. **Flight Tracker**, **Weather**, **Ticker**, **Celebrations**, **Remote**, **Setup** and **Device** start folded, with a few words beside the name saying what's inside, like the place the Flight Tracker watches, or **No location yet**. **Device** opens by itself when an update is out; see [The Device card](#the-device-card). **Panel** starts open, and so do **Golf**, **NASCAR** and **Creator Stats** until you fold them. **Favorites** and **Favorite players** start open when they hold anything, with how many beside the name, like **3 of 16**, and **Bets** when it holds a bet, like **2 of 8**. Otherwise they start folded, so **Bets** holding only player props starts folded, with how many beside it, like **1 prop**. **Stocks & Crypto** starts open while the main board or the second area shows Stocks & Crypto. See [The Flight Tracker card](#the-flight-tracker-card) and [The Stocks & Crypto card](#the-stocks--crypto-card).
 
 The page remembers which cards you opened or folded, in that browser only, so another phone or computer starts the usual way. A private window starts the usual way every time. Nothing about it is saved on the panel.
 
@@ -142,7 +142,7 @@ The settings, in the order the page shows them:
 
 | Setting | What it does |
 | --- | --- |
-| **On the panel** (Quick settings) | Coming in the next release. A button for each display: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf** and **NASCAR**. A tap puts it on the panel, from the Clock page too. See [On the panel](#on-the-panel). |
+| **On the panel** (Quick settings) | Coming in the next release. A button for each display: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf**, **NASCAR** and **Creator Stats**. A tap puts it on the panel, from the Clock page too. See [On the panel](#on-the-panel). |
 | **Panel on** (Quick settings) | Turns the panel's lights on or off. |
 | **Brightness** (Quick settings) | Panel brightness, 1 to 255. |
 | **Follow this game** (Quick settings) | Keeps the game on the board instead of moving on. Shown while there's a game to follow. See [Follow this game](#follow-this-game). |
@@ -157,7 +157,7 @@ The settings, in the order the page shows them:
 | **After the final** (Favorite teams) | How long a favorite's final stays up before the playlist moves on, 30 seconds to 60 minutes. Starts at 30 seconds. |
 | **Two games at once** (Favorite teams) | **Stick with the higher team** in your list, or **Alternate** between them, every 30 seconds or every 1 to 30 minutes, from the list next to it. |
 | **Ticker speed** (Panel) | How fast the ticker scrolls, 1 to 10. |
-| **Showing** (Panel) | The Scoreboard page, the Clock page, or another display: **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, and with the next release **Golf** and **NASCAR**. See below. |
+| **Showing** (Panel) | The Scoreboard page, the Clock page, or another display: **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, and with the next release **Golf**, **NASCAR** and **Creator Stats**. See below. |
 | **Clock size**, **Text size** (Panel) | **Normal**, where a panel starts, or **Large**: bigger digits for the clock, the Clock page and the game clock during a game, like "5:21 3rd" or "Halftime", wherever they fit without touching the logos, records, scores or the row under them, and bigger letters in the ticker. A change shows on the panel at once, with no restart. See [Clock size and text size](/using/brightness-and-clock/#clock-size-and-text-size). |
 | **Game board** (Panel) | **Scoreboard**, where a panel starts, or **Field view**, a football game in progress drawn as a field. See below. |
 | **Standing next to pro teams** (Panel) | **Record** (where a new panel starts), **Seed** or **Place**: what your pro team shows where its record goes. See below. |
@@ -166,6 +166,7 @@ The settings, in the order the page shows them:
 | **Night brightness** (Night hours) | The brightness during the night hours, 1 to 255. Starts at 20. A Brightness change during the night hours lasts until they end. See [Night hours](/using/brightness-and-clock/#night-hours). |
 | Golf | Coming in the next release. **Show now**, the second area, **Tour** and the golfers you follow. See [The Golf and NASCAR cards](#the-golf-and-nascar-cards). |
 | NASCAR | Coming in the next release. **Show now**, the second area and the drivers you follow. See [The Golf and NASCAR cards](#the-golf-and-nascar-cards). |
+| Creator Stats | Coming in the next release. **Show now**, the second area, up to six accounts and the YouTube key. See [The Creator Stats card](#the-creator-stats-card). |
 | Flight Tracker | **Home location**, **Within** and your own receiver. See [The Flight Tracker card](#the-flight-tracker-card). |
 | Weather | The same home and **Weather warnings in the ticker**. See [The Weather card](#the-weather-card). |
 | **Only today's games** (Favorites) | The Favorite teams playlist skips favorites that aren't playing today. |
@@ -196,9 +197,9 @@ The settings, in the order the page shows them:
 <figcaption>The Panel card. Night hours read 22:00 and 07:00 here, as in a browser set to 24-hour time. One set to 12-hour time shows 10:00 PM and 7:00 AM.</figcaption>
 </figure>
 
-**Showing** in the Panel card lists the other displays besides the Scoreboard and Clock pages: **F1** (the [F1 display](/using/f1/)), **Stocks & Crypto** (your stocks and coins, see [Stocks & Crypto](/using/markets/)), **Flight Tracker** (the planes near your home, see [Flight Tracker](/using/flights/)) and **Weather** (the weather at the home you set, see [Weather](/using/weather/)), and with the next release **Golf** and **NASCAR** (see [Golf](/using/golf/#the-golf-display) and [Racing](/using/racing/#the-nascar-display)). Pick one to put it on the main board in place of the scoreboard, and **Scoreboard** to bring the games back. The board at the top of the page keeps showing your team's game, and Home Assistant keeps following it. F1 has no settings of its own; the others' are in [The Stocks & Crypto card](#the-stocks--crypto-card), [The Flight Tracker card](#the-flight-tracker-card), [The Weather card](#the-weather-card) and [The Golf and NASCAR cards](#the-golf-and-nascar-cards).
+**Showing** in the Panel card lists the other displays besides the Scoreboard and Clock pages: **F1** (the [F1 display](/using/f1/)), **Stocks & Crypto** (your stocks and coins, see [Stocks & Crypto](/using/markets/)), **Flight Tracker** (the planes near your home, see [Flight Tracker](/using/flights/)) and **Weather** (the weather at the home you set, see [Weather](/using/weather/)), and with the next release **Golf** and **NASCAR** (see [Golf](/using/golf/#the-golf-display) and [Racing](/using/racing/#the-nascar-display)) and **Creator Stats** (your own YouTube, Bluesky, Mastodon and GitHub accounts, see [Creator Stats](/using/creator-stats/)). Pick one to put it on the main board in place of the scoreboard, and **Scoreboard** to bring the games back. The board at the top of the page keeps showing your team's game, and Home Assistant keeps following it. F1 has no settings of its own; the others' are in [The Stocks & Crypto card](#the-stocks--crypto-card), [The Flight Tracker card](#the-flight-tracker-card), [The Weather card](#the-weather-card), [The Golf and NASCAR cards](#the-golf-and-nascar-cards) and [The Creator Stats card](#the-creator-stats-card).
 
-Under **Idle display** a line says what the panel is doing about it now, like **Showing the clock, in the night hours, until a game you follow starts** or **The panel is dark until a game you follow starts**. The board at the top of the page keeps showing the game the mode follows, such as your team's next game, with that game's ticker under it, while the panel shows the idle display. Each change shows on the page at once and stays there while the panel takes it. With a display on the main board and **Off or dim** dark, the line names what lights the panel instead: **The panel is dark until an F1 session is on** for F1, **until a market you listed opens** for Stocks & Crypto, **until a plane comes near** for the Flight Tracker, **until the National Weather Service has a warning or a watch out for home** for Weather, and, with the next release, **until a NASCAR race is on** for NASCAR.
+Under **Idle display** a line says what the panel is doing about it now, like **Showing the clock, in the night hours, until a game you follow starts** or **The panel is dark until a game you follow starts**. The board at the top of the page keeps showing the game the mode follows, such as your team's next game, with that game's ticker under it, while the panel shows the idle display. Each change shows on the page at once and stays there while the panel takes it. With a display on the main board and **Off or dim** dark, the line names what lights the panel instead: **The panel is dark until an F1 session is on** for F1, **until a market you listed opens** for Stocks & Crypto, **until a plane comes near** for the Flight Tracker, **until the National Weather Service has a warning or a watch out for home** for Weather, and, with the next release, **until a NASCAR race is on** for NASCAR. Golf and Creator Stats never light it, and the line says so, like **The panel stays dark while Creator Stats is on the main board: nothing there lights it.**
 
 **Switch every** and the time next to **Alternate** are one setting, so a change in one shows in the other. In Live games 30 seconds uses about twice the data of 1 minute, since each switch reads the leagues' games again. See [Live games](/using/modes/#live-games) and [Favorite teams](/using/favorites/#when-a-game-is-on).
 
@@ -216,9 +217,9 @@ With three or four panels, [Bluetooth setup from Home Assistant](/using/wifi/#ad
 The **On the panel** row comes with the next release.
 :::
 
-At the top of Quick settings, **On the panel** has a button for each display the panel has: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf** and **NASCAR**. The one on the main board is lit. A tap puts that display on the board at once, the same as picking it under **Showing**, and moves the panel off its Clock page. The line under the row says what the board shows, like **What the main board shows. Tap one to switch the panel to it.**, **The panel shows its Clock page now. Tap one to put it on the panel instead.** or **The clock is up for the night hours, and Golf comes back after them.**
+At the top of Quick settings, **On the panel** has a button for each display the panel has: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf**, **NASCAR** and **Creator Stats**. The one on the main board is lit. A tap puts that display on the board at once, the same as picking it under **Showing**, and moves the panel off its Clock page. The line under the row says what the board shows, like **What the main board shows. Tap one to switch the panel to it.**, **The panel shows its Clock page now. Tap one to put it on the panel instead.** or **The clock is up for the night hours, and Golf comes back after them.**
 
-Under it, **Golf card** and **NASCAR card** open those cards and scroll to them, for who you follow and the rest of their settings.
+Under it, **Golf card**, **NASCAR card** and **Creator Stats card** open those cards and scroll to them, for who you follow, your accounts and the rest of their settings.
 
 <figure class="page-shot">
 
@@ -233,7 +234,7 @@ On two rows of two, and three or four panels in a row, the Quick settings card h
 
 | Setting | What it does |
 | --- | --- |
-| **Shows** | **Rotating live games**, **A second team's game**, **Today's scores**, **Clock and date**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, with the next release **Golf** or **NASCAR**, and on three and four wide **Nothing: the board fills the row**, where those start. While the main board shows another display, **Scoreboard** puts the scoreboard here. Two rows of two starts on **Clock and date**. The line under it says what the choice does. The panel lays itself out again at once, with no restart. |
+| **Shows** | **Rotating live games**, **A second team's game**, **Today's scores**, **Clock and date**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, with the next release **Golf**, **NASCAR** or **Creator Stats**, and on three and four wide **Nothing: the board fills the row**, where those start. While the main board shows another display, **Scoreboard** puts the scoreboard here. Two rows of two starts on **Clock and date**. The line under it says what the choice does. The panel lays itself out again at once, with no restart. |
 | **Second team** (A second team's game) | Opens the team chooser, without its **Golf** and **Racing** tabs; the **MiLB**, **AHL** and **ECHL** tabs are there. For golf or NASCAR, pick **Golf** or **NASCAR** under **Shows** instead (coming in the next release). Your own team is refused with a message. The team is kept when you pick another choice. |
 
 **Game details**, a switch under **Shows** when it's **Rotating live games**, **A second team's game**, **Today's scores** or **Clock and date** (where two rows of two starts), puts your football game's field in the second area while the game is on, in place of the clock, the date or the scores. It's off unless you turn it on, and the line under it says **Showing your game's details.** while it shows. See [The second area](/using/panel-sizes/#the-second-area).
@@ -247,7 +248,7 @@ A line under them says what the second area shows now, like **Rotating 3 live ga
 <figcaption>The second area's settings on four panels in a row, showing today's scores</figcaption>
 </figure>
 
-**Full screen**, a switch under **Shows**, appears when the panel has F1, Stocks & Crypto, the Flight Tracker, Weather, or with the next release Golf or NASCAR. With it on, the display picked under **Showing** fills the whole panel, all four panels on two rows of two, instead of sharing it with the second area. **Shows** keeps its choice for when **Showing** is back on the Scoreboard or the night hours' clock is up. While the display fills the panel, the line under the switch says so, like **Flight Tracker fills the panel now: Full screen is on.** It starts off. See [Full screen](/using/panel-sizes/#the-second-area).
+**Full screen**, a switch under **Shows**, appears when the panel has F1, Stocks & Crypto, the Flight Tracker, Weather, or with the next release Golf, NASCAR or Creator Stats. With it on, the display picked under **Showing** fills the whole panel, all four panels on two rows of two, instead of sharing it with the second area. **Shows** keeps its choice for when **Showing** is back on the Scoreboard or the night hours' clock is up. While the display fills the panel, the line under the switch says so, like **Flight Tracker fills the panel now: Full screen is on.** It starts off. See [Full screen](/using/panel-sizes/#the-second-area).
 
 ### Celebrations
 
@@ -324,9 +325,33 @@ A line at the bottom points to the other way, a tour or series as your team: **C
 <figcaption>The Golf card on the LPGA Tour, following two golfers</figcaption>
 </figure>
 
+## The Creator Stats card
+
+:::note[Coming in the next release]
+The Creator Stats card comes with the next release.
+:::
+
+The **Creator Stats** card comes after the NASCAR card. It starts open until you fold it, with how many accounts it has beside its name, like **4 of 6 · on the panel**. It sets up [Creator Stats](/using/creator-stats/):
+
+| Setting | What it does |
+| --- | --- |
+| The line under the description | Where Creator Stats is, like **On the panel now.** or **The counts update only while Creator Stats is up.** |
+| **Show now**, **Back to Scoreboard** | Puts Creator Stats on the main board, or the scoreboard back. |
+| **Second area**: **Show there** | On two rows of two, and three or four panels in a row: puts Creator Stats in the second area while the main board shows something else. |
+| **Your accounts** | Up to six, each with its service, its counts, when the panel last checked it, and in amber what's wrong, if anything. ▲ and ▼ change the order the panel shows them in; ✕ removes one. |
+| **Add an account** | Pick **YouTube**, **Bluesky**, **Mastodon** or **GitHub** under **Service**, type the account or paste a link to it, and tap **Add**. The hint shows how the panel will save it, like **Saves as @apolloautomation on YouTube**. See [Adding your accounts](/using/creator-stats/#adding-your-accounts). |
+| **YouTube key** | Your own free key for YouTube's counts. **Save** sends it to the panel, and the line above then shows only its last 4 characters; **Remove** deletes it. **How to get a free YouTube key** opens the steps. See [Getting a YouTube key](/using/creator-stats/#getting-a-youtube-key). |
+
+<figure class="page-shot">
+
+![The Creator Stats card](../../../assets/page/page-creator-stats.png)
+
+<figcaption>The Creator Stats card with four placeholder accounts</figcaption>
+</figure>
+
 ## The Flight Tracker card
 
-The **Flight Tracker** card comes after the Panel card, and after the Golf and NASCAR cards when the panel has them. It sets up the [Flight Tracker](/using/flights/):
+The **Flight Tracker** card comes after the Panel card, and after the Golf, NASCAR and Creator Stats cards when the panel has them. It sets up the [Flight Tracker](/using/flights/):
 
 | Setting | What it does |
 | --- | --- |
