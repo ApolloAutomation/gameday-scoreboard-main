@@ -533,7 +533,9 @@ void BoardApp::frame(int w, int h, int64_t now, AppFrame &out) const {
     this->redraw_ = 60000;
     out.message = display_name(this->id());
     const std::string name = this->name_();
+    // An event on with nobody listed yet: its words
     out.ticker = this->fails_ >= 3                         ? "Can't reach the " + name + " schedule"
+                 : this->snap_.valid                       ? this->ticker_(LbCard::LIVE, now)
                  : this->ok_[(int) Read::HEADER] != 0 ? "No " + name + " events listed"
                                                        : "Reading the " + name + " schedule";
     return;

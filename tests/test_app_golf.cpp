@@ -228,6 +228,25 @@ void test_pre_and_none() {
          (int) none.asked.size());
   GCHECK(b.calendar_next().valid && b.calendar_next().name == "The American Express", "next season's first");
   check_cards(b, now, "golf none");
+  // Under way with nobody listed: the event's words
+  {
+    JsonDocument d;
+    deserializeJson(d, slurp("fixtures/golf_header_champions_pre.json"));
+    JsonObject type = d["sports"][0]["leagues"][0]["events"][0]["fullStatus"]["type"];
+    type["name"] = "STATUS_IN_PROGRESS";
+    type["state"] = "in";
+    std::string body;
+    serializeJson(d, body);
+    GolfApp e;
+    Net on;
+    on.bodies["scoreboard/header"] = body;
+    const int64_t t = at("2026-11-12T20:00:00Z");
+    settle(e, t, on);
+    AppFrame f;
+    e.frame(128, 64, t, f);
+    GCHECK(f.message == "Golf" && f.ticker.find("Charles Schwab Cup Championship") == 0, "says the event: %s",
+           f.ticker.c_str());
+  }
   // Never read: the message
   GolfApp c;
   AppFrame m;
