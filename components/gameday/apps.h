@@ -32,16 +32,7 @@
 namespace espn {
 
 // Saved as a byte: append only, never renumber.
-enum class Display : uint8_t {
-  GAMEDAY = 0,
-  F1 = 1,
-  MARKETS = 2,
-  FLIGHTS = 3,
-  WEATHER = 4,
-  GOLF = 5,
-  NASCAR = 6,
-  CREATORS = 7
-};
+enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WEATHER = 4, GOLF = 5, NASCAR = 6, CREATORS = 7 };
 constexpr int kDisplayCount = 8;
 static_assert(kGameSourceCount + kDisplayCount - 1 == kSourceCount, "a Source per display but Game Day");
 static_assert(kHealthApps == kDisplayCount - 1, "the health block has a slot per display but Game Day");
