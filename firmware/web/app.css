@@ -451,3 +451,10 @@ details.card[open] > summary .peek:not(.sum) { visibility: hidden; }
 .flightpicks p.hint { margin: 0; }
 /* Team chooser: Golf and Racing point to the cards */
 .cbanner { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 10px; font-size: 13px; }
+/* Creator Stats: accounts, their problems, the key how-to */
+.crrow label { min-width: 0; overflow-wrap: anywhere; }
+.crrow small.crst { color: var(--gold); }
+.howto { margin: 0 0 8px; font-size: 13px; }
+.howto summary { cursor: pointer; color: var(--accent); }
+.howto ol { margin: 6px 0; padding-left: 20px; }
+.howto li { margin: 2px 0; }

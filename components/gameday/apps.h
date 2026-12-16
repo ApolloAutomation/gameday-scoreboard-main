@@ -32,8 +32,8 @@
 namespace espn {
 
 // Saved as a byte: append only, never renumber.
-enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WEATHER = 4, GOLF = 5, NASCAR = 6 };
-constexpr int kDisplayCount = 7;
+enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WEATHER = 4, GOLF = 5, NASCAR = 6, CREATORS = 7 };
+constexpr int kDisplayCount = 8;
 static_assert(kGameSourceCount + kDisplayCount - 1 == kSourceCount, "a Source per display but Game Day");
 static_assert(kHealthApps == kDisplayCount - 1, "the health block has a slot per display but Game Day");
 
@@ -52,6 +52,8 @@ inline const char *display_key(Display d) {
       return "golf";
     case Display::NASCAR:
       return "nascar";
+    case Display::CREATORS:
+      return "creators";
     default:
       return "gameday";
   }
@@ -72,6 +74,8 @@ inline const char *display_name(Display d) {
       return "Golf";
     case Display::NASCAR:
       return "NASCAR";
+    case Display::CREATORS:
+      return "Creator Stats";
     default:
       return "Scoreboard";
   }
@@ -454,6 +458,10 @@ struct AppRequest {
   std::string url;
   std::string body;  // POST when set
   std::vector<AppHeader> headers;
+  bool errors{false};  // 400 to 404 bodies parsed too
+  bool no_redirect{false};  // a redirect is the answer
+  // A host the owner named: short, capped, untimed
+  bool own_host{false};
 };
 
 // One copy of each, shared by every display.
@@ -638,6 +646,8 @@ class App {
   virtual const char *const *set_keys() const { return nullptr; }
   // CHANGED saves prefs and drops a read in flight.
   virtual AppSet set(const std::string & /*key*/, const std::string & /*value*/) { return AppSet::REFUSED; }
+  // A key whose value is never logged.
+  virtual bool secret(const std::string & /*key*/) const { return false; }
   // Its object in the state document, under display_key.
   virtual void state(JsonObject /*out*/, int64_t /*now*/) const {}
 
@@ -768,6 +778,12 @@ inline Display app_for_key(const AppSlots &slots, const std::string &key) {
         return (Display) d;
   }
   return Display::GAMEDAY;
+}
+
+// A set value as the log may show it.
+inline const char *app_log_value(const AppSlots &slots, const std::string &key, const std::string &value) {
+  const App *a = slots.get(app_for_key(slots, key));
+  return a != nullptr && a->secret(key) ? "(hidden)" : value.c_str();
 }
 
 // The first home a display keeps, as degrees times 10,000.

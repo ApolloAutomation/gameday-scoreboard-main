@@ -399,3 +399,24 @@ not committed.
 | `weather_nws_seattle.json` | The same at 47.61, -122.33: no alerts |
 | `weather_nws_outside.json` | The same for London: the NWS's 400, "out of bounds" |
 | `weather_rainviewer.json` | `api.rainviewer.com/public/weather-maps.json`: the host and 13 past radar frames, 10 minutes apart |
+
+Creator Stats, hand-made in the shape each service documents, for
+placeholder accounts (no real channel's figures). YouTube's counts are text
+and its errors carry a reason; the others' counts are numbers.
+
+| File | Shape of |
+| --- | --- |
+| `creators_youtube_channel.json` | `youtube.googleapis.com/youtube/v3/channels?part=statistics&fields=items%2Fstatistics&forHandle=...`: one channel's subscribers, views and videos |
+| `creators_youtube_hidden.json` | The same for a channel that hides its subscriber count |
+| `creators_youtube_empty.json` | The same for a handle no channel has: no `items` |
+| `creators_youtube_badkey.json` | HTTP 400: `API_KEY_INVALID` in `details` |
+| `creators_youtube_quota.json` | HTTP 403: `quotaExceeded` |
+| `creators_youtube_apioff.json` | HTTP 403: `accessNotConfigured`, `SERVICE_DISABLED` |
+| `creators_youtube_blocked.json` | HTTP 403: `API_KEY_SERVICE_BLOCKED`, a key restricted to other APIs |
+| `creators_bluesky_profile.json` | `public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=example.bsky.social` |
+| `creators_bluesky_notfound.json` | HTTP 400 for a handle no one has |
+| `creators_mastodon_lookup.json` | `<server>/api/v1/accounts/lookup?acct=example` |
+| `creators_mastodon_notfound.json` | HTTP 404 for an unknown account |
+| `creators_github_user.json` | `api.github.com/users/example-user` |
+| `creators_github_repo.json` | `api.github.com/repos/example-org/example-repo` |
+| `creators_github_notfound.json` | HTTP 404 |

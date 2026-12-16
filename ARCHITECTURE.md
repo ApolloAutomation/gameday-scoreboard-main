@@ -145,6 +145,7 @@ caches. CI builds with the ESPHome version pinned as `ESPHOME_VERSION` in
   `source_hockeytech.cpp/.h` (the AHL and the ECHL from HockeyTech),
   `source_markets.cpp/.h` (stock and crypto quotes), `markets.h`, `markets_view.h`,
   `app_markets.cpp/.h` (the Stocks & Crypto display),
+  `creators.cpp/.h` and `app_creators.cpp/.h` (the Creator Stats display),
   `leagues.h`, `poll_timing.h`, `offseason.h`, `recap.h`, `favorites.h`, `follow.h`, `idle.h`,
   `bets.h`, `players.h`, `props.h`, `split.h`, `apps.h`, `app_list.cpp`, `f1.cpp/.h`, `f1_parse.cpp`, `circuits.h`, `app_f1.cpp/.h` (the F1 display),
   `app_board.cpp/.h`, `app_golf.h` and `app_nascar.h` (the Golf and NASCAR displays, one `.cpp` so shared template copies stay single), `course_scene.cpp/.h` (their celebrations), `anim_kind.h` (the play animations' kinds),
@@ -495,6 +496,66 @@ detail colors; `rows_cells` and `rows_put` in `board_view.cpp` place them on
 the board and in the second area), turns the sparkline to the next charted
 symbol and its page every 8 s and flips one panel's value between price and
 percent every 4 s. `busy` is a listed market's regular session.
+
+**Creator Stats.** `CreatorsApp` (`app_creators.h`) shows the follower
+and subscriber counts of up to six of the owner's accounts on YouTube,
+Bluesky, Mastodon and GitHub. `creators.h` holds the saved blob (`Prefs`,
+512 bytes: a service byte and a 62-byte handle per slot, kept packed, then
+the owner's YouTube Data API key), each service's check (`parse_handle`
+takes a typed handle or a pasted link and saves one form: `@handle`, a
+`UC` channel id or `user:name` for YouTube, a domain or `did:plc:` for
+Bluesky, `user@server` for Mastodon, where a home address, a port, a
+`.local` or `.lan` name or a last label that isn't letters (so no address
+lwIP would read, hex parts included) is refused, and a GitHub user or
+`owner/project`; `www.` and `m.` come off only before a service's own
+host),
+the key's (`key_ok`: `AIza` and 35 more), the set keys (`cr`, `crdel`,
+`crmove`, `crytkey`, through `creators_set`), the read addresses, the
+filters and `read_doc`, and the words. A saved slot that fails a later,
+stricter check is kept and shown as one to fix (`St::BAD`), never dropped.
+Each slot's `Stat` follows its account (`slot_id`) through moves and
+deletes. Reads run only while the display is on screen, plus one check per
+account after any change to the list or the key (`Stat::check`, which
+`idle_poll_ms` and `night_poll_ms` serve, owed until an answer: a read
+dropped for a newer change or one with no answer arms it again, up to
+three tries); saving the same key again rechecks the YouTube accounts its
+problem held; `poll_ms` is the earliest due
+account's time from the last read's start. YouTube reads each channel every
+10 minutes, Bluesky and Mastodon every 5, GitHub every 30 minutes, or 10
+times the number of GitHub accounts, so a panel makes at most six of the 60
+reads an hour GitHub allows a home. The key goes in an `X-Goog-Api-Key`
+header, never in an address, so no URL the component or ESPHome logs carries
+it; the state document gives only whether one is saved and its last four
+characters, and `App::secret` keeps a refused `crytkey` value out of
+`apply_set_`'s log (`app_log_value`). A display may set `AppRequest::errors`
+to have `open_` hand over a 400 to 404 answer's body: YouTube's reason
+(`youtube_reason`) tells a bad key, a key restricted from the API, the API
+not turned on and a used-up quota apart, and Bluesky's 400 is an unknown
+handle. The key's problems are every YouTube account's, and YouTube waits
+an hour (10 minutes for the API not turned on, the next 08:00 UTC for the
+quota); an unknown account or a Mastodon server for signed-in apps waits an
+hour; GitHub's 403 or 429 is its hourly limit, 15 minutes doubling to an
+hour. Each host backs off on its own (`Host`: 30 seconds doubling to an
+hour, 5 minutes when refused, 10 minutes for GitHub, whose every try counts),
+and each Mastodon account's server apart, so a dead server the owner named
+costs little. `AppRequest::no_redirect` (YouTube, Mastodon) sends a read
+through `open_`'s second client, which never follows a redirect and gives
+up after 8 s, so the key stays with YouTube and a server can't point the
+panel into the home network; Mastodon's 3xx is not found.
+`AppRequest::own_host` (Mastodon) also caps the body at 64 KB and 15 s in
+`ContainerReader` and keeps a failed read out of `AppTimes`. Counts gray
+past twice the account's read interval, half an hour at least. The fetch task works from `asked_`, the request's copy of the
+account, never the saved list, and the answer is matched back by its id.
+YouTube's figures are shown for a day after their last read, no longer.
+`frame` turns one account a card every 8 seconds: on 64 wide the service,
+the handle and one number in `spleen_24` (`count_short`: at most five
+characters, rounded down, like `9,876`, `12.3K` or `2.42M`, which is why
+the big fonts carry `,.BK`), flipping to the next every 4 seconds; on 128
+the main number in `spleen_32` with the next two beside it; on 192 and 256
+a row per account under a bar on the one in turn, with that one's card
+beside it on 256; on 128x128 the card over the rest. A problem shows in
+amber words on the card and in the ticker, and figures last read more than
+30 minutes ago, or from a host that stopped answering, in gray.
 
 **The Flight Tracker.** `FlightsApp` (`app_flights.h`) reads Flightradar24's
 feed for a box around home, falling back to adsb.fi and adsb.lol
@@ -1119,7 +1180,11 @@ budget (`size_budget.py`), and bench and factory tools (`factory_flash.py`,
   the play gate, cues through a display's reads, the celebrations drawn box
   by box at every size, and the scene box clear of every card's words), `test_markets.cpp` (stock and crypto symbols, quotes, text and
   frames), `test_markets_app.cpp` (the Stocks & Crypto display's list,
-  failover, frames and state), `test_flights.cpp` (the Flight Tracker: its
+  failover, frames and state), `test_creators.cpp` (Creator Stats: every
+  service's handles, the key's check, the list's edits, counts, reads and
+  their errors, the key kept out of addresses, the state and the panel, the
+  cadence and each host's waits, and frames at every size),
+  `test_flights.cpp` (the Flight Tracker: its
   feeds, sources and failover, routes, screens, settings and
   the display's reads), `test_weather.cpp` (Weather: each source, failover,
   units, icons, the radar's map math, pages and frames at every size),

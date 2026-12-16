@@ -1,4 +1,4 @@
-// Weather, F1, Stocks & Crypto, Golf and NASCAR, from fixtures
+// Every display's pictures but the Flight Tracker's, from fixtures
 #pragma once
 
 #include <cstdio>
@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "app_creators.h"
 #include "app_f1.h"
 #include "app_golf.h"
 #include "app_markets.h"
@@ -426,6 +427,71 @@ inline int render_market_views(const std::string &dir, const ReviewFonts &fonts)
     char name[96];
     snprintf(name, sizeof name, "/markets_turns_%dx%d.gif", sz[0], sz[1]);
     cycle(dir, name, sz[0], sz[1], turns, sz[0] < 128 ? 200 : 250, n);
+  }
+  env = AppEnv{};
+  return n;
+}
+
+// Creator Stats: each account's card and the rows, each size
+inline int render_creator_views(const std::string &dir, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  review_map::g_ms = 0;
+  const int64_t now = 1797422400;
+  creators::CreatorsApp a;
+  a.setup();
+  for (const char *v : {"0,yt,@examplechannel", "0,bs,example", "0,md,example@mastodon.example",
+                        "0,gh,example-org/example-repo"})
+    a.set("cr", v);
+  a.set("crytkey", "AIza" + std::string(35, 'r'));
+  a.shown(true);
+  auto file_for = [](const std::string &u) -> std::string {
+    if (u.find("youtube") != std::string::npos)
+      return "fixtures/creators_youtube_channel.json";
+    if (u.find("bsky") != std::string::npos)
+      return "fixtures/creators_bluesky_profile.json";
+    if (u.find("/repos/") != std::string::npos)
+      return "fixtures/creators_github_repo.json";
+    return "fixtures/creators_mastodon_lookup.json";
+  };
+  settle(a, now, file_for);
+  const int64_t tick = now / creators::CreatorsApp::kCardS;
+  int n = 0;
+  for (const auto &sz : kSizes) {
+    std::vector<Canvas> turns;
+    for (int k = 0; k < 4; k++)
+      for (int half = 0; half < 2; half++) {
+        const int64_t t = (tick - tick % 4 + k) * creators::CreatorsApp::kCardS + half * creators::CreatorsApp::kAltS;
+        AppFrame f;
+        a.frame(sz[0], sz[1], t, f);
+        app_frame_trim(f);
+        const Canvas cv = review_map::compose(f, sz[0], sz[1], nullptr, false, fonts);
+        turns.push_back(cv);
+        char name[96];
+        snprintf(name, sizeof name, "/creators_%d%s_%dx%d.png", k, half ? "_alt" : "", sz[0], sz[1]);
+        still(dir, name, cv, n);
+      }
+    char name[96];
+    snprintf(name, sizeof name, "/creators_turns_%dx%d.gif", sz[0], sz[1]);
+    cycle(dir, name, sz[0], sz[1], turns, 400, n);
+  }
+  // A key YouTube won't take, as the card says it
+  creators::CreatorsApp b;
+  b.setup();
+  b.set("cr", "0,yt,@examplechannel");
+  b.set("crytkey", "AIza" + std::string(35, 'r'));
+  b.shown(true);
+  settle(b, now, [](const std::string &) -> std::string { return "fixtures/creators_youtube_badkey.json"; });
+  for (const auto &sz : kSizes) {
+    AppFrame f;
+    b.frame(sz[0], sz[1], now, f);
+    app_frame_trim(f);
+    char name[96];
+    snprintf(name, sizeof name, "/creators_badkey_%dx%d.png", sz[0], sz[1]);
+    still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
   }
   env = AppEnv{};
   return n;

@@ -46,6 +46,7 @@ NOTES = {
     "markets": "Made-up quotes; the logo spots stay blank, as on a panel before its logos load.",
     "flights": "Sample planes and made-up towns; the airline's code in red stands in for its logo.",
     "page": "The device page against the test mock; team logos left blank.",
+    "creators": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
 }
 
 
@@ -80,7 +81,7 @@ def S(src, name, alt, shows, where, note="page"):
 FB, BB, BK, HK, SC = ("using/football.md", "using/baseball.md", "using/basketball.md", "using/hockey.md",
                       "using/soccer.md")
 SZ, PM, DP, SET = "using/panel-sizes.md", "help/panel-messages.md", "using/device-page.md", "get-started/setup.md"
-G, N = "using/golf.md", "using/racing.md"
+G, N, CR = "using/golf.md", "using/racing.md", "using/creator-stats.md"
 ONLINE = SET + "#What the panel shows once it's online"
 
 MEDIA = [
@@ -385,6 +386,23 @@ MEDIA = [
     R("nascar_final_128x64.png", "nascar-final-128x64", "NASCAR display: the final",
       "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip. The oval beside the strip.",
       N + "#What it shows", "lb"),
+    # Creator Stats: cards, turns and a key problem
+    R("creators_0_128x64.png", "creator-stats-128x64", "Creator Stats: a YouTube channel's subscribers and views",
+      "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",
+      CR + "#What it shows", "creators"),
+    R("creators_0_64x64.png", "creator-stats-64x64", "Creator Stats on one 64x64 panel",
+      "YouTube 1/4, @examplechan, 2.42M and subscribers under it.", CR + "#What it shows", "creators"),
+    R("creators_turns_128x64.gif", "creator-stats-turns-128x64", "Creator Stats taking each account in turn",
+      "YouTube, Bluesky, Mastodon and GitHub cards in turn, the right column switching between its two figures.",
+      CR + "#What it shows", "creators"),
+    R("creators_1_256x64.png", "creator-stats-256x64", "Creator Stats across four panels",
+      "A row for each account with the Bluesky row lit, and Bluesky's card on the right.",
+      CR + "#What it shows", "creators"),
+    R("creators_2_128x128.png", "creator-stats-128x128", "Creator Stats filling a 2x2 panel",
+      "Mastodon's card on top, 4,321 followers and 765 posts, the other accounts listed under it.",
+      CR + "#What it shows", "creators"),
+    R("creators_badkey_128x64.png", "creator-stats-badkey-128x64", "Creator Stats when YouTube doesn't accept the key",
+      "YouTube, @examplechannel and Key not accepted in amber.", CR + "#When something's wrong", "creators"),
     # Golf's and NASCAR's animations
     R("anim_golflead_128x64_named.gif", "golf-anim-lead-128x64", "Golf new leader animation on a 128x64 panel",
       "NEW LEADER: the club swings, the ball flies to the pin, hops and rolls up beside it.", G + "#Animations",
@@ -486,6 +504,12 @@ MEDIA = [
     S("page-nascar-desktop.png", "page-nascar", "The NASCAR card",
       "Lap 143 of the race, Show now, one driver followed with his place and laps down, and the search.",
       N + "#Turning it on"),
+    S("page-creator-stats-desktop.png", "page-creator-stats", "The Creator Stats card",
+      "On the panel now, four accounts with their counts, Add an account and the saved key's last four characters.",
+      [CR + "#Adding your accounts", DP + "#The Creator Stats card"]),
+    S("page-creator-stats-problems-desktop.png", "page-creator-stats-problems", "Creator Stats accounts with problems",
+      "Amber lines for a used-up YouTube quota, Bluesky out of reach, a Mastodon account not found and GitHub's"
+      " hourly limit, and the open key how-to.", [CR + "#When something's wrong", CR + "#Getting a YouTube key"]),
     S("page-modes-my-team-desktop.png", "page-modes", "The mode buttons",
       "My team, Live games and Favorite teams with the bar under them.", "using/modes.md#My team"),
     S("page-modes-favorite-teams-desktop.png", "page-modes-favorites", "Favorite teams mode with its Up next list",

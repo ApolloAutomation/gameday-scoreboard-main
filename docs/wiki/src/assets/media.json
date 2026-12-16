@@ -2228,6 +2228,114 @@
   ]
  },
  {
+  "file": "panel/creator-stats-128x64.png",
+  "alt": "Creator Stats: a YouTube channel's subscribers and views",
+  "shows": "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1517,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-64x64.png",
+  "alt": "Creator Stats on one 64x64 panel",
+  "shows": "YouTube 1/4, @examplechan, 2.42M and subscribers under it.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1004,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-turns-128x64.gif",
+  "alt": "Creator Stats taking each account in turn",
+  "shows": "YouTube, Bluesky, Mastodon and GitHub cards in turn, the right column switching between its two figures.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 22999,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-256x64.png",
+  "alt": "Creator Stats across four panels",
+  "shows": "A row for each account with the Bluesky row lit, and Bluesky's card on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 2686,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-128x128.png",
+  "alt": "Creator Stats filling a 2x2 panel",
+  "shows": "Mastodon's card on top, 4,321 followers and 765 posts, the other accounts listed under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2226,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-badkey-128x64.png",
+  "alt": "Creator Stats when YouTube doesn't accept the key",
+  "shows": "YouTube, @examplechannel and Key not accepted in amber.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1047,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "When something's wrong"
+   }
+  ]
+ },
+ {
   "file": "panel/golf-anim-lead-128x64.gif",
   "alt": "Golf new leader animation on a 128x64 panel",
   "shows": "NEW LEADER: the club swings, the ball flies to the pin, hops and rolls up beside it.",
@@ -2890,6 +2998,50 @@
    {
     "page": "using/racing.md",
     "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-creator-stats.png",
+  "alt": "The Creator Stats card",
+  "shows": "On the panel now, four accounts with their counts, Add an account and the saved key's last four characters.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 2155,
+  "bytes": 94334,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "Adding your accounts"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Creator Stats card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-creator-stats-problems.png",
+  "alt": "Creator Stats accounts with problems",
+  "shows": "Amber lines for a used-up YouTube quota, Bluesky out of reach, a Mastodon account not found and GitHub's hourly limit, and the open key how-to.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 2701,
+  "bytes": 149358,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "When something's wrong"
+   },
+   {
+    "page": "using/creator-stats.md",
+    "heading": "Getting a YouTube key"
    }
   ]
  },

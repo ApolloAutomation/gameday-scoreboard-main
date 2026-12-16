@@ -1,5 +1,6 @@
 #include "gameday.h"
 
+#include "esphome/components/http_request/http_request_idf.h"
 #include "esphome/components/json/json_util.h"
 #include "esphome/components/network/util.h"
 #include "esphome/core/application.h"
@@ -82,8 +83,8 @@ bool boot_was_planned() { return ::espn::boot_log_valid(boot_log) && boot_log.pl
 // curl's, which ESPN's edge accepts (poll_timing.h).
 static const char *const USER_AGENT = ::espn::kUserAgent;
 // Log names, indexed by Source.
-static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN",    "MLB",     "HockeyTech", "F1",    "Markets",
-                                                             "Flights", "Weather", "Golf",       "NASCAR"};
+static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN",    "MLB",     "HockeyTech", "F1",     "Markets",
+                                                             "Flights", "Weather", "Golf",       "NASCAR", "Creators"};
 
 static const uint32_t MINUTE = 60 * 1000;
 static const uint32_t SCHEDULE_INTERVAL = 6 * 60 * MINUTE;
@@ -204,13 +205,19 @@ class ContainerReader {
   size_t total() const { return this->total_; }
   // A summary's read ends after its box score.
   void cut(::espn::BoxCutter *c) { this->cut_ = c; }
+  // Ends past this many bytes or ms.
+  void limit(size_t bytes, uint32_t ms) {
+    this->max_ = bytes;
+    this->until_ms_ = (millis() + ms) | 1;
+  }
 
  private:
   bool fill_() {
     if (this->pos_ < this->len_)
       return true;
     // A worker given up on stops reading.
-    if (this->eof_ || PsramTasks::cut_self()) {
+    const bool over = this->total_ >= this->max_ || (this->until_ms_ != 0 && (int32_t) (millis() - this->until_ms_) > 0);
+    if (this->eof_ || over || PsramTasks::cut_self()) {
       this->eof_ = true;
       return false;
     }
@@ -232,6 +239,8 @@ class ContainerReader {
   size_t len_{0};
   size_t total_{0};
   bool eof_{false};
+  size_t max_{SIZE_MAX};
+  uint32_t until_ms_{0};
   ::espn::BoxCutter *cut_{nullptr};
 };
 
@@ -3392,8 +3401,21 @@ std::shared_ptr<http_request::HttpContainer> GamedayComponent::open_(const std::
   this->espn_requests_++;
   const bool post = app != nullptr && !app->body.empty();
   const std::vector<std::string> collect = {"retry-after"};
-  auto container = this->http_->start(url.c_str(), post ? "POST" : "GET", post ? app->body : std::string(), headers,
-                                      collect);
+  http_request::HttpRequestComponent *client = this->http_;
+  if (app != nullptr && (app->no_redirect || app->own_host)) {
+    if (this->strict_http_ == nullptr) {
+      auto *c = new http_request::HttpRequestIDF();
+      c->set_timeout(8000);
+      c->set_watchdog_timeout(this->http_->get_watchdog_timeout());
+      c->set_follow_redirects(false);
+      c->set_buffer_size_rx(2048);
+      c->set_buffer_size_tx(1024);
+      this->strict_http_ = c;
+    }
+    client = this->strict_http_;
+  }
+  auto container =
+      client->start(url.c_str(), post ? "POST" : "GET", post ? app->body : std::string(), headers, collect);
   (espn ? this->espn_status_ : this->host_status_[(size_t) src]) = container == nullptr ? 0 : container->status_code;
   (espn ? this->espn_answer_ms_ : this->host_answer_ms_[(size_t) src]) = millis() == 0 ? 1 : millis();
   if (container == nullptr) {
@@ -3410,6 +3432,9 @@ std::shared_ptr<http_request::HttpContainer> GamedayComponent::open_(const std::
       if (ra > most)
         most = ra;
     }
+    // A display that reads why it was turned away
+    if (app != nullptr && app->errors && container->status_code >= 400 && container->status_code <= 404)
+      return container;
     container->end();
     return nullptr;
   }
@@ -6490,9 +6515,11 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
       held = -1;  // the board's read comes first
       continue;
     }
-    Job &j = this->new_job_();
-    if (!a->request(tnow, j.app_req))
+    ::espn::AppRequest req;
+    if (!a->request(tnow, req))
       continue;
+    Job &j = this->new_job_();
+    j.app_req = std::move(req);
     this->app_times_.started(d);
     this->app_last_ms_[i] = now | 1;
     j.generation = this->app_gen_[i];
@@ -6510,10 +6537,14 @@ void GamedayComponent::run_app_job_() {
   ::espn::App *a = ::espn::app_slots().get((::espn::Display) j.app);
   if (a == nullptr)
     return;
+  const uint32_t start = millis();
   auto container = this->open_(j.app_req.url, &j.app_req);
   if (container == nullptr)
     return;
   ContainerReader reader(container, this->espn_bytes_);
+  // 15 s in all, from the request
+  if (j.app_req.own_host)
+    reader.limit(64 * 1024, 15000 - std::min<uint32_t>(millis() - start, 15000));
   ReaderStream in(reader);
   JsonDocument filter(::espn::detail::json_allocator());
   if (a->filter(filter)) {
@@ -6546,7 +6577,9 @@ void GamedayComponent::espn_refused_(uint32_t retry_after_ms) {
 
 // Also for a worker given up on.
 void GamedayComponent::app_failed_(::espn::Display d, uint32_t took_ms) {
-  this->app_times_.took(d, took_ms, false);
+  // One owner's slow server isn't the display's time
+  if (!this->job_.app_req.own_host)
+    this->app_times_.took(d, took_ms, false);
   const ::espn::Source src = ::espn::display_source(d);
   const Job::HostJob &h = this->job_.host[(size_t) src];
   ::espn::App *a = ::espn::app_slots().get(d);
@@ -8408,7 +8441,8 @@ void GamedayComponent::apply_set_(const std::vector<std::pair<std::string, std::
   for (const auto &p : kv) {
     if (!::espn::parse_set(p.first, p.second, op, FAV_MAX)) {
       if (!this->app_set_(p.first, p.second))
-        ESP_LOGW(TAG, "Ignoring %s=%s", p.first.c_str(), p.second.c_str());
+        ESP_LOGW(TAG, "Ignoring %s=%s", p.first.c_str(),
+                 ::espn::app_log_value(::espn::app_slots(), p.first, p.second));
       else
         dirty = true;
       continue;

@@ -21,6 +21,7 @@
 #include "espn_parse.h"
 #include "espn_parse_impl.h"
 #include "app_f1.h"
+#include "creators.h"
 #include "f1.h"
 #include "flights.h"
 #include "props.h"
@@ -555,6 +556,32 @@ int main() {
       MarketQuote q[kMarketSlots];
       return parse_nasdaq_quotes(nasdaq, list, now, q) == 3;
     });
+  }
+  // Creator Stats: each service's read as run_app_job_ makes it.
+  {
+    struct Case {
+      const char *name, *file;
+      creators::Svc svc;
+      bool repo;
+    } cases[] = {{"creators_youtube", "creators_youtube_channel.json", creators::Svc::YOUTUBE, false},
+                 {"creators_youtube_error", "creators_youtube_apioff.json", creators::Svc::YOUTUBE, false},
+                 {"creators_bluesky", "creators_bluesky_profile.json", creators::Svc::BLUESKY, false},
+                 {"creators_mastodon", "creators_mastodon_lookup.json", creators::Svc::MASTODON, false},
+                 {"creators_github_user", "creators_github_user.json", creators::Svc::GITHUB, false},
+                 {"creators_github_repo", "creators_github_repo.json", creators::Svc::GITHUB, true}};
+    for (const Case &c : cases) {
+      std::string json = slurp(std::string("fixtures/") + c.file);
+      measure(c.name, [&] {
+        JsonDocument filter(espn::detail::json_allocator());
+        creators::fill_filter(c.svc, filter);
+        JsonDocument doc(espn::detail::json_allocator());
+        if (deserializeJson(doc, json, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(40)))
+          return false;
+        creators::Read r;
+        const bool ok = creators::read_doc(c.svc, c.repo, doc.as<JsonObjectConst>(), r);
+        return ok || r.why != creators::St::WAIT;
+      });
+    }
   }
   // Flight Tracker: each read at its largest.
   flights::set_json_allocator(&json_alloc);

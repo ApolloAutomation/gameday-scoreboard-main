@@ -1038,6 +1038,8 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   }
 
   http_request::HttpRequestComponent *http_{nullptr};
+  // Never redirects, gives up sooner (open_)
+  http_request::HttpRequestComponent *strict_http_{nullptr};
   LogoCache logos_;
   time::RealTimeClock *time_{nullptr};
   select::Select *team_select_{nullptr};

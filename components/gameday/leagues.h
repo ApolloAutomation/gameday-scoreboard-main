@@ -27,9 +27,10 @@ enum class Source : uint8_t {
   FLIGHTS = 5,
   WEATHER = 6,
   GOLF = 7,
-  NASCAR = 8
+  NASCAR = 8,
+  CREATORS = 9
 };
-static const size_t kSourceCount = 9;
+static const size_t kSourceCount = 10;
 static const size_t kGameSourceCount = 3;
 
 struct LeagueInfo {
