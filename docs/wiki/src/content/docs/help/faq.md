@@ -99,6 +99,12 @@ Yes. **Favorite teams** holds up to 16 teams from any league, in priority order.
 
 A golf tour or a racing series can't be a favorite yet. Follow it in **My team**. See [Golf](/using/golf/) and [Racing](/using/racing/).
 
+## Where are the golf and NASCAR settings?
+
+:::note[Coming in the next release]
+Golf and NASCAR have displays of their own, which can fill the panel without changing your team. On the device page, tap **Golf** or **NASCAR** under **On the panel** at the top of Quick settings, and tap **Golf card** or **NASCAR card** under the row for their settings: the tour, and up to four golfers or drivers you follow, found by name. See [The Golf display](/using/golf/#the-golf-display) and [The NASCAR display](/using/racing/#the-nascar-display).
+:::
+
 ## Can I use a remote?
 
 Yes, a WiZ WizMote, the small battery remote sold for WiZ smart bulbs. It talks to the panel directly, with no hub. To pair it, open the Remote card on the device page, turn on **Discovery**, then press any button on the remote.

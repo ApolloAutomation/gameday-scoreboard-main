@@ -122,6 +122,13 @@ inline TickerTag area_tag(AreaView v, SplitShow show, const std::string &abbr, u
           t.icon = TagIcon::FLAG;
           t.color = 0xFF3B30;
           break;
+        case Display::GOLF:
+          t.color = 0x4CD964;
+          break;
+        case Display::NASCAR:
+          t.icon = TagIcon::FLAG;
+          t.color = 0xFFB300;
+          break;
         default:
           break;
       }

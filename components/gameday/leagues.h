@@ -18,8 +18,18 @@ enum class Sport : uint8_t { FOOTBALL = 0, BASEBALL = 1, BASKETBALL = 2, HOCKEY 
                              RACING = 6 };
 
 // Backed off apart: Game Day's three, then one per display.
-enum class Source : uint8_t { ESPN = 0, MLB_STATS = 1, HOCKEYTECH = 2, F1 = 3, MARKETS = 4, FLIGHTS = 5, WEATHER = 6 };
-static const size_t kSourceCount = 7;
+enum class Source : uint8_t {
+  ESPN = 0,
+  MLB_STATS = 1,
+  HOCKEYTECH = 2,
+  F1 = 3,
+  MARKETS = 4,
+  FLIGHTS = 5,
+  WEATHER = 6,
+  GOLF = 7,
+  NASCAR = 8
+};
+static const size_t kSourceCount = 9;
 static const size_t kGameSourceCount = 3;
 
 struct LeagueInfo {

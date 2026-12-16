@@ -424,3 +424,30 @@ details.card[open] > summary .peek:not(.sum) { visibility: hidden; }
 .flightphoto { margin: 0 0 8px; }
 .flightphoto img { display: block; width: 100%; max-width: 420px; height: auto; border-radius: 8px; background: var(--panel-2); }
 .flightphoto figcaption { color: var(--muted); font-size: 12px; margin-top: 4px; }
+/* On the panel: one button per display */
+.onpanel { padding-bottom: 10px; margin-bottom: 2px; border-bottom: 1px solid #1a2029; }
+.onpanel .sub { margin-top: 0; }
+.dispbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+.dbtn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; color: var(--text); }
+.dbtn:hover { border-color: #3a4556; }
+.dbtn.on { background: var(--accent); border-color: var(--accent); color: #041022; font-weight: 700; }
+.card #onPanelNow { margin: 8px 0 0; }
+.card #onPanelMore { margin: 4px 0 0; }
+/* Golf and NASCAR cards */
+.boardcard .bnow { font-size: 14px; margin: 0 0 10px; }
+.showbtns { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { background: var(--panel-2); border: 0; padding: 8px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { background: var(--accent); color: #041022; font-weight: 700; }
+.chips.follows { margin: 0 0 6px; }
+.fchip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 2px 2px 12px; font-size: 13px; }
+.fchip b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fchip span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.fchip .fx { flex: none; background: none; border: 0; border-radius: 50%; width: 30px; height: 30px; padding: 0; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.fchip .fx:hover { color: var(--text); background: var(--line); }
+.nobody { color: var(--muted); font-size: 13px; }
+.flightrow input:disabled { opacity: .5; }
+.flightpicks p.hint { margin: 0; }
+/* Team chooser: Golf and Racing point to the cards */
+.cbanner { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 10px; font-size: 13px; }

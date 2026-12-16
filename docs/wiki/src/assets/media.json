@@ -1994,6 +1994,240 @@
   ]
  },
  {
+  "file": "panel/golf-display-live-128x64.png",
+  "alt": "Golf display leaderboard with a followed golfer in the last row",
+  "shows": "TOTO Japan, Round 3, five leaders and 15 Wannasaen in gold in the last row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1495,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-live-64x64.png",
+  "alt": "Golf display leaderboard on one 64x64 panel",
+  "shows": "Round 3 over six rows of place, name and score, the followed golfer last in gold.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1048,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-live-128x128.png",
+  "alt": "Golf display leaderboard filling a 2x2 panel",
+  "shows": "Eight rows and the gold line T15 Wannasaen -8 thru 14 under them.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2025,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-follow-128x64.png",
+  "alt": "Golf display Following card",
+  "shows": "Following, Round 3, and 15 Wannasaen -8 14 in gold.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 880,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-next-128x64.png",
+  "alt": "Golf display: the next event",
+  "shows": "NEXT Thu, Charles Schwab Cup Championship, Nov 12-15 and Phoenix Country Club.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 945,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-final-128x64.png",
+  "alt": "Golf display: the final",
+  "shows": "FINAL, HITT, Won at -20, and places 2 to 5 on the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1280,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-live-128x64.png",
+  "alt": "NASCAR display running order with a followed driver in the last row",
+  "shows": "Martinsville, Lap 143/500 on the gray band, five drivers and 22 Dillon in gold, two laps down.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1631,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-live-64x64.png",
+  "alt": "NASCAR display running order on one 64x64 panel",
+  "shows": "Lap 143/500 on the band over six rows of place and name.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1037,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-live-128x128.png",
+  "alt": "NASCAR display running order filling a 2x2 panel",
+  "shows": "Eight rows and the gold line 22 Dillon #10 +2L under them.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2281,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-follow-128x64.png",
+  "alt": "NASCAR display Following card",
+  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1118,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-next-128x64.png",
+  "alt": "NASCAR display: the next race and its countdown",
+  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1174,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-next-128x128.png",
+  "alt": "NASCAR display: the next race filling a 2x2 panel",
+  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the track.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 1558,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-final-128x64.png",
+  "alt": "NASCAR display: the final",
+  "shows": "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1467,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
   "file": "panel/markets-128x64.png",
   "alt": "Stocks & Crypto: prices, changes and a chart",
   "shows": "MARKETS 1/3 with SPY, AAPL and BTC, green and red changes, and SPY's chart.",
@@ -2452,12 +2686,12 @@
  {
   "file": "page/page-quick-settings.png",
   "alt": "Quick settings",
-  "shows": "Panel on, Brightness and Idle display.",
+  "shows": "On the panel with a button for each display, Panel on, Brightness and Idle display.",
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 524,
-  "bytes": 13705,
+  "height": 853,
+  "bytes": 31462,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -2468,6 +2702,68 @@
    {
     "page": "using/brightness-and-clock.md",
     "heading": "Brightness"
+   }
+  ]
+ },
+ {
+  "file": "page/page-on-the-panel.png",
+  "alt": "The On the panel row in Quick settings",
+  "shows": "A button for each display with Golf lit, and the links to the Golf and NASCAR cards.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 998,
+  "height": 337,
+  "bytes": 17415,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "On the panel"
+   },
+   {
+    "page": "using/golf.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-golf.png",
+  "alt": "The Golf card",
+  "shows": "On the panel now, Back to Scoreboard, the LPGA Tour picked, two golfers followed and the search.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1003,
+  "bytes": 43673,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "The Golf and NASCAR cards"
+   },
+   {
+    "page": "using/golf.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-nascar.png",
+  "alt": "The NASCAR card",
+  "shows": "Lap 143 of the race, Show now, one driver followed with his place and laps down, and the search.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 908,
+  "bytes": 35690,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Turning it on"
    }
   ]
  },
@@ -2514,12 +2810,12 @@
  {
   "file": "page/page-second-area.png",
   "alt": "Second-area settings",
-  "shows": "Right two panels: Shows set to Today's scores and the Game details switch, on four panels in a row.",
+  "shows": "On the panel, then Right two panels: Shows set to Today's scores, Full screen and the Game details switch, on four panels in a row.",
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 1058,
-  "bytes": 35918,
+  "height": 1569,
+  "bytes": 66257,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [

@@ -301,6 +301,33 @@ int main() {
       return parse_racing_calendar(json, parse_iso8601_z("2026-11-02T12:00Z"), std::string("202611010020"), 0, n) == 1;
     });
   }
+  // The Golf and NASCAR displays' headers: ids and extras too.
+  {
+    std::string json = slurp("fixtures/golf_header_pga_suspended.json");
+    measure("app_golf_header", [&] {
+      JsonDocument filter(espn::detail::json_allocator());
+      espn::detail::fill_golf_filter_ext(filter);
+      JsonDocument doc(espn::detail::json_allocator());
+      if (deserializeJson(doc, json, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(40)))
+        return false;
+      static GolfExt ext;  // the display's, in PSRAM
+      GameSnapshot g;
+      return espn::detail::golf_from_doc(doc.as<JsonObjectConst>(), g, &ext) == 1;
+    });
+  }
+  {
+    std::string json = slurp("fixtures/racing_header_nascar_final.json");
+    measure("app_nascar_header", [&] {
+      JsonDocument filter(espn::detail::json_allocator());
+      espn::detail::fill_racing_filter_ext(filter);
+      JsonDocument doc(espn::detail::json_allocator());
+      if (deserializeJson(doc, json, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(40)))
+        return false;
+      static RaceExt ext;
+      GameSnapshot g;
+      return espn::detail::racing_from_doc(doc.as<JsonObjectConst>(), g, &ext) == 1;
+    });
+  }
   // The F1 display's reads, each at its largest.
   {
     std::string json = slurp("fixtures/racing_header_f1_final.json");

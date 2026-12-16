@@ -365,13 +365,15 @@ int64_t F1App::due_(Read r, int64_t now) const {
   // From the last good read; failures wait on hosts.
   auto after = [this, i](uint32_t ms) { return this->ok_[i] == 0 ? 0 : this->ok_[i] + (int64_t) (ms / 1000); };
   auto later = [](int64_t a, int64_t b) { return a > b ? a : b; };
-  const F1Host &espn = this->host_[HOST_ESPN], &jolpica = this->host_[HOST_JOLPICA];
+  const F1Host &jolpica = this->host_[HOST_JOLPICA];
+  // Its own ESPN wait, or Game Day's.
+  const int64_t espn_until = later(this->host_[HOST_ESPN].wait_until, app_espn_wait_until(now));
   switch (r) {
     case Read::HEADER: {
       uint32_t ms = f1_header_poll_ms(this->live_, now);
       if (racing_on_track(this->live_.snap, now) && ms > 30000)
         ms = 30000;
-      return later(after(ms), espn.wait_until);
+      return later(after(ms), espn_until);
     }
     case Read::NEXT:
     case Read::DRIVERS:
@@ -390,13 +392,13 @@ int64_t F1App::due_(Read r, int64_t now) const {
       if (c == nullptr || c->espn_id == 0 || (this->facts_.valid && this->facts_.espn_id == c->espn_id))
         return kNever;
       const bool tried = this->facts_try_ == c->espn_id;
-      return later(tried ? this->last_[i] + 30 * 60 : 0, espn.wait_until);
+      return later(tried ? this->last_[i] + 30 * 60 : 0, espn_until);
     }
     case Read::ATHLETE: {
       const uint32_t id = this->facts_.record_athlete;
       if (!this->facts_.valid || id == 0 || this->facts_.record_code[0] != '\0')
         return kNever;
-      return later(this->athlete_try_ == id ? this->last_[i] + 30 * 60 : 0, espn.wait_until);
+      return later(this->athlete_try_ == id ? this->last_[i] + 30 * 60 : 0, espn_until);
     }
     case Read::WEATHER: {
       int32_t lat, lon;
@@ -413,7 +415,7 @@ int64_t F1App::due_(Read r, int64_t now) const {
       // Jolpica out and the header's weekend over.
       if (!this->jolpica_out_() || !weekend_over(this->head_sched_, now))
         return kNever;
-      return later(this->last_[i] == 0 ? 0 : this->last_[i] + 6 * kHour, espn.wait_until);
+      return later(this->last_[i] == 0 ? 0 : this->last_[i] + 6 * kHour, espn_until);
     default:
       return kNever;
   }

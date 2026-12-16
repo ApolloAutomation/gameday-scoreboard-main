@@ -46,7 +46,7 @@ A minor league team's scores come from MLB's stats service instead of ESPN, on t
 
 An AHL or ECHL team's scores come from HockeyTech instead of ESPN, on the same schedule, and HockeyTech is kept apart the same way: if it fails or refuses the panel, only the AHL and the ECHL wait. See [Hockey: AHL and ECHL](/using/minor-league-hockey/).
 
-A golf tour or a racing series is followed like a team, with its tournament or race weekend in place of a game, on its own update schedule. See [Golf](/using/golf/) and [Racing](/using/racing/).
+A golf tour or a racing series is followed like a team, with its tournament or race weekend in place of a game, on its own update schedule. See [Golf](/using/golf/) and [Racing](/using/racing/). Coming in the next release: the [Golf display](/using/golf/#the-golf-display) and the [NASCAR display](/using/racing/#the-nascar-display) put a tour's leaderboard or NASCAR's running order on the panel without changing your team, with up to four golfers or drivers you follow.
 
 Your team is always on the left of the board.
 
@@ -82,7 +82,7 @@ While the panel follows a game, it doesn't switch to big plays in other games an
 
 The league buttons under the mode buttons pick the leagues. Until you pick any, Live games follows the leagues of your team and your favorites, and the page says so. Tap a league to choose by hand; **Back to automatic** goes back to following your team and favorites. At least one league stays on.
 
-Live games doesn't follow golf or racing. There are no Golf, Formula 1 or NASCAR league buttons, and a golf tour or a racing series as your team doesn't add golf or racing to the automatic leagues.
+Live games doesn't follow golf or racing. There are no Golf, Formula 1 or NASCAR league buttons, and a golf tour or a racing series as your team doesn't add golf or racing to the automatic leagues. With the next release, the Golf and NASCAR displays show them whatever the mode: tap **Golf** or **NASCAR** under **On the panel** in Quick settings.
 
 A **MiLB** button follows minor league games at all four levels, Triple-A to Single-A, together; you can't pick one level. A minor league team as your team or a favorite adds MiLB to the automatic leagues. If MLB's stats service fails or refuses the panel, the other leagues are still checked and MiLB waits its turn.
 

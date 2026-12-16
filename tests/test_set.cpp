@@ -57,7 +57,7 @@ struct Settings {
   int split{0};
   // The main area's display, and the ones the firmware has
   int display{0};
-  uint8_t displays{kGameDayOnly};
+  uint16_t displays{kGameDayOnly};
   int clocksize{0}, textsize{0}, sportview{0};
   bool areadetail{false};
   uint8_t team_league{0};
@@ -151,7 +151,7 @@ void load(Settings &s, JsonObjectConst o) {
   if (o["displays"].is<JsonArrayConst>()) {
     s.displays = 0;
     for (auto d : o["displays"].as<JsonArrayConst>())
-      s.displays |= (uint8_t) (1u << d.as<int>());
+      s.displays |= (uint16_t) (1u << d.as<int>());
   }
   num("clocksize", s.clocksize);
   num("textsize", s.textsize);
@@ -757,6 +757,21 @@ void test_parse_set() {
 
 // The edges of each limit, and the team references and lists set_cases.json
 // leaves out.
+// Two digits once the display count passes ten.
+void test_read_choice() {
+  SCHECK(read_choice("0", 13) == 0 && read_choice("9", 13) == 9, "one digit");
+  SCHECK(read_choice("10", 13) == 10 && read_choice("12", 13) == 12, "two digits below the count");
+  SCHECK(read_choice("13", 13) == -1 && read_choice("99", 13) == -1, "the count and past it");
+  SCHECK(read_choice("05", 13) == -1 && read_choice("00", 13) == -1, "a leading zero");
+  SCHECK(read_choice("100", 200) == -1 && read_choice("", 13) == -1, "three digits or none");
+  SCHECK(read_choice("-1", 13) == -1 && read_choice("1 ", 13) == -1 && read_choice("+1", 13) == -1, "signs, spaces");
+  SCHECK(read_choice("1x", 13) == -1 && read_choice("x", 13) == -1, "letters");
+  SetOp op;
+  SCHECK(!parse_set("split", std::to_string(kSplitCount), op, 16), "split stops at its count");
+  SCHECK(parse_set("split", std::to_string(kSplitCount - 1), op, 16) && op.value == kSplitCount - 1, "its last");
+  SCHECK(!parse_set("display", std::to_string(kDisplayCount), op, 16), "display stops at its count");
+}
+
 void test_set_limits() {
   SCHECK(clamp_lockon_minutes(4) == kLockonMinMinutes && clamp_lockon_minutes(5) == 5, "lockon floor");
   SCHECK(clamp_lockon_minutes(120) == 120 && clamp_lockon_minutes(121) == kLockonMaxMinutes, "lockon ceiling");
@@ -898,6 +913,7 @@ void test_live_scan_changed() {
 int run_set_tests(int &total_checks) {
   test_parse_set();
   test_set_limits();
+  test_read_choice();
   test_live_leagues();
   test_scan_leagues();
   test_live_scan_changed();

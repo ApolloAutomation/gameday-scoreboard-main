@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "app_markets.h"
+#include "app_board.h"
 #include "app_flights.h"
 #include "landmarks.h"
 #include "panel_text.h"
@@ -127,6 +128,18 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
       require(h.radius_nm > 0 && h.radius_nm <= flights::kMaxRadiusNm, "the radius is past the query's", k, v);
       require(strlen(fp.place) <= flights::kPlaceMax && strlen(fp.receiver) <= flights::kReceiverMax,
               "a name runs past its field", k, v);
+    }
+    // The Golf and NASCAR displays' follow keys
+    {
+      static BoardPrefs bp;
+      static const FieldName kField[1] = {};
+      const AppSet r = k == "golfunfollow" || k == "nascarunfollow" ? board_unfollow(bp, v)
+                                                                     : board_follow(bp, v, kField, 1);
+      if (r != AppSet::REFUSED)
+        for (const FollowPick &f : bp.follow)
+          require(strlen(f.name) < sizeof(f.name) && strlen(f.num) < sizeof(f.num), "a pick runs past its field", k,
+                  v);
+      require(board_follow_count(bp) <= kFollowMax, "more picks than fit", k, v);
     }
     SetOp op;
     if (!parse_set(k, v, op, kFavMax)) {

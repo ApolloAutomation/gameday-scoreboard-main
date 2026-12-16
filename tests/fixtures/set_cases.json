@@ -448,6 +448,8 @@
     {"name": "a markets key comes after the panel's own", "start": {"displays": [0, 2]}, "set": [["mkt", "0,TSLA"], ["display", "2"]], "expect": {"display": 2, "markets": [{"slot": 1, "sym": "SPY", "kind": "stock"}, {"slot": 2, "sym": "AAPL", "kind": "stock"}, {"slot": 3, "sym": "BTC", "kind": "crypto"}, {"slot": 4, "sym": "ETH", "kind": "crypto"}, {"slot": 5, "sym": "TSLA", "kind": "stock"}]}},
     {"name": "the second area refuses -1", "start": {"split": 3}, "set": [["split", "-1"]], "expect": {"split": 3}},
     {"name": "the second area refuses 999", "set": [["split", "999"]], "expect": {"split": 0}},
+    {"name": "the second area refuses 10 until there are that many", "start": {"split": 3}, "set": [["split", "10"]], "expect": {"split": 3}},
+    {"name": "the second area refuses a leading zero", "start": {"split": 3}, "set": [["split", "05"]], "expect": {"split": 3}},
     {"name": "the second area refuses a word", "start": {"split": 2}, "set": [["split", "abc"]], "expect": {"split": 2}},
     {"name": "the second area refuses nothing", "start": {"split": 2}, "set": [["split", ""]], "expect": {"split": 2}},
     {"name": "the second area refuses trailing letters", "set": [["split", "3x"]], "expect": {"split": 0}},

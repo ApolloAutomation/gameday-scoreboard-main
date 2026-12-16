@@ -11,6 +11,8 @@
 #include <vector>
 
 #include "app_f1.h"
+#include "app_golf.h"
+#include "app_nascar.h"
 #include "app_flights.h"
 #include "app_markets.h"
 #include "app_weather.h"
@@ -106,7 +108,7 @@ struct Run {
         drawn = tnow;
       }
       espn::AppRequest req;
-      if (!espn::app_read_due(*this->a, this->on, false, this->wait, this->last_ms, g_ms, tnow) ||
+      if (!espn::app_read_due(*this->a, this->on, false, this->wait, 0, this->last_ms, g_ms, tnow) ||
           !this->a->request(tnow, req)) {
         g_ms += 100;
         continue;
@@ -460,6 +462,52 @@ void test_f1() {
   }
 }
 
+// Golf and NASCAR: board-paced headers, seldom calendars.
+void test_boards() {
+  const int64_t kLive = 1794020400;  // 2026-11-07T03:00Z, round 3
+  Net golf = [](const espn::AppRequest &r, int64_t) {
+    return has(r.url, "scoreboard/header") ? file("golf_header_lpga_live.json") : file("golf_calendar_pga_2026.json");
+  };
+  Net golf_final = [](const espn::AppRequest &r, int64_t) {
+    return has(r.url, "scoreboard/header") ? file("golf_header_kft_final.json") : file("golf_calendar_pga_2026.json");
+  };
+  Net nascar = [](const espn::AppRequest &r, int64_t) {
+    return has(r.url, "scoreboard/header") ? file("racing_header_nascar_final.json")
+                                            : file("racing_calendar_nascar_2026.json");
+  };
+  Net down = [](const espn::AppRequest &, int64_t) { return fail(0, 10000); };
+  Net refused = [](const espn::AppRequest &, int64_t) { return fail(429); };
+  struct Case {
+    const char *name;
+    bool golf;
+    int64_t at;
+    double fail_per_h;
+    Net net;
+  };
+  const Case cases[] = {
+      {"Golf, a round on", true, kLive, 0, golf},
+      {"Golf, after a final", true, 1791770400, 0, golf_final},
+      {"Golf, nothing answers", true, kLive, 15, down},
+      {"NASCAR, after the race", false, 1793588400, 0, nascar},
+      {"NASCAR, refused", false, kLive, 15, refused},
+  };
+  for (const Case &c : cases) {
+    espn::GolfApp g;
+    espn::NascarApp n;
+    espn::App *a = c.golf ? (espn::App *) &g : (espn::App *) &n;
+    a->shown(true);
+    Run run;
+    run.a = a;
+    run.epoch0 = c.at;
+    run.go(kRun, c.net);
+    run.check(c.name, kRun, c.fail_per_h);
+    size_t cal = 0;
+    for (const auto &kv : run.reads)
+      cal += kv.second.size();
+    QCHECK(c.fail_per_h > 0 || cal <= kRun / 60 + 2, "%s: %zu reads", c.name, cal);
+  }
+}
+
 }  // namespace
 
 int run_app_poll_tests(int &total_checks) {
@@ -482,6 +530,7 @@ int run_app_poll_tests(int &total_checks) {
   test_flights();
   test_markets();
   test_f1();
+  test_boards();
   home->set("flyhome", "none");
   env = saved;
   total_checks += checks;
