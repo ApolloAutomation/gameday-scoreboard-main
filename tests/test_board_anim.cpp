@@ -11,6 +11,7 @@
 #include "course_scene.h"
 #include "scene_render.h"
 #include "sky.h"
+#include "split.h"
 
 using namespace espn;
 using namespace board_check;
@@ -99,6 +100,10 @@ void test_golf_detector() {
   fin.winner = row(9, "Champion", 18, -20);
   ACHECK(golf_cue(p, fin, 7, &c) == AnimKind::GOLF_WIN && c.say == "WINNER!" && c.score == "CHAMPION -20", "win");
   ACHECK(golf_cue(fin, fin, 7, nullptr) == AnimKind::NONE, "a final read again: none");
+  // Final first, its winner a read later
+  const CueView tied = view(2, 0);
+  ACHECK(golf_cue(p, tied, 7, nullptr) == AnimKind::NONE, "final, winner unknown: none");
+  ACHECK(golf_cue(tied, fin, 0, &c) == AnimKind::GOLF_WIN && c.score == "CHAMPION -20", "the winner a read later");
   CueView bad = b;
   bad.valid = false;
   ACHECK(golf_cue(a, bad, 7, nullptr) == AnimKind::NONE && golf_cue(bad, b, 7, nullptr) == AnimKind::NONE, "unread");
@@ -120,6 +125,7 @@ void test_nascar_detector() {
   fin.winner = row(4, "Fastest", 0, 0);
   ACHECK(nascar_cue(view(1, 3), fin, 3, &c) == AnimKind::RACE_WIN && c.say == "WINNER!" && c.score == "FASTEST", "win");
   ACHECK(nascar_cue(fin, fin, 4, nullptr) == AnimKind::NONE, "final again");
+  ACHECK(nascar_cue(view(2, 4), fin, 4, nullptr) == AnimKind::RACE_WIN, "the winner a read after the final");
 }
 
 void test_gate() {
@@ -130,14 +136,30 @@ void test_gate() {
   x.main = false;
   ACHECK(!app_cue_ok(x), "not the main display");
   x = g;
-  x.still = true;
-  ACHECK(!app_cue_ok(x), "night hours, Off or dim");
+  x.dim = true;
+  ACHECK(!app_cue_ok(x), "Off or dim");
   x = g;
   x.area2_live = true;
   ACHECK(!app_cue_ok(x), "a live game in the second area");
   x = g;
   x.busy = true;
   ACHECK(!app_cue_ok(x), "a scene or splash up");
+  // The second area's view and its busy, composed
+  struct Case {
+    AreaView v;
+    bool busy, live;
+  };
+  const Case cases[] = {
+      {AreaView::LIVE, false, true},   {AreaView::LIVE, true, true},     {AreaView::GAME, true, true},
+      {AreaView::GAME, false, false},  {AreaView::TEAM, true, true},     {AreaView::TEAM, false, false},
+      {AreaView::DETAIL, true, true},  {AreaView::APP, true, true},      {AreaView::APP, false, false},
+      {AreaView::CLOCK, true, false},  {AreaView::SCORES, true, false},  {AreaView::NONE, true, false},
+  };
+  for (const Case &k : cases) {
+    x = g;
+    x.area2_live = area_live(k.v, k.busy);
+    ACHECK(app_cue_ok(x) == !k.live, "second area %s, busy %d", area_view_key(k.v), (int) k.busy);
+  }
 }
 
 void test_app_cues() {
@@ -151,14 +173,20 @@ void test_app_cues() {
     a.cue_step(view(1, 8), "e1", t + 60);
     ACHECK(a.cue(c) && c.args.kind == AnimKind::GOLF_LEAD, "a lead change");
     ACHECK(!a.cue(c), "taken once");
-    a.cue_step(view(1, 7), "e1", t + 120);
-    ACHECK(!a.cue(c), "another within 90 s: none");
-    a.cue_step(view(1, 8), "e1", t + 240);
+    // Dropped by the gate: the next still plays
+    a.cue_step(view(1, 7), "e1", t + 90);
+    ACHECK(a.cue(c), "a dropped cue spends no time");
+    a.cue_played(c.args.kind);
+    a.cue_step(view(1, 8), "e1", t + 120);
+    ACHECK(!a.cue(c), "another within 90 s of one played: none");
+    a.cue_step(view(1, 7), "e1", t + 240);
     ACHECK(a.cue(c), "after 90 s");
+    a.cue_played(c.args.kind);
     CueView fin = view(2, 8);
     fin.winner = row(8, "Champion", 18, -20);
     a.cue_step(fin, "e1", t + 250);
     ACHECK(a.cue(c) && c.args.kind == AnimKind::GOLF_WIN, "a win waits for nothing");
+    a.cue_played(c.args.kind);
     // Another event, or a long gap: a first read again
     a.cue_step(view(1, 5), "e2", t + 400);
     a.cue_step(view(1, 6), "e2", t + 600);
@@ -189,13 +217,13 @@ void test_app_cues() {
     // A race's reads: a new leader, then the finish
     NascarApp a;
     a.setup();
-    auto body = [](bool swap, bool final) {
+    auto body = [](bool swap, bool final, int lap = 143) {
       JsonDocument doc;
       deserializeJson(doc, slurp("fixtures/racing_header_nascar_final.json"));
       JsonObject ev = doc["sports"][0]["leagues"][0]["events"][0];
       JsonArray cs = ev["competitors"].as<JsonArray>();
       if (!final) {
-        ev["fullStatus"]["period"] = 143;
+        ev["fullStatus"]["period"] = lap;
         JsonObject type = ev["fullStatus"]["type"];
         type["name"] = "STATUS_IN_PROGRESS";
         type["state"] = "in";
@@ -229,6 +257,23 @@ void test_app_cues() {
            "a new leader: %s", c.score.c_str());
     read(body(false, true), now + 150);
     ACHECK(a.cue(c) && c.args.kind == AnimKind::RACE_WIN && c.say == "WINNER!", "the winner");
+    // An edge's older copy, taken the third time
+    NascarApp o;
+    o.setup();
+    auto read2 = [&](const std::string &b, int64_t when) {
+      ACHECK(o.share(League::NASCAR), "shared");
+      ACHECK(read_body(o, b, when), "parsed");
+      o.apply(true, when);
+      AppCue x;
+      return o.cue(x) ? x.args.kind : AnimKind::NONE;
+    };
+    read2(body(false, false, 140), now);
+    ACHECK(read2(body(true, false, 150), now + 30) == AnimKind::RACE_PASS, "a pass");
+    ACHECK(read2(body(false, false, 140), now + 60) == AnimKind::NONE, "older, kept out");
+    ACHECK(read2(body(false, false, 140), now + 90) == AnimKind::NONE, "older again, kept out");
+    ACHECK(read2(body(false, false, 140), now + 200) == AnimKind::NONE, "the third older copy: no pass");
+    ACHECK(read2(body(true, false, 151), now + 330) == AnimKind::NONE, "the current read after it: no pass");
+    ACHECK(read2(body(false, false, 155), now + 460) == AnimKind::RACE_PASS, "then cues again");
   }
 }
 
@@ -320,6 +365,37 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
       const bool clear = x0 + iw <= k.x || x0 >= k.x + k.w || y1 <= k.y || t.y >= k.y + k.h;
       ACHECK(clear, "%s %s %dx%d: \"%s\" under the scene", what, lb_card_key(d.card), d.w, d.h, t.text.c_str());
     }
+    // Never between a table row's labels
+    for (const AppText &t : d.f.texts) {
+      int x0 = t.x, x1 = t.x + t.w, n = 0;
+      for (const AppText &u : d.f.texts)
+        if (u.y == t.y) {
+          x0 = std::min<int>(x0, u.x);
+          x1 = std::max<int>(x1, u.x + u.w);
+          n++;
+        }
+      const int y1 = t.y + esphome::gameday::font_rows(t.font);
+      ACHECK(n < 2 || y1 <= k.y || t.y >= k.y + k.h || k.x >= x1 || k.x + k.w <= x0,
+             "%s %s %dx%d: box %d,%d %dx%d inside the row at %d", what, lb_card_key(d.card), d.w, d.h, k.x, k.y, k.w,
+             k.h, t.y);
+    }
+    // Cell text alone never moves it
+    AppFrame again = d.f;
+    bool rows = false;
+    for (AppText &t : again.texts) {
+      int n = 0;
+      for (const AppText &u : d.f.texts)
+        n += u.y == t.y;
+      if (n < 2)
+        continue;
+      rows = true;
+      t.text = t.text.size() > 1 ? t.text.substr(0, 1) : t.text + "00";
+    }
+    if (rows) {
+      const AppBox b = lb_free_box(again, d.w, d.h);
+      ACHECK(b.x == k.x && b.y == k.y && b.w == k.w && b.h == k.h, "%s %s %dx%d: box moved with text", what,
+             lb_card_key(d.card), d.w, d.h);
+    }
     for (size_t i = 0; i < d.f.rows.name.size(); i++) {
       const int y = esphome::gameday::rows_y((int) i);
       const auto cells = esphome::gameday::rows_cells(d.w, d.f.rows.value_narrow, d.f.rows.cols);
@@ -349,6 +425,39 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
     paint(s1, 600, true);
     ACHECK(a0 != a1, "%s %dx%d: it moves", what, d.w, d.h);
     ACHECK(s0 == s1 && s0 == a0, "%s %dx%d: still holds its first frame", what, d.w, d.h);
+  }
+}
+
+// At night the green still reads from the fairway
+void test_night_green() {
+  const int W = 64, H = 32;
+  for (int elev : {45, -30}) {
+    AppSky s;
+    s.w = W;
+    s.h = H;
+    s.elev = (int8_t) elev;
+    s.scene = kSkyGreen;
+    s.home = 7;
+    s.seed = 11;
+    std::vector<uint16_t> buf((size_t) W * H);
+    Px565 p;
+    p.px = buf.data();
+    p.w = p.stride = W;
+    p.h = H;
+    p.clip = PxBox{0, 0, (int16_t) W, (int16_t) H};
+    sky_paint(p, s, 0);
+    auto lum = [&](int x0, int x1, int y0, int y1) {
+      int sum = 0, n = 0;
+      for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++, n++) {
+          const uint16_t c = buf[(size_t) y * W + x];
+          sum += (2 * ((c >> 11) << 3) + 5 * (((c >> 5) & 63) << 2) + ((c & 31) << 3)) / 8;
+        }
+      return sum / n;
+    };
+    // The green right of the pin; fairway far left
+    const int green = lum(52, 55, 27, 28), fairway = lum(4, 20, 22, 28);
+    ACHECK(green - fairway >= 12 && fairway >= 16, "elev %d: green %d, fairway %d", elev, green, fairway);
   }
 }
 
@@ -420,6 +529,7 @@ int run_board_anim_tests(int &total_checks) {
   test_gate();
   test_app_cues();
   test_course_scenes();
+  test_night_green();
   test_scene_boxes();
   app_env() = AppEnv{};
   total_checks += checks;

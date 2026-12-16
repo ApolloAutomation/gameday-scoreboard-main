@@ -114,6 +114,7 @@ class BoardApp : public App {
   uint32_t redraw_ms() const override { return this->redraw_; }
   void shown(bool on) override;
   bool cue(AppCue &out) override;
+  void cue_played(AnimKind k) override;
   bool anim_on() const { return this->prefs_.anim_off == 0; }
   // One read's view against the last; cue() takes its cue
   void cue_step(const CueView &cur, const std::string &event, int64_t now);

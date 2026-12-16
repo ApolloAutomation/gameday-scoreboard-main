@@ -299,6 +299,14 @@ AppBox lb_free_box(const AppFrame &f, int w, int h) {
       taken.push_back(R{x - 2, y - 2, x + bw + 2, y + bh + 2});
   };
   for (const AppText &t : f.texts) {
+    // A table row's labels: whole cells, gaps too
+    bool row = false;
+    for (const AppText &u : f.texts)
+      row = row || (&u != &t && u.y == t.y);
+    if (row) {
+      take(t.x, t.y, t.w, font_rows(t.font));
+      continue;
+    }
     const int iw = std::min<int>(t.w, (int) glyphs(t.text) * font_px(t.font));
     const int x = t.align == AppAlign::LEFT ? t.x : t.align == AppAlign::RIGHT ? t.x + t.w - iw : t.x + (t.w - iw) / 2;
     take(x, t.y, iw, font_rows(t.font));
@@ -365,10 +373,15 @@ static void put_cue(AppCue *out, AnimKind k, const char *say, const CueRow &who,
     out->score += (out->score.empty() ? "" : " ") + std::string(who.score);
 }
 
+// The winner just known, the final's first read or later
+static bool won(const CueView &prev, const CueView &cur) {
+  return cur.phase == 2 && cur.winner.id != 0 && !(prev.phase == 2 && prev.winner.id != 0);
+}
+
 AnimKind golf_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out) {
   if (!prev.valid || !cur.valid)
     return AnimKind::NONE;
-  if (cur.phase == 2 && prev.phase != 2 && cur.winner.id != 0) {
+  if (won(prev, cur)) {
     put_cue(out, AnimKind::GOLF_WIN, "WINNER!", cur.winner, true);
     return AnimKind::GOLF_WIN;
   }
@@ -393,7 +406,7 @@ AnimKind golf_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue
 AnimKind nascar_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out) {
   if (!prev.valid || !cur.valid)
     return AnimKind::NONE;
-  if (cur.phase == 2 && prev.phase != 2 && cur.winner.id != 0) {
+  if (won(prev, cur)) {
     put_cue(out, AnimKind::RACE_WIN, "WINNER!", cur.winner, false);
     return AnimKind::RACE_WIN;
   }
@@ -442,6 +455,12 @@ bool BoardApp::cue(AppCue &out) {
   return true;
 }
 
+// The 90 s count from a cue that played
+void BoardApp::cue_played(AnimKind k) {
+  if (k != AnimKind::GOLF_WIN && k != AnimKind::RACE_WIN)
+    this->cue_last_ = this->cue_read_;
+}
+
 AppSet BoardApp::anim_key_(const std::string &value) {
   if (value != "0" && value != "1")
     return AppSet::REFUSED;
@@ -469,8 +488,6 @@ void BoardApp::cue_step(const CueView &cur, const std::string &event, int64_t no
     if (k != AnimKind::NONE && (win || this->cue_last_ == 0 || now - this->cue_last_ >= 90)) {
       this->cue_ = std::move(c);
       this->cue_pending_ = true;
-      if (!win)
-        this->cue_last_ = now;
     }
   }
   if (cur.lead.id != 0)
@@ -691,14 +708,19 @@ void BoardApp::apply(bool ok, int64_t now) {
     return;
   }
   // An edge's older copy: kept out, twice at most.
-  if (this->found_ > 0 && this->read_older_() && this->stale_reads_ < 2) {
+  const bool older = this->found_ > 0 && this->read_older_();
+  if (older && this->stale_reads_ < 2) {
     this->stale_reads_++;
     return;
   }
   this->stale_reads_ = 0;
   this->refresh_ = false;
   this->header_take_(now);
-  this->cue_check_(now);
+  // An older copy taken: the next read starts over
+  if (older)
+    this->disarm_();
+  else
+    this->cue_check_(now);
 }
 
 void BoardApp::state(JsonObject out, int64_t now) const {

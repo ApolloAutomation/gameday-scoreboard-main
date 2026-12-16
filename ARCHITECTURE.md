@@ -430,11 +430,14 @@ since ESPN's flag field for NASCAR is unproven.
 Their animations sit behind one switch per display (`BoardPrefs::anim_off`,
 the blob's old pad byte, so blobs saved before it load with animations on;
 set keys `golfanim` and `nascaranim`, `"anim"` in the state document). Each
-frame, `lb_free_box` finds the biggest box clear of the card's words, rows
+frame, `lb_free_box` finds the biggest box clear of the card's words (a
+label sharing its line with another, a table row's, by its whole cell, so
+the box never sits between columns or moves with their text), rows
 and art (at least 24 by 16, at most `AppSky`'s 128 by 48, under the title
 row and over the ticker), and `scene_box_` fills it with an `AppSky` whose
 `scene` is `kSkyGreen` (`paint_green` in `sky.cpp`: the home's sky, a
-fairway, a green, a waving pin flag, a ball every 12 s) or `kSkyOval`
+fairway, a green, a waving pin flag, a ball every 12 s; at night each
+colour dims to about 40% with its hue kept) or `kSkyOval`
 (`oval_paint`: a stadium-shaped track, six cars a lap every 6 s), drawn by
 the same canvas and timer as the Flight Tracker's sky, so the card's labels
 redraw only when the card does. After every header read (its own or the
@@ -443,14 +446,18 @@ leader, the winner, the followed rows' holes and score) with the last
 read's through the pure `golf_cue` and `nascar_cue`: a new sole leader
 (`GOLF_LEAD`, `RACE_PASS`), a followed golfer one hole further and a stroke
 or more better (`GOLF_BIRDIE`; two holes in one read, or a hole and its
-score in separate reads, give none), or the final with a winner
-(`GOLF_WIN`, `RACE_WIN`). Nothing is cued on a read after boot, after a
-tour, follow or switch change, after the display left the screen, after
-another event or a gap of 20 minutes; one non-winning cue per 90 s. The
-component takes it with `App::cue` right after `apply` (`app_cue_`) and plays
-it through `scene_play` only when `app_cue_ok` holds: the display is the
-main view, not still (night hours, Off or dim), no live game in the second
-area, and no scene or splash up; otherwise it is dropped. The scenes
+score in separate reads, give none), or the winner once known at the final, on its first final read or a
+later one (`GOLF_WIN`, `RACE_WIN`). Nothing is cued on a read after boot,
+after a tour, follow or switch change, after the display left the screen,
+after another event or a gap of 20 minutes, or after an edge's older copy
+was taken (the third in a row; it disarms the cues). The component takes the
+cue with `App::cue` right after `apply` (`app_cue_`) and plays it through
+`scene_play` only when `app_cue_ok` holds: the display is the main view
+(in the night hours only a busy display, a race, holds it), not dim (Off or
+dim), nothing live in the second area (`area_live` in `split.h`: a live
+games view, or a game, team, details or display view that `a2_busy_`
+holds), and no scene or splash up; otherwise it is dropped. Only a cue that
+played (`App::cue_played`) starts the 90 s before another non-winning one. The scenes
 (`course_scene.cpp`, appended `AnimKind`s, at most 4.2 s) draw their own
 backgrounds and art, trophy and car sprites in
 `firmware/art/sprites/golf.txt` and `racing.txt`, and reuse the play

@@ -2124,20 +2124,19 @@ void GamedayComponent::app_cue_(::espn::Display d) {
 #ifdef USE_LVGL
   ::espn::CueGate g;
   g.main = this->main_view_ == ::espn::MainView::APP && this->main_display_() == d;
-  g.still = ::espn::app_env().still;
-  // A live game in the second area stays in view
-  const ::espn::AreaView v = this->a2_view_;
-  g.area2_live = (v == ::espn::AreaView::GAME || v == ::espn::AreaView::TEAM || v == ::espn::AreaView::LIVE ||
-                  v == ::espn::AreaView::DETAIL) &&
-                 this->a2_busy_();
+  // At night only a busy display holds main
+  g.dim = this->idle_.dim;
+  g.area2_live = ::espn::area_live(this->a2_view_, this->a2_busy_());
   g.busy = scene_playing() || ::espn::splash_up(millis(), this->splash_ms_, this->splash_stay_ms_);
   BoardView *bv = board_view();
   if (!::espn::app_cue_ok(g) || bv == nullptr || bv->splash == nullptr) {
     ESP_LOGD(TAG, "%s: %s not played", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
     return;
   }
-  if (scene_play(bv->splash, c.args, 0xFFD000, 0, millis(), nullptr, c.say.c_str(), c.score.c_str()))
-    ESP_LOGI(TAG, "%s: %s", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
+  if (!scene_play(bv->splash, c.args, 0xFFD000, 0, millis(), nullptr, c.say.c_str(), c.score.c_str()))
+    return;
+  a->cue_played(c.args.kind);
+  ESP_LOGI(TAG, "%s: %s", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
 #endif
 }
 

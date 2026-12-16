@@ -567,7 +567,8 @@ void paint_land(const AppSky &s, uint32_t t) {
 void paint_green(const AppSky &s, uint32_t t) {
   const int W = g.w, H = g.h, hy = g.hy;
   const int lit = clampi(g.elev * 256 / 10, 0, 256), dark = clampi(-g.elev * 256 / 10, 0, 256);
-  auto shade = [&](uint32_t day) { return mix(mix(mix(day, 0x1A0A28, 160), day, lit), 0x04100A, dark * 7 / 8); };
+  // Night keeps each colour's hue, moonlit
+  auto shade = [&](uint32_t day) { return mix(mix(mix(day, 0x1A0A28, 160), day, lit), mix(day, 0x000814, 150), dark); };
   const uint32_t trees = shade(0x0E3A1C), fair_a = shade(0x2C8A3C), fair_b = shade(0x257836), green = shade(0x4CC45A);
   const int gx = W * 3 / 4, gy = H - (H / 8 < 2 ? 2 : H / 8), rx = W / 6 < 4 ? 4 : W / 6, ry = H / 10 < 2 ? 2 : H / 10;
   const int k = H >= 32 ? 2 : 1;

@@ -614,12 +614,12 @@ struct AppCue {
 // What decides whether a display's cue plays now.
 struct CueGate {
   bool main{false};        // it fills the main area
-  bool still{false};       // night hours, Off or dim
+  bool dim{false};         // Off or dim
   bool area2_live{false};  // the second area shows a live game
   bool busy{false};        // a scene or splash is up
 };
 // All must hold, else the cue is dropped.
-inline bool app_cue_ok(const CueGate &g) { return g.main && !g.still && !g.area2_live && !g.busy; }
+inline bool app_cue_ok(const CueGate &g) { return g.main && !g.dim && !g.area2_live && !g.busy; }
 
 // Main loop only, except parse (the fetch task).
 class App {
@@ -690,6 +690,8 @@ class App {
   virtual bool sky(int64_t /*now*/, SkyNow & /*out*/) const { return false; }
   // After apply: a celebration to play, taken once.
   virtual bool cue(AppCue & /*out*/) { return false; }
+  // The cue it took played
+  virtual void cue_played(AnimKind /*k*/) {}
 };
 
 // The displays this firmware has, by Display.
