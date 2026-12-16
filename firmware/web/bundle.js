@@ -83,6 +83,14 @@ let restart = "";
 let stopped = false;
 const ROTATE_OPTIONS = '<option value="30">30 s</option>'
 + Array.from({ length: 30 }, (_, i) => '<option value="' + (i + 1) * 60 + '">' + (i + 1) + " min</option>").join("");
+const ANIM_HINTS = {
+golf: "A ball flies to the pin when the lead changes, a putt drops when a golfer you follow makes a birdie or better, and a trophy rises for the winner, each across the whole panel. Between them a green with a waving flag fills the room the cards leave. They play only while Golf is on the main board, never over a live game in the second area, and hold still in the night hours and while the panel is off or dim.",
+nascar: "A car takes the lead on the straightaway when the leader changes, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. Between them cars draft round an oval in the room the cards leave. They play only while NASCAR is on the main board, never over a live game in the second area, and hold still in the night hours and while the panel is off or dim.",
+};
+const ANIM_TRIES = {
+golf: [["golflead", "New leader"], ["golfbirdie", "Birdie"], ["golfwin", "Winner"]],
+nascar: [["nascarpass", "New leader"], ["nascarwin", "Winner"]],
+};
 const boardCard = (k, title, about, extra, who, find, team) => `
       <details class="card boardcard" id="${k}Card" hidden>
         <summary><h2>${title}</h2><span class="peek sum" id="${k}Sum"></span></summary>
@@ -91,6 +99,8 @@ const boardCard = (k, title, about, extra, who, find, team) => `
         <div class="showbtns"><button class="btn primary" id="${k}Show">Show now</button><button class="btn" id="${k}Back" hidden>Back to Scoreboard</button></div>
         <div class="ctl" id="${k}AreaRow" hidden><label>Second area<small id="${k}AreaHint"></small></label><button class="btn" id="${k}Area">Show there</button></div>
         ${extra}
+        <div class="ctl"><label>Animations<small>${ANIM_HINTS[k]}</small></label><button class="sw" id="${k}Anim" aria-label="${title} animations"></button></div>
+        <div class="ctl drop"><label>Try it<small>Plays a sample now on the Scoreboard page, its name line marked SAMPLE, then the panel goes back to what it showed.</small></label><span class="trybtns">${ANIM_TRIES[k].map(([p, n]) => `<button class="btn" data-anim="${p}">${n}</button>`).join("")}</span></div>
         <div class="sub">${who}</div>
         <div class="chips follows" id="${k}Chips"></div>
         <div class="ctl"><label for="${k}Find">${find}<small id="${k}FindHint"></small></label></div>
@@ -550,6 +560,7 @@ nightstart: String, nightend: String,
 watch: (v) => v === "1", watchstay: Number, watchmine: (v) => v === "1",
 split: Number, splitteam: (v) => (v && v !== "none" ? ref(v) : {}), display: Number, full: (v) => v === "1",
 flyhome: String, flyplace: String, flyradius: String, flyreceiver: String, wxticker: (v) => v === "1", golftour: String,
+golfanim: (v) => v === "1", nascaranim: (v) => v === "1",
 live: (v) => v.split(",").filter(Boolean),
 team: (v) => ref(v),
 favs: (v) => v.split(",").filter(Boolean).map(ref),
@@ -3197,6 +3208,7 @@ $("#" + k + "AreaHint").textContent = there
 : "Puts " + B.name + " in " + area + " while the main board shows something else.";
 }
 if (k === "golf") card.querySelectorAll("[data-tour]").forEach((x) => setOn(x, x.dataset.tour === tour, "aria-pressed"));
+setOn($("#" + k + "Anim"), boardAnimOn(k), "aria-checked");
 const list = boardFollows(k);
 const max = b.max || 4;
 const chips = $("#" + k + "Chips");
@@ -3230,8 +3242,11 @@ const n = list.length;
 const sum = [k === "golf" ? series : "", n ? (k === "golf" ? "following " : "Following ") + n : "", on ? "on the panel" : ""].filter(Boolean).join(" · ");
 $("#" + k + "Sum").textContent = sum.charAt(0).toUpperCase() + sum.slice(1);
 };
+const boardAnimOn = (k) => (S && S[k + "anim"] !== undefined ? S[k + "anim"] : !!(S && S[k] && S[k].anim !== false));
 for (const k of Object.keys(BOARDS)) {
 const B = BOARDS[k];
+$("#" + k + "Anim").setAttribute("role", "switch");
+$("#" + k + "Anim").onclick = () => setGD({ [k + "anim"]: boardAnimOn(k) ? 0 : 1 });
 $("#" + k + "Show").onclick = () => { pickShowing("display:" + B.id); toast(B.name + " is going on the panel"); };
 $("#" + k + "Back").onclick = () => { pickShowing("Scoreboard"); toast("Back to the scoreboard"); };
 $("#" + k + "Area").onclick = () => {

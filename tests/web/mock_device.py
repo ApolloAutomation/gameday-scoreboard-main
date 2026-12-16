@@ -13,7 +13,8 @@ components/gameday/gameday.cpp:
                          playerdel= keep the favorite players in their slots, as players.h does,
                          and prop= and propdel= the player props in theirs, as props.h does)
   POST /gameday/action   400 without do=, 404 for a name the firmware does not know
-                         (anim takes play=pass|run|ret|fg|pat|two|tworun|hr|soccer|hockey;
+                         (anim takes play=pass|run|ret|fg|pat|two|tworun|hr|soccer|hockey, and
+                         golflead|golfbirdie|golfwin|nascarpass|nascarwin;
                          field shows the live game's Field view or a sample);
                          power_ok sets health.power back to "ok"
   GET  /gameday/wifi     the saved networks (components/saved_networks), names only
@@ -164,7 +165,7 @@ def weather_doc():
 
 def board_doc(kind):
     """BoardApp::state() before any read: nobody followed, nothing listed."""
-    doc = {"max": FOLLOW_MAX, "follow": [], "field": [], "phase": "none"}
+    doc = {"max": FOLLOW_MAX, "anim": True, "follow": [], "field": [], "phase": "none"}
     return {"tour": "pga", **doc} if kind == "golf" else doc
 
 
@@ -175,8 +176,12 @@ def board_name(v):
 
 
 def board_set(kind, k, v):
-    """GolfApp::set() and NascarApp::set(): the tour, and up to four followed by id."""
+    """GolfApp::set() and NascarApp::set(): the tour, the animations and up to four followed by id."""
     b = STATE.setdefault(kind, board_doc(kind))
+    if k in ("golfanim", "nascaranim"):
+        if v in ("0", "1"):
+            b["anim"] = v == "1"
+        return
     if k == "golftour":
         if v in ("pga", "lpga") and v != b.get("tour"):
             # Another tour: its own event and field
