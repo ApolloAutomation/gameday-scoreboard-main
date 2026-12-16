@@ -131,6 +131,12 @@ int main(int argc, char **argv) {
     if (only == "nascar")
       return 0;
   }
+  if (only.empty() || only == "creators") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d Creator Stats cards\n", render_creator_views(dir, review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "creators")
+      return 0;
+  }
   // Golf's and NASCAR's: the Try it, then a name
   for (const ScenePlay &p : kCoursePlays) {
     if (!only.empty() && only != p.play && only != "course")

@@ -12,6 +12,7 @@
 
 #include "app_f1.h"
 #include "app_flights.h"
+#include "app_creators.h"
 #include "app_markets.h"
 #include "app_weather.h"
 #include "espn_parse.h"
@@ -95,6 +96,17 @@ void fits(const char *what, const std::string &url, const std::string &agent, co
   note(what, left);
   RCHECK(left >= 0, "%s misses the %d-byte send buffer by %d bytes (request line %d, User-Agent line %d): %s", what,
          g_tx, -left, line, header, url.c_str());
+}
+
+// Line, Host and every header, as Creator Stats sends them.
+void fits_all(const char *what, const espn::AppRequest &r) {
+  const size_t host = r.url.find("://") + 3, slash = r.url.find('/', host);
+  int n = (int) (strlen("GET ") + r.url.size() - slash + strlen(" HTTP/1.1\r\n"));
+  n += (int) (strlen("Host: \r\n") + slash - host + strlen("Accept: application/json\r\n"));
+  for (const espn::AppHeader &h : r.headers)
+    n += (int) (h.name.size() + 2 + h.value.size() + 2);
+  note(what, g_tx - (n + 2));
+  RCHECK(n + 2 <= g_tx, "%s: %d bytes of headers miss the %d-byte send buffer: %s", what, n + 2, g_tx, r.url.c_str());
 }
 
 std::string agent_of(const espn::AppRequest &r) {
@@ -212,6 +224,29 @@ void others(const std::string &version) {
     fits("F1 Jolpica", f1_jolpica_url(r), espn::f1_met_agent(version));
   fits("F1 circuit", f1_circuit_url(123), ua);
   fits("F1 athlete", f1_athlete_url(4665), ua);
+
+  // Creator Stats: the longest of each, its key header too
+  const std::string wide = "\xE3\x81\x82";  // a letter of three bytes
+  std::string yt = "@";
+  while (yt.size() + wide.size() <= creators::kHandleMax)
+    yt += wide;
+  const std::string longest[] = {"0,yt," + yt,
+                                 "0,bs," + std::string(51, 'a') + ".example",
+                                 "0,md," + std::string(30, 'u') + "@" + std::string(23, 'h') + ".example",
+                                 "0,gh," + std::string(39, 'o') + "/" + std::string(22, 'r'),
+                                 "0,yt,youtube.com/user/" + std::string(30, 'n'),
+                                 "0,yt,UCaaaaaaaaaaaaaaaaaaaaaa"};
+  for (const std::string &v : longest) {
+    creators::CreatorsApp c;
+    c.setup();
+    c.set("crytkey", "AIza" + std::string(35, 'x'));
+    RCHECK(c.set("cr", v) == AppSet::CHANGED, "refused %s", v.c_str());
+    c.shown(true);
+    espn::AppRequest r;
+    RCHECK(c.request(kNow, r), "no read for %s", v.c_str());
+    fits("Creator Stats", r.url, agent_of(r));
+    fits_all("Creator Stats, all headers", r);
+  }
 }
 
 }  // namespace

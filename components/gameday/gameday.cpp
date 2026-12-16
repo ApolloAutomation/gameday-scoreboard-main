@@ -82,8 +82,8 @@ bool boot_was_planned() { return ::espn::boot_log_valid(boot_log) && boot_log.pl
 // curl's, which ESPN's edge accepts (poll_timing.h).
 static const char *const USER_AGENT = ::espn::kUserAgent;
 // Log names, indexed by Source.
-static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN",    "MLB",     "HockeyTech", "F1",    "Markets",
-                                                             "Flights", "Weather", "Golf",       "NASCAR"};
+static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN",    "MLB",     "HockeyTech", "F1",     "Markets",
+                                                             "Flights", "Weather", "Golf",       "NASCAR", "Creators"};
 
 static const uint32_t MINUTE = 60 * 1000;
 static const uint32_t SCHEDULE_INTERVAL = 6 * 60 * MINUTE;
@@ -3410,6 +3410,9 @@ std::shared_ptr<http_request::HttpContainer> GamedayComponent::open_(const std::
       if (ra > most)
         most = ra;
     }
+    // A display that reads why it was turned away
+    if (app != nullptr && app->errors && container->status_code >= 400 && container->status_code <= 404)
+      return container;
     container->end();
     return nullptr;
   }
@@ -6490,9 +6493,11 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
       held = -1;  // the board's read comes first
       continue;
     }
-    Job &j = this->new_job_();
-    if (!a->request(tnow, j.app_req))
+    ::espn::AppRequest req;
+    if (!a->request(tnow, req))
       continue;
+    Job &j = this->new_job_();
+    j.app_req = std::move(req);
     this->app_times_.started(d);
     this->app_last_ms_[i] = now | 1;
     j.generation = this->app_gen_[i];
@@ -8408,7 +8413,8 @@ void GamedayComponent::apply_set_(const std::vector<std::pair<std::string, std::
   for (const auto &p : kv) {
     if (!::espn::parse_set(p.first, p.second, op, FAV_MAX)) {
       if (!this->app_set_(p.first, p.second))
-        ESP_LOGW(TAG, "Ignoring %s=%s", p.first.c_str(), p.second.c_str());
+        ESP_LOGW(TAG, "Ignoring %s=%s", p.first.c_str(),
+                 ::espn::app_log_value(::espn::app_slots(), p.first, p.second));
       else
         dirty = true;
       continue;
