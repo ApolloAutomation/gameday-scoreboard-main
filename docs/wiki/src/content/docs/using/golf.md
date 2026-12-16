@@ -7,14 +7,10 @@ sidebar:
 
 There are two ways to have golf on the panel:
 
-- **The Golf display**, coming in the next release: a tour's leaderboard on a page of its own, which can fill the panel, with up to four golfers you follow wherever they stand. Your team stays as it is. See [The Golf display](#the-golf-display).
+- **The Golf display**: a tour's leaderboard on a page of its own, which can fill the panel, with up to four golfers you follow wherever they stand. Your team stays as it is. See [The Golf display](#the-golf-display).
 - **A tour as your team**, in **My team**, the way the rest of this page describes, with the scoreboard's ticker and Home Assistant's **Game Status**. See [Following a tour](#following-a-tour).
 
 ## The Golf display
-
-:::note[Coming in the next release]
-The Golf display, its card on the device page and the **On the panel** row in Quick settings come with the next release.
-:::
 
 The Golf display shows the PGA Tour or the LPGA Tour on the board or in the [second area](/using/panel-sizes/#the-second-area), whatever team you follow, the way the [F1 display](/using/f1/) shows Formula 1. During a tournament it shows the leaderboard and the golfers you follow. Between tournaments it shows the next event and the last winner. It needs no account, sign-up or key.
 
@@ -39,7 +35,7 @@ The **Golf** card, after the Panel card, holds Golf's settings:
 | **Show now**, **Back to Scoreboard** | Puts Golf on the board, or the scoreboard back. |
 | **Second area**: **Show there** | On two rows of two and three or four panels in a row: puts Golf in the second area while the board shows something else. |
 | **Tour** | **PGA Tour**, where it starts, or **LPGA Tour**. A change starts the leaderboard over from the new tour and keeps the golfers you follow. |
-| **Animations** | Coming in the next release. Celebrations across the panel and a small green beside the cards. See [Animations](#animations). Its **Try it** buttons play each one now. |
+| **Animations** | Celebrations across the panel and a small green beside the cards. See [Animations](#animations). Its **Try it** buttons play each one now. |
 | **Golfers you follow** | Up to four, each with their place, score and holes played while they're on the leaderboard, like "Chanettee Wannasaen T15 -8 thru 14". The × stops following them. |
 | **Find a golfer** | Search by name. See [Following golfers](#following-golfers). |
 
@@ -61,10 +57,6 @@ The display turns through cards, depending on where the tournament is:
 | During a round, and between rounds | **Leaderboard** for 20 seconds, then **Following** for 8 seconds while a golfer you follow is on the leaderboard. |
 | Up to 2 days after the last round | **Final** for 15 seconds, then the leaderboard for 10 and Following for 8. |
 | Before a tournament and between tournaments | **Next** for 15 seconds, then **Last event** for 10 seconds once the panel has seen a final. |
-
-:::note[Coming in the next release]
-The small green in the pictures below comes with the next release. See [Animations](#animations).
-:::
 
 **Leaderboard.** The round on top, like "Round 3", and the tournament's name on the left of it on 128 wide. Under them six rows with the place, the last name and the score to par, and on 128 wide the holes played, as on the [golf board](#during-a-round). A golfer you follow is in gold. When some are further down, the first of them takes the last row, with their own place, like "15".
 
@@ -122,10 +114,6 @@ The small green in the pictures below comes with the next release. See [Animatio
 The ticker has the tournament as on the [golf board](#during-a-round), then "Next:" with the tour's next event once known, and on Next and Last event "Last:" with the last winner. Before the panel has read anything the board says "Golf" and the ticker "Reading the PGA Tour schedule". With no event listed or on the schedule, it says "No PGA Tour events listed". While a tournament is under way with nobody listed yet, the ticker names the event.
 
 ### Animations
-
-:::note[Coming in the next release]
-The Golf display's animations and its **Animations** switch come with the next release.
-:::
 
 While Golf is on the main board, three moments play a short pixel-art scene across the whole panel, with a caption across the top:
 
@@ -269,7 +257,7 @@ Home Assistant's **Game Status** reads like "TOTO Japan Classic | Round 3 | Lead
 
 A tour as your team follows the tour, not a player. Not there yet:
 
-- Following a golfer with a tour as your team. The [Golf display](#following-golfers), coming in the next release, follows up to four.
+- Following a golfer with a tour as your team. The [Golf display](#following-golfers) follows up to four.
 - A tour as a favorite. The **Golf** tab is hidden while you add a favorite. See [Favorite teams](/using/favorites/).
 - Golf in **Live games**. Its league buttons and the **On now** tab leave golf out.
 - Other tours, like the DP World Tour, the PGA Tour Champions, the Korn Ferry Tour or LIV Golf.

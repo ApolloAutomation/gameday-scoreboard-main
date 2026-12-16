@@ -5,10 +5,6 @@ sidebar:
   order: 10.95
 ---
 
-:::note[Coming in the next release]
-Creator Stats, its card on the device page and everything on this page come with the next release.
-:::
-
 Creator Stats puts the counts of up to six of your own accounts on the panel, one account at a time: a YouTube channel's subscribers, views and videos, a Bluesky or Mastodon account's followers and posts, and a GitHub user's followers or a GitHub project's stars and forks. It shows on the main board or in the [second area](/using/panel-sizes/#the-second-area), whatever team you follow.
 
 Bluesky, Mastodon and GitHub need no account, sign-up or key. YouTube needs a free key of your own from Google, which takes a few minutes to make. See [Getting a YouTube key](#getting-a-youtube-key).
