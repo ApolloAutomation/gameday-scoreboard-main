@@ -1136,6 +1136,11 @@
     const input = $("#" + key);
     input.onchange = () => { if (/^\d\d:\d\d$/.test(input.value)) setGD({ [key]: input.value }); };
   });
+  // What lights a dark panel, by main display
+  const WAKES = { f1: "an F1 session is on", nascar: "a NASCAR race is on", markets: "a market you listed opens", flights: "a plane comes near",
+    weather: "the National Weather Service has a warning or a watch out for home" };
+  const darkLine = (key) => key === "golf" ? "The panel stays dark while Golf is on the main board: golf doesn't light it."
+    : "The panel is dark until " + (WAKES[key] || "a game you follow starts") + ".";
   const renderIdle = () => {
     // Firmware from before the setting leaves idle out.
     $("#idleCtls").hidden = $("#nightCtls").hidden = !S || S.idle === undefined;
@@ -1157,9 +1162,7 @@
     }
     const now = { clock: "the clock", scores: "recent scores", today: "today's game", logo: "your team's logo" }[S.idle_view];
     const main = ((S.displays || []).find((d) => d.id === Number(S.display || 0)) || {}).key;
-    const wakes = { f1: "an F1 session is on", nascar: "a NASCAR race is on", markets: "a market you listed opens", flights: "a plane comes near",
-      weather: "the National Weather Service has a warning or a watch out for home" }[main];
-    $("#idleNow").textContent = S.dark ? "The panel is dark until " + (wakes || "a game you follow starts") + "."
+    $("#idleNow").textContent = S.dark ? darkLine(main)
       : now ? "Showing " + now + (S.night_now ? ", in the night hours," : "") + " until a game you follow starts."
         : S.night_now ? "In the night hours." : "";
   };
@@ -1539,18 +1542,20 @@
   // "Showing": the panel's pages, and each display the firmware lists
   let showing = null;
   const pageOf = () => (showing && (showing.ent.value || showing.ent.state)) || "";
+  // Displays show on the Scoreboard page only
+  const toScoreboardPage = () => {
+    if (!showing || pageOf() === "Scoreboard") return;
+    post(showing.ent.id, "set", { option: "Scoreboard" }).then((ok) => {
+      if (!ok || !showing) return;
+      showing.ent = Object.assign({}, showing.ent, { value: "Scoreboard", state: "Scoreboard" });
+      renderAll();
+    });
+  };
   const pickShowing = (v) => {
     const page = pageOf();
     if (v.startsWith("display:")) {
       setGD({ display: v.slice(8) });
-      // A display shows on the Scoreboard page only
-      if (showing && page !== "Scoreboard") {
-        post(showing.ent.id, "set", { option: "Scoreboard" }).then((ok) => {
-          if (!ok || !showing) return;
-          showing.ent = Object.assign({}, showing.ent, { value: "Scoreboard", state: "Scoreboard" });
-          renderAll();
-        });
-      }
+      toScoreboardPage();
       return;
     }
     if (v === "Scoreboard" && mainDisplay() !== 0) setGD({ display: "0" });
@@ -3394,6 +3399,7 @@
     const cur = mainDisplay();
     row.querySelectorAll("button").forEach((b) => setOn(b, onPage && Number(b.dataset.id) === cur, "aria-pressed"));
     $("#onPanelNow").textContent = !onPage ? "The panel shows its " + page + " page now. Tap one to put it on the panel instead."
+      : S.dark ? darkLine((list.find((d) => d.id === cur) || {}).key) + " Tap one to switch the panel to it."
       : cur !== 0 && S.display_now === "clock" ? "The clock is up for the night hours, and " + displayName(cur) + " comes back after them."
         : "What the main board shows. Tap one to switch the panel to it.";
     const more = $("#onPanelMore");
@@ -3498,14 +3504,14 @@
               : b.read ? "No " + series + " " + B.events + " listed right now."
                 : "Nothing read yet: the panel reads " + B.what + " while " + B.name + " is on it.";
     const shown = S.display_now === d.key || S.split_now === d.key;
-    if (main && onPage) line += S.display_now === "clock" ? " The clock is up for the night hours, and " + B.name + " comes back after them." : " On the panel now.";
+    if (main && onPage) line += S.dark ? " " + darkLine(d.key) : S.display_now === "clock" ? " The clock is up for the night hours, and " + B.name + " comes back after them." : " On the panel now.";
     else if (S.split_now === d.key) line += " In " + area + " now.";
     if (b.read && !shown && Date.now() / 1000 - b.read > 30 * 60)
       line += " Last read " + dayTime(b.read) + ": the panel reads " + B.what + " only while " + B.name + " is on it.";
     $("#" + k + "Now").textContent = line;
     const on = main && onPage;
     $("#" + k + "Show").hidden = on;
-    $("#" + k + "Back").hidden = !main;
+    $("#" + k + "Back").hidden = !on;
     $("#" + k + "AreaRow").hidden = show < 0;
     if (show >= 0) {
       const there = show === d.split;
@@ -3554,7 +3560,9 @@
     $("#" + k + "Back").onclick = () => { pickShowing("Scoreboard"); toast("Back to the scoreboard"); };
     $("#" + k + "Area").onclick = () => {
       const d = ((S && S.displays) || []).find((x) => x.id === B.id);
-      if (d) setGD({ split: String(d.split) });
+      if (!d) return;
+      setGD({ split: String(d.split) });
+      toScoreboardPage();
     };
     const input = $("#" + k + "Find");
     input.oninput = () => renderPicks(k);

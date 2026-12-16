@@ -5776,6 +5776,50 @@ test("the NASCAR card follows a driver by car number and says the lap", async ({
   await expect(page.locator("#nascarAreaRow")).toBeHidden();
 });
 
+test("with Idle display Off or dim, the cards and Quick settings say Golf leaves the panel dark", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS, golf: GOLF_LIVE, display: 5, idle: 4, idle_view: "clock", dark: true });
+  await page.goto("/");
+  const dark = "The panel stays dark while Golf is on the main board: golf doesn't light it.";
+  await expect(page.locator("#golfNow")).toHaveText("TOTO Japan Classic: Round 3. " + dark);
+  await expect(page.locator("#idleNow")).toHaveText(dark);
+  await expect(page.locator("#onPanelNow")).toHaveText(dark + " Tap one to switch the panel to it.");
+  // NASCAR lights it for a race
+  await reset(request, { displays: ALL_DISPLAYS, nascar: NASCAR_LIVE, display: 6, idle: 4, idle_view: "clock", dark: true });
+  await page.reload();
+  await expect(page.locator("#nascarNow")).toHaveText("Xfinity 500: Race lap 143/500. The panel is dark until a NASCAR race is on.");
+  await expect(page.locator("#idleNow")).toHaveText("The panel is dark until a NASCAR race is on.");
+});
+
+test("from the Clock page, Show there brings back the Scoreboard page, and Show now stands alone", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS, panels: 2, rows: 2, golf: GOLF_LIVE, display: 5 });
+  await onClockPage(page);
+  await page.goto("/");
+  const card = page.locator("#golfCard");
+  await expect(page.getByRole("combobox", { name: "Showing" })).toHaveValue("Clock");
+  // Golf is the main display, but the Clock page is up
+  await expect(card.getByRole("button", { name: "Show now" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Back to Scoreboard" })).toBeHidden();
+  await reset(request, { displays: ALL_DISPLAYS, panels: 2, rows: 2, nascar: NASCAR_LIVE });
+  await onClockPage(page);
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Showing" })).toHaveValue("Clock");
+  const toPage = page.waitForRequest((r) => r.method() === "POST"
+    && decodeURIComponent(r.url()).endsWith("/select/Select Page/set?option=Scoreboard"));
+  await page.locator("#nascarCard").getByRole("button", { name: "Show there" }).click();
+  await expectSet(request, { split: "11" });
+  await toPage;
+  await expect(page.getByRole("combobox", { name: "Showing" })).toHaveValue("Scoreboard");
+  await expect(page.locator("#nascarNow")).toHaveText("Xfinity 500: Race lap 143/500. In the bottom half now.");
+});
+
+test("the NASCAR card names the next race and its start before it", async ({ page, request }) => {
+  await reset(request, { displays: ALL_DISPLAYS, tz_iana: "America/New_York",
+    nascar: { phase: "pre", event: "NASCAR Cup Series at Miami", read: Math.floor(Date.now() / 1000),
+              next: "NASCAR Cup Series at Miami", next_at: 1793581200, field: [] } });
+  await page.goto("/");
+  await expect(page.locator("#nascarNow")).toHaveText("Up next: NASCAR Cup Series at Miami, Sun 8:00 PM.");
+});
+
 test("the team chooser's Golf and Racing tabs point to the Golf and NASCAR cards", async ({ page, request }) => {
   await reset(request, { displays: ALL_DISPLAYS });
   await page.goto("/");
