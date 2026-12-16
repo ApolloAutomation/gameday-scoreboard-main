@@ -130,7 +130,7 @@
   // Each card's animations, and their samples
   const ANIM_HINTS = {
     golf: "A ball flies to the pin when the lead changes, a putt drops when a golfer you follow makes a birdie or better, and a trophy rises for the winner, each across the whole panel. Between them a green with a waving flag fills the room the cards leave. They play only while Golf is on the main board, never over a live game in the second area, and hold still in the night hours and while the panel is off or dim.",
-    nascar: "A car takes the lead on the straightaway when the leader changes, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. Between them cars draft round an oval in the room the cards leave. They play only while NASCAR is on the main board, never over a live game in the second area, and hold still in the night hours and while the panel is off or dim.",
+    nascar: "A car takes the lead on the straightaway when the leader changes, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. Between them cars draft round an oval in the room the cards leave. They play only while NASCAR is on the main board, in the night hours only while a race keeps it there, never over a live game in the second area or while the panel is off or dim. The oval holds still in the night hours and while the panel is off or dim.",
   };
   const ANIM_TRIES = {
     golf: [["golflead", "New leader"], ["golfbirdie", "Birdie"], ["golfwin", "Winner"]],
@@ -739,11 +739,15 @@
       toast("Device did not respond (" + (e.message || "network") + ")");
     }
   };
-  // Try it plays nothing off the Scoreboard page
+  // Try it plays nothing off the Scoreboard page or dark
   const tryIt = (field, name, done) => {
     const page = pageOf();
     if ((page && page !== "Scoreboard") || (field && S && S.display_now && S.display_now !== "gameday")) {
       toast("Set Showing to Scoreboard to try it");
+      return;
+    }
+    if (S && S.dark) {
+      toast("The panel is dark now, so there's nothing to see");
       return;
     }
     doAction(name, done);

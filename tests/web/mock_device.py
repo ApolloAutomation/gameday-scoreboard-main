@@ -625,7 +625,8 @@ def reset_state(overrides):
         STATE["weather"] = {**weather_doc(), **overrides["weather"]}
     for kind in ("golf", "nascar"):
         if isinstance(overrides.get(kind), dict):
-            STATE[kind] = {**board_doc(kind), **overrides[kind]}
+            # A null drops the key there too
+            STATE[kind] = {k: v for k, v in {**board_doc(kind), **overrides[kind]}.items() if v is not None}
     # rotate and rotatesec are one setting
     if isinstance(overrides.get("rotate"), int) and "rotatesec" not in overrides:
         STATE["rotatesec"] = clamp(overrides["rotate"], "kRotateMinMinutes", "kRotateMaxMinutes") * 60
