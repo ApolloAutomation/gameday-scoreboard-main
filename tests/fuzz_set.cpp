@@ -178,9 +178,13 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
         }
         AppRequest r;
         cr.shown(true);
-        if (cr.request(1797422400, r))
-          require(r.url.rfind("https://", 0) == 0 && r.url.find("AIza") == std::string::npos,
-                  "a read's address is off", k, v);
+        if (cr.request(1797422400, r)) {
+          const bool google = r.url.find("googleapis.com/") != std::string::npos;
+          const char *key = cr.saved().yt_key;
+          const bool leak = r.url.find("key=") != std::string::npos ||
+                            (google && key[0] != '\0' && r.url.find(key) != std::string::npos);
+          require(r.url.rfind("https://", 0) == 0 && !leak, "a read's address is off", k, v);
+        }
         cr.dropped();
       }
       continue;
