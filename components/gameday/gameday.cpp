@@ -1,5 +1,6 @@
 #include "gameday.h"
 
+#include "esphome/components/http_request/http_request_idf.h"
 #include "esphome/components/json/json_util.h"
 #include "esphome/components/network/util.h"
 #include "esphome/core/application.h"
@@ -82,8 +83,8 @@ bool boot_was_planned() { return ::espn::boot_log_valid(boot_log) && boot_log.pl
 // curl's, which ESPN's edge accepts (poll_timing.h).
 static const char *const USER_AGENT = ::espn::kUserAgent;
 // Log names, indexed by Source.
-static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN", "MLB", "HockeyTech", "F1", "Markets", "Flights",
-                                                                     "Weather"};
+static const char *const HOST_NAMES[::espn::kSourceCount] = {"ESPN",    "MLB",     "HockeyTech", "F1",     "Markets",
+                                                             "Flights", "Weather", "Golf",       "NASCAR", "Creators"};
 
 static const uint32_t MINUTE = 60 * 1000;
 static const uint32_t SCHEDULE_INTERVAL = 6 * 60 * MINUTE;
@@ -204,13 +205,19 @@ class ContainerReader {
   size_t total() const { return this->total_; }
   // A summary's read ends after its box score.
   void cut(::espn::BoxCutter *c) { this->cut_ = c; }
+  // Ends past this many bytes or ms.
+  void limit(size_t bytes, uint32_t ms) {
+    this->max_ = bytes;
+    this->until_ms_ = (millis() + ms) | 1;
+  }
 
  private:
   bool fill_() {
     if (this->pos_ < this->len_)
       return true;
     // A worker given up on stops reading.
-    if (this->eof_ || PsramTasks::cut_self()) {
+    const bool over = this->total_ >= this->max_ || (this->until_ms_ != 0 && (int32_t) (millis() - this->until_ms_) > 0);
+    if (this->eof_ || over || PsramTasks::cut_self()) {
       this->eof_ = true;
       return false;
     }
@@ -232,6 +239,8 @@ class ContainerReader {
   size_t len_{0};
   size_t total_{0};
   bool eof_{false};
+  size_t max_{SIZE_MAX};
+  uint32_t until_ms_{0};
   ::espn::BoxCutter *cut_{nullptr};
 };
 
@@ -414,7 +423,7 @@ void GamedayComponent::setup() {
     this->idle_prefs_.night_end = ::espn::kNightEndDefault;
   }
   this->split_pref_ = global_preferences->make_preference<SplitPrefs>(fnv1_hash("gameday_split_v1"));
-  if (!this->split_pref_.load(&this->split_prefs_) || this->split_prefs_.show >= ::espn::kSplitCount)
+  if (!this->split_pref_.load(&this->split_prefs_) || !::espn::split_saved_ok(this->split_prefs_.show))
     this->split_prefs_ = SplitPrefs{};
   this->a2_set_team_();
   this->apps_setup_();
@@ -2116,6 +2125,30 @@ void GamedayComponent::try_anim_(const std::string &play) {
 #endif
 }
 
+void GamedayComponent::app_cue_(::espn::Display d) {
+  ::espn::App *a = ::espn::app_slots().get(d);
+  ::espn::AppCue c;
+  if (a == nullptr || !a->cue(c))
+    return;
+#ifdef USE_LVGL
+  ::espn::CueGate g;
+  g.main = this->main_view_ == ::espn::MainView::APP && this->main_display_() == d;
+  // At night only a busy display holds main
+  g.dim = this->idle_.dim;
+  g.area2_live = ::espn::area_live(this->a2_view_, this->a2_busy_());
+  g.busy = scene_playing() || ::espn::splash_up(millis(), this->splash_ms_, this->splash_stay_ms_);
+  BoardView *bv = board_view();
+  if (!::espn::app_cue_ok(g) || bv == nullptr || bv->splash == nullptr) {
+    ESP_LOGD(TAG, "%s: %s not played", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
+    return;
+  }
+  if (!scene_play(bv->splash, c.args, 0xFFD000, 0, millis(), nullptr, c.say.c_str(), c.score.c_str()))
+    return;
+  a->cue_played(c.args.kind);
+  ESP_LOGI(TAG, "%s: %s", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
+#endif
+}
+
 void GamedayComponent::set_anim(bool on) {
   const uint8_t flags = on ? (this->prefs9_.flags & ~ALERT9_NOANIM) : (this->prefs9_.flags | ALERT9_NOANIM);
   if (flags == this->prefs9_.flags)
@@ -3368,8 +3401,21 @@ std::shared_ptr<http_request::HttpContainer> GamedayComponent::open_(const std::
   this->espn_requests_++;
   const bool post = app != nullptr && !app->body.empty();
   const std::vector<std::string> collect = {"retry-after"};
-  auto container = this->http_->start(url.c_str(), post ? "POST" : "GET", post ? app->body : std::string(), headers,
-                                      collect);
+  http_request::HttpRequestComponent *client = this->http_;
+  if (app != nullptr && (app->no_redirect || app->own_host)) {
+    if (this->strict_http_ == nullptr) {
+      auto *c = new http_request::HttpRequestIDF();
+      c->set_timeout(8000);
+      c->set_watchdog_timeout(this->http_->get_watchdog_timeout());
+      c->set_follow_redirects(false);
+      c->set_buffer_size_rx(2048);
+      c->set_buffer_size_tx(1024);
+      this->strict_http_ = c;
+    }
+    client = this->strict_http_;
+  }
+  auto container =
+      client->start(url.c_str(), post ? "POST" : "GET", post ? app->body : std::string(), headers, collect);
   (espn ? this->espn_status_ : this->host_status_[(size_t) src]) = container == nullptr ? 0 : container->status_code;
   (espn ? this->espn_answer_ms_ : this->host_answer_ms_[(size_t) src]) = millis() == 0 ? 1 : millis();
   if (container == nullptr) {
@@ -3386,6 +3432,9 @@ std::shared_ptr<http_request::HttpContainer> GamedayComponent::open_(const std::
       if (ra > most)
         most = ra;
     }
+    // A display that reads why it was turned away
+    if (app != nullptr && app->errors && container->status_code >= 400 && container->status_code <= 404)
+      return container;
     container->end();
     return nullptr;
   }
@@ -3857,7 +3906,8 @@ bool GamedayComponent::fetch_ht_game_(League league, const Schedule &schedule, G
   return true;
 }
 
-int GamedayComponent::fetch_board_(League league, GameSnapshot &out) {
+int GamedayComponent::fetch_board_(League league, GameSnapshot &out, ::espn::App *share, int64_t now,
+                                   bool *share_ok) {
   std::string url = ::espn::header_url(league);
   ESP_LOGD(TAG, "Fetching header: %s", url.c_str());
   auto container = this->open_(url);
@@ -3866,7 +3916,22 @@ int GamedayComponent::fetch_board_(League league, GameSnapshot &out) {
   ContainerReader reader(container, this->espn_bytes_);
   GameSnapshot g;
   const bool racing = ::espn::is_racing(league);
-  int r = racing ? ::espn::parse_racing(reader, g) : ::espn::parse_golf(reader, g);
+  int r;
+  if (share != nullptr) {
+    // One document for the board and the display
+    ReaderStream in(reader);
+    JsonDocument filter(::espn::detail::json_allocator());
+    share->filter(filter);
+    JsonDocument doc(::espn::detail::json_allocator());
+    r = -1;
+    if (!in.json(doc, filter, 40)) {
+      const JsonObjectConst root = doc.as<JsonObjectConst>();
+      r = racing ? ::espn::detail::racing_from_doc(root, g) : ::espn::detail::golf_from_doc(root, g);
+      *share_ok = r >= 0 && share->parse_doc(root, now);
+    }
+  } else {
+    r = racing ? ::espn::parse_racing(reader, g) : ::espn::parse_golf(reader, g);
+  }
   container->end();
   if (r < 0) {
     ESP_LOGW(TAG, "Header not parsed (%u bytes)", (unsigned) reader.total());
@@ -4064,6 +4129,7 @@ void GamedayComponent::start_job_() {
     // after a final (run_board_job_). None of the team machinery below
     // applies.
     j.need_board = true;
+    this->board_share_(j);
     this->start_worker_();
     return;
   }
@@ -4375,6 +4441,8 @@ bool GamedayComponent::Job::fits(bool day) const {
 // Main loop: fold the worker's result into the component state and render.
 void GamedayComponent::apply_job_() {
   Job &j = this->job_;
+  if (j.share != 0)
+    this->board_shared_(j);  // the display's, whatever the team
   if (j.need_clock) {
     this->apply_clock_job_();  // whatever the board follows now, it needs the clock
     return;
@@ -4751,7 +4819,8 @@ void GamedayComponent::apply_cup_job_(uint32_t now) {
 void GamedayComponent::run_board_job_() {
   Job &j = this->job_;
   League league = j.team->league;
-  int r = this->fetch_board_(league, j.game);
+  ::espn::App *share = j.share != 0 ? ::espn::app_slots().get((::espn::Display) j.share) : nullptr;
+  int r = this->fetch_board_(league, j.game, share, j.share_now, &j.share_ok);
   j.game_ok = r >= 0;
   j.no_event = r == 0;
   if (!j.game_ok || (!j.no_event && j.game.state != GameState::POST))
@@ -4763,6 +4832,37 @@ void GamedayComponent::run_board_job_() {
 
 // Main loop, a leaderboard: the read takes the board unless it is an older
 // CDN copy.
+// Main loop: a display on screen reads this header along.
+void GamedayComponent::board_share_(Job &j) {
+  if (j.team == nullptr || this->demo_playing_() || !this->clock_set_())
+    return;
+  const ::espn::AppSlots &slots = ::espn::app_slots();
+  for (int i = 1; i < ::espn::kDisplayCount; i++) {
+    ::espn::App *a = slots.app[i];
+    if (a == nullptr || !this->app_on_screen_((::espn::Display) i) || !a->share(j.team->league))
+      continue;
+    j.share = (uint8_t) i;
+    j.share_gen = this->app_gen_[i];
+    j.share_now = (int64_t) this->time_->timestamp_now();
+    return;
+  }
+}
+
+// Main loop: that display takes the read as its own.
+void GamedayComponent::board_shared_(const Job &j) {
+  const ::espn::Display d = (::espn::Display) j.share;
+  ::espn::App *a = ::espn::app_slots().get(d);
+  if (a == nullptr)
+    return;
+  if (!j.share_ok || j.share_gen != this->app_gen_[j.share]) {
+    a->dropped();
+    return;
+  }
+  a->apply(true, j.share_now);
+  this->app_redraw_(d);
+  this->app_cue_(d);
+}
+
 void GamedayComponent::apply_board_job_(uint32_t now) {
   Job &j = this->job_;
   const ::espn::Sport sport = ::espn::league_sport(j.team->league);
@@ -6398,6 +6498,8 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
     return 0;
   const ::espn::AppSlots &slots = ::espn::app_slots();
   const int64_t tnow = (int64_t) this->time_->timestamp_now();
+  const uint32_t espn_wait = this->espn_wait_left_();
+  ::espn::app_env().espn_wait_ms = espn_wait;
   int held = 0;
   for (int i = 1; i < ::espn::kDisplayCount; i++) {
     ::espn::App *a = slots.app[i];
@@ -6406,16 +6508,18 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
       continue;
     const bool on = this->app_on_screen_(d);
     if (!::espn::app_read_due(*a, on, !on && this->app_night_(d), this->host_wait_[(size_t) ::espn::display_source(d)],
-                              this->app_last_ms_[i], now, tnow))
+                              espn_wait, this->app_last_ms_[i], now, tnow))
       continue;
     if (!::espn::watch_read_fits(now, due, this->app_times_.expect(d))) {
       this->app_times_.skip(d);
       held = -1;  // the board's read comes first
       continue;
     }
-    Job &j = this->new_job_();
-    if (!a->request(tnow, j.app_req))
+    ::espn::AppRequest req;
+    if (!a->request(tnow, req))
       continue;
+    Job &j = this->new_job_();
+    j.app_req = std::move(req);
     this->app_times_.started(d);
     this->app_last_ms_[i] = now | 1;
     j.generation = this->app_gen_[i];
@@ -6433,10 +6537,14 @@ void GamedayComponent::run_app_job_() {
   ::espn::App *a = ::espn::app_slots().get((::espn::Display) j.app);
   if (a == nullptr)
     return;
+  const uint32_t start = millis();
   auto container = this->open_(j.app_req.url, &j.app_req);
   if (container == nullptr)
     return;
   ContainerReader reader(container, this->espn_bytes_);
+  // 15 s in all, from the request
+  if (j.app_req.own_host)
+    reader.limit(64 * 1024, 15000 - std::min<uint32_t>(millis() - start, 15000));
   ReaderStream in(reader);
   JsonDocument filter(::espn::detail::json_allocator());
   if (a->filter(filter)) {
@@ -6451,12 +6559,32 @@ void GamedayComponent::run_app_job_() {
            (unsigned) reader.total());
 }
 
+// A display's ESPN 403 or 429: Game Day waits too.
+void GamedayComponent::espn_refused_(uint32_t retry_after_ms) {
+  if (this->backing_off_())
+    return;
+  const uint32_t ms = this->fail_run_.fail(true, retry_after_ms, random_uint32());
+  const uint32_t now = millis();
+  this->backoff_since_ms_ = now;
+  this->backoff_ms_ = ms;
+  // The board's own ESPN read too
+  const bool board = !this->busy_ && ::espn::watch_refusal_holds_board(this->favorites_mode_(), this->live_mode_(),
+                                                                        this->mode_league_());
+  if (::espn::app_refusal_moves_board(board, this->next_fetch_ms_, now, ms))
+    this->schedule_next_(ms);
+  ESP_LOGW(TAG, "ESPN is refusing a display's reads: ESPN reads wait %us", (unsigned) (ms / 1000));
+}
+
 // Also for a worker given up on.
 void GamedayComponent::app_failed_(::espn::Display d, uint32_t took_ms) {
-  this->app_times_.took(d, took_ms, false);
+  // One owner's slow server isn't the display's time
+  if (!this->job_.app_req.own_host)
+    this->app_times_.took(d, took_ms, false);
   const ::espn::Source src = ::espn::display_source(d);
   const Job::HostJob &h = this->job_.host[(size_t) src];
   ::espn::App *a = ::espn::app_slots().get(d);
+  if (h.throttled && ::espn::app_refused_espn(this->job_.app_req.url, this->host_status_[(size_t) src].load()))
+    this->espn_refused_(h.retry_after_ms);
   const uint32_t ms = ::espn::app_read_failed(a, this->host_wait_[(size_t) src], h.throttled, h.retry_after_ms,
                                               random_uint32(), millis());
   if (a != nullptr && a->own_backoff()) {
@@ -6489,6 +6617,7 @@ void GamedayComponent::apply_app_job_() {
   }
   a->apply(j.app_ok, j.app_now);
   this->app_redraw_(d);
+  this->app_cue_(d);
   this->warn_check_(this->main_view_ == ::espn::MainView::APP && this->main_display_() == d);
   this->rebuild_state_(&this->last_fields_);  // the page's copy too
 }
@@ -8312,7 +8441,8 @@ void GamedayComponent::apply_set_(const std::vector<std::pair<std::string, std::
   for (const auto &p : kv) {
     if (!::espn::parse_set(p.first, p.second, op, FAV_MAX)) {
       if (!this->app_set_(p.first, p.second))
-        ESP_LOGW(TAG, "Ignoring %s=%s", p.first.c_str(), p.second.c_str());
+        ESP_LOGW(TAG, "Ignoring %s=%s", p.first.c_str(),
+                 ::espn::app_log_value(::espn::app_slots(), p.first, p.second));
       else
         dirty = true;
       continue;

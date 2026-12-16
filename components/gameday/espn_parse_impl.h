@@ -430,20 +430,31 @@ int64_t when(JsonVariantConst v, const char *key);
 bool flag(JsonVariantConst v, const char *key);
 int clamp_int(JsonVariantConst v, int lo, int hi, int def);
 GolfStatus status_of(const std::string &name);
+// An athlete's id as text or a number; 0 none.
+uint32_t athlete_id(JsonVariantConst c);
+// Appends one entrant to a display's search list.
+void add_field_name(FieldName *list, uint8_t &n, size_t cap, uint32_t id, const std::string &num,
+                    JsonVariantConst c);
 // Golf (sport_golf.cpp). The header: sports[0].leagues[0].events[] and their
 // competitors (the top 25). The calendar: leagues[0].calendar[] only, so a
 // scoreboard's events and their hole-by-hole scores drop out as they stream.
 void fill_golf_filter(JsonDocument &f);
+// The Golf display's: ids, today, movement and start hole too.
+void fill_golf_filter_ext(JsonDocument &f);
 void fill_golf_calendar_filter(JsonDocument &f);
-int golf_from_doc(JsonObjectConst root, GameSnapshot &out);
+// ext: followed rows and the field's names, read with it.
+int golf_from_doc(JsonObjectConst root, GameSnapshot &out, GolfExt *ext = nullptr);
 int golf_next_from_doc(JsonObjectConst root, int64_t now_epoch, const std::string &after_event, GolfNext &out);
 // Racing (sport_racing.cpp). The header: sports[0].leagues[0].events[], one
 // per session, and their competitors' order, names, car numbers, gaps and
 // laps down. The calendar: leagues[0].calendar[] (each entry's event id is
 // in its $ref).
 void fill_racing_filter(JsonDocument &f);
+// The NASCAR display's: ids, laps led and start order too.
+void fill_racing_filter_ext(JsonDocument &f);
 void fill_racing_calendar_filter(JsonDocument &f);
-int racing_from_doc(JsonObjectConst root, GameSnapshot &out);
+// ext: as golf_from_doc's, from the shown session.
+int racing_from_doc(JsonObjectConst root, GameSnapshot &out, RaceExt *ext = nullptr);
 int racing_next_from_doc(JsonObjectConst root, int64_t now_epoch, const std::string &after_event, int64_t after_start,
                          GolfNext &out);
 

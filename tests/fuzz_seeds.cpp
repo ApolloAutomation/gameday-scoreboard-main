@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "app_f1.h"
+#include "creators.h"
 #include "espn_parse.h"
 #include "f1.h"
 #include "flights.h"
@@ -93,6 +94,9 @@ int main(int argc, char **argv) {
       [](JsonDocument &f) { wx::detail::fill_air_filter(f); },
       [](JsonDocument &f) { wx::detail::fill_alerts_filter(f); },
       [](JsonDocument &f) { wx::detail::fill_radar_filter(f); },
+      [](JsonDocument &f) { creators::fill_filter(creators::Svc::YOUTUBE, f); },
+      [](JsonDocument &f) { creators::fill_filter(creators::Svc::BLUESKY, f); },
+      [](JsonDocument &f) { creators::fill_filter(creators::Svc::GITHUB, f); },
   };
   std::set<std::string> seen;
   size_t espn_seeds = 0;

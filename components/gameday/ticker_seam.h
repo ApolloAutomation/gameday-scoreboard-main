@@ -54,7 +54,7 @@ inline TickerSeam ticker_seam(const SplitArea &a) {
   return s;
 }
 
-enum class TagIcon : uint8_t { NONE = 0, PLANE, CLOUD, CHART, FLAG, BALL, MORE };
+enum class TagIcon : uint8_t { NONE = 0, PLANE, CLOUD, CHART, FLAG, BALL, MORE, PERSON };
 
 // An icon, or a team's abbreviation, before each item
 struct TickerTag {
@@ -122,6 +122,17 @@ inline TickerTag area_tag(AreaView v, SplitShow show, const std::string &abbr, u
           t.icon = TagIcon::FLAG;
           t.color = 0xFF3B30;
           break;
+        case Display::GOLF:
+          t.color = 0x4CD964;
+          break;
+        case Display::NASCAR:
+          t.icon = TagIcon::FLAG;
+          t.color = 0xFFB300;
+          break;
+        case Display::CREATORS:
+          t.icon = TagIcon::PERSON;
+          t.color = 0xF08CB4;
+          break;
         default:
           break;
       }
@@ -146,13 +157,14 @@ inline uint32_t tag_text_color(uint32_t c) {
 
 // 7x7, bit 6 leftmost
 inline const uint8_t *tag_bits(TagIcon i) {
-  static const uint8_t kBits[6][kTagPx] = {
+  static const uint8_t kBits[7][kTagPx] = {
       {0x08, 0x1C, 0x1C, 0x7F, 0x08, 0x1C, 0x00},  // a plane, nose up
       {0x00, 0x06, 0x37, 0x7F, 0x7F, 0x3E, 0x00},  // a cloud, two bumps
       {0x07, 0x03, 0x05, 0x08, 0x50, 0x20, 0x00},  // a chart rising to the right
       {0x55, 0x6A, 0x55, 0x6A, 0x40, 0x40, 0x40},  // a checkered flag on its pole
       {0x1C, 0x3E, 0x7F, 0x7F, 0x7F, 0x3E, 0x1C},  // a ball for scores and games
       {0x00, 0x00, 0x00, 0x00, 0x00, 0x2A, 0x00},  // dots: the item carries on
+      {0x1C, 0x1C, 0x1C, 0x00, 0x3E, 0x7F, 0x7F},  // a person, head and shoulders
   };
   return i == TagIcon::NONE ? nullptr : kBits[(int) i - 1];
 }

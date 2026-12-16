@@ -563,7 +563,119 @@ void paint_land(const AppSky &s, uint32_t t) {
   }
 }
 
+// A fairway, a green, its flag; balls now and then
+void paint_green(const AppSky &s, uint32_t t) {
+  const int W = g.w, H = g.h, hy = g.hy;
+  const int lit = clampi(g.elev * 256 / 10, 0, 256), dark = clampi(-g.elev * 256 / 10, 0, 256);
+  // Night keeps each colour's hue, moonlit
+  auto shade = [&](uint32_t day) { return mix(mix(mix(day, 0x1A0A28, 160), day, lit), mix(day, 0x000814, 150), dark); };
+  const uint32_t trees = shade(0x0E3A1C), fair_a = shade(0x2C8A3C), fair_b = shade(0x257836), green = shade(0x4CC45A);
+  const int gx = W * 3 / 4, gy = H - (H / 8 < 2 ? 2 : H / 8), rx = W / 6 < 4 ? 4 : W / 6, ry = H / 10 < 2 ? 2 : H / 10;
+  const int k = H >= 32 ? 2 : 1;
+  for (int x = 0; x < W; x++) {
+    const int th = k * (1 + (int) pick(g.home, 9500 + (uint32_t) (x / (2 * k)), 3));
+    for (int y = hy - th; y < H; y++) {
+      if (y < 0)
+        continue;
+      uint32_t c;
+      if (y < hy) {
+        c = trees;
+      } else {
+        const int dx = x - gx, dy = y - gy;
+        const bool on = dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry;
+        c = on ? green : (x / (6 * k)) & 1 ? fair_a : fair_b;
+        c = mix(c, trees, clampi((hy + 4 * k - y) * 256 / (4 * k), 0, 200));
+      }
+      at(x, y) = enc(c, kBayer[(y & 3) * 4 + (x & 3)]);
+    }
+  }
+  // The pin, its cup and its pennant
+  const int ph = clampi(H * 2 / 5, 6, 22), top = gy - ph;
+  for (int y = top; y < gy; y++)
+    blend(gx, y, 0xE8E8E8, 256);
+  blend(gx - 1, gy, 0x080808, 256);
+  blend(gx, gy, 0x080808, 256);
+  const int fw = clampi(H / 7, 3, 7), fh = fw * 2 / 3 < 2 ? 2 : fw * 2 / 3;
+  for (int c = 0; c < fw; c++) {
+    const int amp = 1 + H / 32;
+    const int dy = (int) lroundf(sinf(6.2831853f * (float) (t % 1200) / 1200 - c * 0.9f) * amp * (c + 1) / fw);
+    for (int r = 0; r < fh - c * fh / (2 * fw); r++)
+      blend(gx + 1 + c, top + dy + r, r == fh - 1 ? 0xA01818 : 0xE02424, 256);
+  }
+  // Every 12 s a ball flies in and rolls
+  const uint32_t q = (t + 6000) % 12000, n = (t + 6000) / 12000;
+  const int land = gx - rx + (int) pick(s.seed, 300 + n, (uint32_t) rx);
+  const int stop = gx - 2 - (int) pick(s.seed, 400 + n, 3);
+  int bx, by = gy;
+  if (q < 1400) {
+    const float u = (float) q / 1400;
+    bx = -2 + (int) lroundf((land + 2) * u);
+    by = gy - (int) lroundf((gy - hy / 2) * 4 * u * (1 - u));
+  } else if (q < 1800) {
+    const float u = (float) (q - 1400) / 400;
+    bx = land + (int) lroundf((stop - land) / 2.0f * u);
+    by = gy - (int) lroundf(ry * 2 * 4 * u * (1 - u));
+  } else {
+    const float u = q < 2800 ? (float) (q - 1800) / 1000 : 1;
+    bx = land + (stop - land) / 2 + (int) lroundf((stop - land - (stop - land) / 2) * (1 - (1 - u) * (1 - u)));
+  }
+  for (int j = 0; j < k; j++)
+    for (int i = 0; i < k; i++)
+      blend(bx + i, by - k + j, 0xF4F4F4, 256);
+}
+
 }  // namespace
+
+// A stadium-shaped track, its cars drafting round
+void oval_paint(Px565 &out, const AppSky &s, uint32_t t) {
+  const int W = out.w, H = out.h;
+  const bool day = (s.flags & kSkyDay) != 0;
+  const int b = (W < H ? W : H) / 2 - 1, cx = W / 2, cy = H / 2, half = W / 2 - 1 - b > 0 ? W / 2 - 1 - b : 0;
+  const int tw = clampi(b / 3, 3, 8);
+  const int start = cx + half / 3;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      // Distance from the track's middle line
+      const int sx = x < cx - half ? cx - half : x > cx + half ? cx + half : x;
+      const float d = sqrtf((float) ((x - sx) * (x - sx) + (y - cy) * (y - cy)));
+      uint32_t c;
+      if (d > b + 0.5f)
+        c = day ? 0x0C2A12 : 0x06160A;
+      else if (d > b - 0.5f)
+        c = 0xC8C8C8;
+      else if (d > b - tw)
+        c = x >= start && x < start + 2 && y > cy && ((y + x) & 1) ? 0xF0F0F0 : 0x3A3A40;
+      else if (d > b - tw - 1)
+        c = 0x7A7A7A;
+      else
+        c = day ? 0x1E6A2A : 0x14481C;
+      out.px[y * out.stride + x] = rgb565(c);
+    }
+  // Six cars, a lap each 6 s, drafting
+  static const uint32_t kCars[6] = {0xF0B020, 0x2F6FD0, 0xE04A20, 0xF0F0F0, 0x30B050, 0xA040C0};
+  const float rc = b - tw / 2.0f, per = 4.0f * half + 6.2831853f * rc;
+  const int cs = H >= 28 ? 2 : 1;
+  for (int k = 5; k >= 0; k--) {
+    const float lap = (float) (t % 6000) / 6000 - k * 0.055f + 0.012f * sinf(t / 900.0f + k * 1.3f);
+    float u = (lap - floorf(lap)) * per, x, y;
+    if (u < 2 * half) {
+      x = cx - half + u;
+      y = cy + rc;
+    } else if ((u -= 2 * half) < 3.1415926f * rc) {
+      const float a = u / rc;
+      x = cx + half + rc * sinf(a);
+      y = cy + rc * cosf(a);
+    } else if ((u -= 3.1415926f * rc) < 2 * half) {
+      x = cx + half - u;
+      y = cy - rc;
+    } else {
+      const float a = (u - 2 * half) / rc;
+      x = cx - half - rc * sinf(a);
+      y = cy - rc * cosf(a);
+    }
+    out.fill((int) lroundf(x) - cs / 2, (int) lroundf(y) - cs / 2, cs, cs, rgb565(kCars[k]));
+  }
+}
 
 void sky_paint(Px565 &out, const AppSky &s, uint32_t t) {
   const int sc = s.scale < 1 ? 1 : s.scale;
@@ -579,7 +691,13 @@ void sky_paint(Px565 &out, const AppSky &s, uint32_t t) {
     out.fill(0, 0, W, H, 0);
     return;
   }
+  if (s.scene == kSkyOval) {
+    oval_paint(out, s, t);
+    return;
+  }
   scene_setup(s, out.px, W, H, out.stride);
+  if (s.scene == kSkyGreen)
+    g.hy = (int16_t) (H * 2 / 5);
   // The plane's box over its whole wave
   g.bx0 = g.by0 = INT16_MAX;
   g.bx1 = g.by1 = INT16_MIN;
@@ -593,7 +711,10 @@ void sky_paint(Px565 &out, const AppSky &s, uint32_t t) {
     g.by1 = (int16_t) ((by + sp->h + 2) * sc + 1);
   }
   paint_sky(s, t);
-  paint_land(s, t);
+  if (s.scene == kSkyGreen)
+    paint_green(s, t);
+  else
+    paint_land(s, t);
   const uint32_t seed = s.seed;
   auto r = [seed](uint32_t k, uint32_t n) { return (int) pick(seed, k, n); };
   Px565 p = out;

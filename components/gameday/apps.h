@@ -16,11 +16,13 @@
 #include <ArduinoJson.h>
 
 #include "board_layout.h"
+#include "captive.h"
 #include "espn_parse.h"
 #include "health.h"
 #include "idle.h"
 #include "leagues.h"
 #include "panel_text.h"
+#include "anim_kind.h"
 #include "poll_timing.h"
 #include "recap.h"
 #include "source_hockeytech.h"
@@ -30,8 +32,8 @@
 namespace espn {
 
 // Saved as a byte: append only, never renumber.
-enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WEATHER = 4 };
-constexpr int kDisplayCount = 5;
+enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WEATHER = 4, GOLF = 5, NASCAR = 6, CREATORS = 7 };
+constexpr int kDisplayCount = 8;
 static_assert(kGameSourceCount + kDisplayCount - 1 == kSourceCount, "a Source per display but Game Day");
 static_assert(kHealthApps == kDisplayCount - 1, "the health block has a slot per display but Game Day");
 
@@ -46,6 +48,12 @@ inline const char *display_key(Display d) {
       return "flights";
     case Display::WEATHER:
       return "weather";
+    case Display::GOLF:
+      return "golf";
+    case Display::NASCAR:
+      return "nascar";
+    case Display::CREATORS:
+      return "creators";
     default:
       return "gameday";
   }
@@ -62,17 +70,24 @@ inline const char *display_name(Display d) {
       return "Flight Tracker";
     case Display::WEATHER:
       return "Weather";
+    case Display::GOLF:
+      return "Golf";
+    case Display::NASCAR:
+      return "NASCAR";
+    case Display::CREATORS:
+      return "Creator Stats";
     default:
       return "Scoreboard";
   }
 }
 
 // Bit per display the firmware has; Game Day's always.
-constexpr uint8_t kGameDayOnly = 1;
-inline bool display_has(uint8_t mask, int d) { return d >= 0 && d < kDisplayCount && ((mask >> d) & 1) != 0; }
+constexpr uint16_t kGameDayOnly = 1;
+static_assert(kDisplayCount <= 16, "the display mask holds 16");
+inline bool display_has(uint16_t mask, int d) { return d >= 0 && d < kDisplayCount && ((mask >> d) & 1) != 0; }
 
 // A saved byte the firmware lacks shows Game Day.
-inline Display display_effective(uint8_t saved, uint8_t mask) {
+inline Display display_effective(uint8_t saved, uint16_t mask) {
   return display_has(mask, saved) ? (Display) saved : Display::GAMEDAY;
 }
 
@@ -234,7 +249,11 @@ struct AppSky {
   uint32_t tail{0};
   uint32_t seed{0};  // the plane's: clouds and stars
   uint32_t home{0};  // the home's: its land
+  uint8_t scene{0};  // kSkyPlane, kSkyGreen or kSkyOval
+  uint8_t pad2[3]{};
 };
+// The plane's sky, a golf green, a racing oval
+enum : uint8_t { kSkyPlane = 0, kSkyGreen = 1, kSkyOval = 2 };
 static_assert(std::has_unique_object_representations_v<AppSky>, "AppSky compares as bytes");
 constexpr int kAppSkyMaxW = 128, kAppSkyMaxH = 48;
 
@@ -439,6 +458,10 @@ struct AppRequest {
   std::string url;
   std::string body;  // POST when set
   std::vector<AppHeader> headers;
+  bool errors{false};  // 400 to 404 bodies parsed too
+  bool no_redirect{false};  // a redirect is the answer
+  // A host the owner named: short, capped, untimed
+  bool own_host{false};
 };
 
 // One copy of each, shared by every display.
@@ -515,13 +538,13 @@ inline bool app_due(uint32_t now, uint32_t last_ms, uint32_t wait_ms) {
 struct AppTimes {
   static constexpr uint32_t kFirstMs = 5000, kMarginMs = 1000, kMaxMs = 60000;
   uint16_t ms[kDisplayCount]{};
-  uint8_t skipped{0};
+  uint16_t skipped{0};
   uint32_t expect(Display d) const {
     const uint16_t m = this->ms[(int) d];
     return m != 0 ? m + kMarginMs : kFirstMs;
   }
-  void skip(Display d) { this->skipped |= (uint8_t) (1u << (int) d); }
-  void started(Display d) { this->skipped &= (uint8_t) ~(1u << (int) d); }
+  void skip(Display d) { this->skipped |= (uint16_t) (1u << (int) d); }
+  void started(Display d) { this->skipped &= (uint16_t) ~(1u << (int) d); }
   // Failures slower than expected count too.
   void took(Display d, uint32_t took_ms, bool ok) {
     const uint16_t t = (uint16_t) std::min(took_ms, kMaxMs);
@@ -558,6 +581,7 @@ struct AppEnv {
   uint32_t (*ms)(){nullptr};  // millis(), for animations; null is 0
   const LandSet *land{nullptr};  // the map landmarks, main loop only
   bool still{false};  // night hours or Off or dim: no motion
+  uint32_t espn_wait_ms{0};  // Game Day's ESPN wait left; 0 none
 };
 
 inline AppEnv &app_env() {
@@ -589,6 +613,22 @@ inline struct tm app_local(int64_t epoch) {
   return out;
 }
 
+// A celebration a display asks to play once.
+struct AppCue {
+  AnimArgs args;
+  std::string say, score;  // the caption's lines; say holds '|' choices
+};
+
+// What decides whether a display's cue plays now.
+struct CueGate {
+  bool main{false};        // it fills the main area
+  bool dim{false};         // Off or dim
+  bool area2_live{false};  // the second area shows a live game
+  bool busy{false};        // a scene or splash is up
+};
+// All must hold, else the cue is dropped.
+inline bool app_cue_ok(const CueGate &g) { return g.main && !g.dim && !g.area2_live && !g.busy; }
+
 // Main loop only, except parse (the fetch task).
 class App {
  public:
@@ -606,6 +646,8 @@ class App {
   virtual const char *const *set_keys() const { return nullptr; }
   // CHANGED saves prefs and drops a read in flight.
   virtual AppSet set(const std::string & /*key*/, const std::string & /*value*/) { return AppSet::REFUSED; }
+  // A key whose value is never logged.
+  virtual bool secret(const std::string & /*key*/) const { return false; }
   // Its object in the state document, under display_key.
   virtual void state(JsonObject /*out*/, int64_t /*now*/) const {}
 
@@ -638,10 +680,14 @@ class App {
   virtual void ended(const AppResult & /*r*/) {}
   // True: it backs off each host itself.
   virtual bool own_backoff() const { return false; }
+  // True: every read is ESPN's, so waits with Game Day.
+  virtual bool reads_espn() const { return false; }
   // After a read under the current settings.
   virtual void apply(bool ok, int64_t now) = 0;
   // A read dropped by a settings change instead.
   virtual void dropped() {}
+  // Takes Game Day's read of league's header as its own.
+  virtual bool share(League /*league*/) { return false; }
   // Refused is 403 or 429; true reads another host now.
   virtual bool failed(bool /*refused*/) { return false; }
   // A w by h area's frame.
@@ -652,17 +698,21 @@ class App {
   virtual void photo_failed(int64_t /*now*/) {}
   // The sky at home now, if it knows; false for none.
   virtual bool sky(int64_t /*now*/, SkyNow & /*out*/) const { return false; }
+  // After apply: a celebration to play, taken once.
+  virtual bool cue(AppCue & /*out*/) { return false; }
+  // The cue it took played
+  virtual void cue_played(AnimKind /*k*/) {}
 };
 
 // The displays this firmware has, by Display.
 struct AppSlots {
   App *app[kDisplayCount]{};
   App *get(Display d) const { return (int) d < kDisplayCount ? this->app[(int) d] : nullptr; }
-  uint8_t mask() const {
-    uint8_t m = kGameDayOnly;
+  uint16_t mask() const {
+    uint16_t m = kGameDayOnly;
     for (int d = 1; d < kDisplayCount; d++)
       if (this->app[d] != nullptr)
-        m |= (uint8_t) (1u << d);
+        m |= (uint16_t) (1u << d);
     return m;
   }
 };
@@ -673,8 +723,10 @@ inline AppSlots &app_slots() {
 }
 
 // start_app_job_'s test: now is millis(), epoch the display's clock.
-inline bool app_read_due(const App &a, bool on, bool night, const HostWait &w, uint32_t last_ms, uint32_t now,
-                         int64_t epoch) {
+inline bool app_read_due(const App &a, bool on, bool night, const HostWait &w, uint32_t espn_wait_ms,
+                         uint32_t last_ms, uint32_t now, int64_t epoch) {
+  if (espn_wait_ms != 0 && a.reads_espn())
+    return false;
   const uint32_t every = on ? a.poll_ms(epoch) : night ? a.night_poll_ms(epoch) : a.idle_poll_ms(epoch);
   return (on || every != 0) && !w.waiting(now) && app_due(now, last_ms, every);
 }
@@ -690,6 +742,22 @@ inline uint32_t app_read_failed(App *a, HostWait &w, bool refused, uint32_t retr
     return ms;
   w.end_wait();  // its backup host, without the wait
   return 0;
+}
+
+// An app's ESPN 429 starts Game Day's wait too.
+inline bool app_refused_espn(const std::string &url, int status) {
+  return is_throttle_status(status) && detail::espn_host(url_host(url));
+}
+
+// That refusal moves the board's sooner ESPN read too.
+inline bool app_refusal_moves_board(bool board_espn, uint32_t next_ms, uint32_t now, uint32_t wait_ms) {
+  return board_espn && (int32_t) (next_ms - (now + wait_ms)) < 0;
+}
+
+// Game Day's ESPN wait, as whole seconds from now.
+inline int64_t app_espn_wait_until(int64_t now) {
+  const uint32_t ms = app_env().espn_wait_ms;
+  return ms == 0 ? 0 : now + (int64_t) ((ms + 999) / 1000);
 }
 
 // False for Game Day's slot or one taken.
@@ -710,6 +778,12 @@ inline Display app_for_key(const AppSlots &slots, const std::string &key) {
         return (Display) d;
   }
   return Display::GAMEDAY;
+}
+
+// A set value as the log may show it.
+inline const char *app_log_value(const AppSlots &slots, const std::string &key, const std::string &value) {
+  const App *a = slots.get(app_for_key(slots, key));
+  return a != nullptr && a->secret(key) ? "(hidden)" : value.c_str();
 }
 
 // The first home a display keeps, as degrees times 10,000.

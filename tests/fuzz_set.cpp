@@ -6,10 +6,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <strings.h>
 #include <string>
 #include <vector>
 
+#include "app_creators.h"
 #include "app_markets.h"
+#include "app_board.h"
 #include "app_flights.h"
 #include "landmarks.h"
 #include "panel_text.h"
@@ -39,6 +42,22 @@ void check_markets(const MarketList &l, const std::string &k, const std::string 
   for (uint8_t i = 0; i < market_count(l.blob); i++)
     require(!market_spark_url(l.blob).empty() && !market_yahoo_symbol(l.blob.syms[i]).empty(),
             "a listed symbol has no Yahoo name", k, v);
+}
+
+// Creator Stats' list: packed, each slot passing its check.
+void check_creators(const creators::Prefs &p, const std::string &k, const std::string &v) {
+  const int n = creators::slot_count(p);
+  for (int i = 0; i < creators::kSlots; i++) {
+    const creators::Slot &s = p.slots[i];
+    require((i < n) == (s.svc != 0), "the list has a gap", k, v);
+    require(i >= n || (creators::slot_valid(s) && !creators::read_url(s).empty()), "a saved account fails its check",
+            k, v);
+    require(strlen(s.handle) <= creators::kHandleMax, "a handle runs past its field", k, v);
+    for (int j = 0; j < i && i < n; j++)
+      require(p.slots[j].svc != s.svc || strcasecmp(p.slots[j].handle, s.handle) != 0, "an account is listed twice",
+              k, v);
+  }
+  require(p.yt_key[0] == '\0' || creators::key_ok(p.yt_key), "a saved key fails its check", k, v);
 }
 
 // POST /gameday/landmarks: checked, then painted at each size.
@@ -106,6 +125,9 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   std::string body((const char *) data, size);
   MarketList markets;
   const MarketBlob defaults = market_defaults();
+  creators::CreatorsApp cr;
+  cr.setup();
+  creators::Prefs cp;
   std::vector<uint8_t> fav_leagues;
   uint16_t mask = 0;
   uint8_t team_league = 0;
@@ -128,11 +150,43 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
       require(strlen(fp.place) <= flights::kPlaceMax && strlen(fp.receiver) <= flights::kReceiverMax,
               "a name runs past its field", k, v);
     }
+    // The Golf and NASCAR displays' follow keys
+    {
+      static BoardPrefs bp;
+      static const FieldName kField[1] = {};
+      const AppSet r = k == "golfunfollow" || k == "nascarunfollow" ? board_unfollow(bp, v)
+                                                                     : board_follow(bp, v, kField, 1);
+      if (r != AppSet::REFUSED)
+        for (const FollowPick &f : bp.follow)
+          require(strlen(f.name) < sizeof(f.name) && strlen(f.num) < sizeof(f.num), "a pick runs past its field", k,
+                  v);
+      require(board_follow_count(bp) <= kFollowMax, "more picks than fit", k, v);
+    }
     SetOp op;
     if (!parse_set(k, v, op, kFavMax)) {
       // app_set_: the Stocks & Crypto keys
       if (markets_set(markets, defaults, k, v) == AppSet::CHANGED)
         check_markets(markets, k, v);
+      // and Creator Stats', then its frames
+      if (creators::creators_set(cp, k, v) == AppSet::CHANGED)
+        check_creators(cp, k, v);
+      if (cr.set(k, v) == AppSet::CHANGED) {
+        check_creators(cr.saved(), k, v);
+        for (int w : {64, 128, 192, 256}) {
+          AppFrame f;
+          cr.frame(w, 64, 1797422400, f);
+        }
+        AppRequest r;
+        cr.shown(true);
+        if (cr.request(1797422400, r)) {
+          const bool google = r.url.find("googleapis.com/") != std::string::npos;
+          const char *key = cr.saved().yt_key;
+          const bool leak = r.url.find("key=") != std::string::npos ||
+                            (google && key[0] != '\0' && r.url.find(key) != std::string::npos);
+          require(r.url.rfind("https://", 0) == 0 && !leak, "a read's address is off", k, v);
+        }
+        cr.dropped();
+      }
       continue;
     }
     switch (op.kind) {

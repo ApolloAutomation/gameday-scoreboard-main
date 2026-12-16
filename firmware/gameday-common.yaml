@@ -5,7 +5,7 @@ substitutions:
   # The MAC suffix keeps two panels on one network apart: gameday-2f6a70.local
   name: "gameday"
   friendly_name: "Apollo Automation Pulse"
-  version: "2026.12.2"
+  version: "2026.12.3"
   # Set by each board's top-level file; names the manifest folder.
   variant: "moonhub75"
   # The project's site, GitHub Pages today, with no trailing slash. The
@@ -237,12 +237,12 @@ font:
   - id: !extend spleen_16
     file: "${spleen_url}/spleen-8x16.bdf"
     glyphs: *panel_glyphs
-  # Large clock, splash and weather digits; few glyphs save flash
+  # Large clock, splash, weather and Creator Stats digits; few glyphs save flash
   - file: "${spleen_url}/spleen-12x24.bdf"
     id: spleen_24
     size: 24
     glyphs: &digit_glyphs
-      - ' +-0123456789:AMNPRSU°'
+      - ' +,-.0123456789:ABKMNPRSU°'
   - file: "${spleen_url}/spleen-16x32.bdf"
     id: spleen_32
     size: 32

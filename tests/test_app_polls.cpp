@@ -10,7 +10,10 @@
 #include <string>
 #include <vector>
 
+#include "app_creators.h"
 #include "app_f1.h"
+#include "app_golf.h"
+#include "app_nascar.h"
 #include "app_flights.h"
 #include "app_markets.h"
 #include "app_weather.h"
@@ -106,7 +109,7 @@ struct Run {
         drawn = tnow;
       }
       espn::AppRequest req;
-      if (!espn::app_read_due(*this->a, this->on, false, this->wait, this->last_ms, g_ms, tnow) ||
+      if (!espn::app_read_due(*this->a, this->on, false, this->wait, 0, this->last_ms, g_ms, tnow) ||
           !this->a->request(tnow, req)) {
         g_ms += 100;
         continue;
@@ -117,7 +120,8 @@ struct Run {
       this->all.push_back(this->elapsed_s());
       const Answer ans = net(req, tnow);
       bool ok = false;
-      if (ans.status == 200) {
+      // open_ hands these bodies on too
+      if (ans.status == 200 || (req.errors && ans.status >= 400 && ans.status <= 404)) {
         JsonDocument filter;
         if (this->a->filter(filter)) {
           JsonDocument doc;
@@ -268,6 +272,62 @@ void test_weather() {
     r2.step_s = step;
     r2.go(kRun, good);
     r2.check(step < 0 ? "Weather, clock back an hour" : "Weather, clock on an hour", kRun, 0);
+  }
+}
+
+void test_creators() {
+  const int64_t kNow = 1797422400;
+  Net good = [](const espn::AppRequest &r, int64_t) {
+    if (has(r.url, "youtube"))
+      return file("creators_youtube_channel.json");
+    if (has(r.url, "bsky"))
+      return file("creators_bluesky_profile.json");
+    if (has(r.url, "/repos/"))
+      return file("creators_github_repo.json");
+    if (has(r.url, "github"))
+      return file("creators_github_user.json");
+    return file("creators_mastodon_lookup.json");
+  };
+  struct Case {
+    const char *name;
+    bool on;
+    double fail_per_h;
+    Net net;
+  };
+  const Case cases[] = {
+      {"Creator Stats, every host answers", true, 0, good},
+      {"Creator Stats, nothing answers", true, 15, [](const espn::AppRequest &, int64_t) { return fail(0, 20000); }},
+      {"Creator Stats, every host 500s", true, 15, [](const espn::AppRequest &, int64_t) { return fail(500); }},
+      {"Creator Stats, refused everywhere", true, 15, [](const espn::AppRequest &, int64_t) { return fail(429); }},
+      {"Creator Stats, YouTube's quota used up", true, 15,
+       [&](const espn::AppRequest &r, int64_t n) {
+         Answer a = file("creators_youtube_quota.json");
+         a.status = 403;
+         return has(r.url, "youtube") ? a : good(r, n);
+       }},
+      {"Creator Stats, junk", true, 15,
+       [](const espn::AppRequest &, int64_t) {
+         Answer a;
+         a.body = "{\"hello\":1}";
+         return a;
+       }},
+  };
+  for (const Case &c : cases) {
+    creators::CreatorsApp a;
+    a.setup();
+    for (const char *v : {"0,yt,@apolloautomation", "0,bs,example", "0,md,example@mastodon.example", "0,gh,example-user",
+                          "0,gh,example-org/example-repo", "0,yt,UCaaaaaaaaaaaaaaaaaaaaaa"})
+      a.set("cr", v);
+    a.set("crytkey", "AIza" + std::string(35, 'p'));
+    a.shown(c.on);
+    Run run;
+    run.a = &a;
+    run.on = c.on;
+    run.epoch0 = kNow;
+    run.go(kRun, c.net);
+    run.check(c.name, kRun, c.fail_per_h);
+    QCHECK(run.most_in(run.reads["api.github.com"], kHour) <= 7, "%s: GitHub %zu an hour", c.name,
+           run.most_in(run.reads["api.github.com"], kHour));
   }
 }
 
@@ -460,6 +520,52 @@ void test_f1() {
   }
 }
 
+// Golf and NASCAR: board-paced headers, seldom calendars.
+void test_boards() {
+  const int64_t kLive = 1794020400;  // 2026-11-07T03:00Z, round 3
+  Net golf = [](const espn::AppRequest &r, int64_t) {
+    return has(r.url, "scoreboard/header") ? file("golf_header_lpga_live.json") : file("golf_calendar_pga_2026.json");
+  };
+  Net golf_final = [](const espn::AppRequest &r, int64_t) {
+    return has(r.url, "scoreboard/header") ? file("golf_header_kft_final.json") : file("golf_calendar_pga_2026.json");
+  };
+  Net nascar = [](const espn::AppRequest &r, int64_t) {
+    return has(r.url, "scoreboard/header") ? file("racing_header_nascar_final.json")
+                                            : file("racing_calendar_nascar_2026.json");
+  };
+  Net down = [](const espn::AppRequest &, int64_t) { return fail(0, 10000); };
+  Net refused = [](const espn::AppRequest &, int64_t) { return fail(429); };
+  struct Case {
+    const char *name;
+    bool golf;
+    int64_t at;
+    double fail_per_h;
+    Net net;
+  };
+  const Case cases[] = {
+      {"Golf, a round on", true, kLive, 0, golf},
+      {"Golf, after a final", true, 1791770400, 0, golf_final},
+      {"Golf, nothing answers", true, kLive, 15, down},
+      {"NASCAR, after the race", false, 1793588400, 0, nascar},
+      {"NASCAR, refused", false, kLive, 15, refused},
+  };
+  for (const Case &c : cases) {
+    espn::GolfApp g;
+    espn::NascarApp n;
+    espn::App *a = c.golf ? (espn::App *) &g : (espn::App *) &n;
+    a->shown(true);
+    Run run;
+    run.a = a;
+    run.epoch0 = c.at;
+    run.go(kRun, c.net);
+    run.check(c.name, kRun, c.fail_per_h);
+    size_t cal = 0;
+    for (const auto &kv : run.reads)
+      cal += kv.second.size();
+    QCHECK(c.fail_per_h > 0 || cal <= kRun / 60 + 2, "%s: %zu reads", c.name, cal);
+  }
+}
+
 }  // namespace
 
 int run_app_poll_tests(int &total_checks) {
@@ -481,7 +587,9 @@ int run_app_poll_tests(int &total_checks) {
   test_weather();
   test_flights();
   test_markets();
+  test_creators();
   test_f1();
+  test_boards();
   home->set("flyhome", "none");
   env = saved;
   total_checks += checks;

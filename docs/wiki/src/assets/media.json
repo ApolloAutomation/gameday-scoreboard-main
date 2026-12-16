@@ -1994,6 +1994,474 @@
   ]
  },
  {
+  "file": "panel/golf-display-live-128x64.png",
+  "alt": "Golf display leaderboard with a followed golfer in the last row",
+  "shows": "TOTO Japan, Round 3, five leaders and 15 Wannasaen in gold in the last row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1495,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-live-64x64.png",
+  "alt": "Golf display leaderboard on one 64x64 panel",
+  "shows": "Round 3 over six rows of place, name and score, the followed golfer last in gold.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1048,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-live-128x128.png",
+  "alt": "Golf display leaderboard filling a 2x2 panel",
+  "shows": "Eight rows and the gold line T15 Wannasaen -8 thru 14 under them. The green below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 4423,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-follow-128x64.png",
+  "alt": "Golf display Following card",
+  "shows": "Following, Round 3, and 15 Wannasaen -8 14 in gold. The green below.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2808,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-next-128x64.png",
+  "alt": "Golf display: the next event",
+  "shows": "NEXT Thu, Charles Schwab Cup Championship, Nov 12-15 and Phoenix Country Club. The green to the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2636,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-final-128x64.png",
+  "alt": "Golf display: the final",
+  "shows": "FINAL, HITT, Won at -20, and places 2 to 5 on the right. The green below Won at.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 3029,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-live-128x64.png",
+  "alt": "NASCAR display running order with a followed driver in the last row",
+  "shows": "Martinsville, Lap 143/500 on the gray band, five drivers and 22 Dillon in gold, two laps down.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1631,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-live-64x64.png",
+  "alt": "NASCAR display running order on one 64x64 panel",
+  "shows": "Lap 143/500 on the band over six rows of place and name.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1037,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-live-128x128.png",
+  "alt": "NASCAR display running order filling a 2x2 panel",
+  "shows": "Eight rows and the gold line 22 Dillon #10 +2L under them. The oval below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 3574,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-follow-128x64.png",
+  "alt": "NASCAR display Following card",
+  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold. The oval below.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2027,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-next-128x64.png",
+  "alt": "NASCAR display: the next race and its countdown",
+  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval to the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1861,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-next-128x128.png",
+  "alt": "NASCAR display: the next race filling a 2x2 panel",
+  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the track. The oval below.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2931,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-final-128x64.png",
+  "alt": "NASCAR display: the final",
+  "shows": "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip. The oval beside the strip.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2391,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-128x64.png",
+  "alt": "Creator Stats: a YouTube channel's subscribers and views",
+  "shows": "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1517,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-64x64.png",
+  "alt": "Creator Stats on one 64x64 panel",
+  "shows": "YouTube 1/4, @examplechan, 2.42M and subscribers under it.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1004,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-turns-128x64.gif",
+  "alt": "Creator Stats taking each account in turn",
+  "shows": "YouTube, Bluesky, Mastodon and GitHub cards in turn, the right column switching between its two figures.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 22999,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-256x64.png",
+  "alt": "Creator Stats across four panels",
+  "shows": "A row for each account with the Bluesky row lit, and Bluesky's card on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 2686,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-128x128.png",
+  "alt": "Creator Stats filling a 2x2 panel",
+  "shows": "Mastodon's card on top, 4,321 followers and 765 posts, the other accounts listed under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 2226,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/creator-stats-badkey-128x64.png",
+  "alt": "Creator Stats when YouTube doesn't accept the key",
+  "shows": "YouTube, @examplechannel and Key not accepted in amber.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1047,
+  "differs": "Placeholder accounts and made-up counts; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "When something's wrong"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-lead-128x64.gif",
+  "alt": "Golf new leader animation on a 128x64 panel",
+  "shows": "NEW LEADER: the club swings, the ball flies to the pin, hops and rolls up beside it.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 26891,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-birdie-128x64.gif",
+  "alt": "Golf birdie animation on a 128x64 panel",
+  "shows": "BIRDIE!: the putt rolls across the green and drops, and the flag shakes.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 21028,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-anim-win-128x128.gif",
+  "alt": "Golf winner animation on a 2x2 panel",
+  "shows": "WINNER!: a two-handled cup rises into the light and sparkles.",
+  "kind": "animation",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 81295,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/golf-display-scene-256x64.gif",
+  "alt": "Golf display leaderboard with the green beside it across four panels",
+  "shows": "The leaderboard in the middle, the green and its waving flag to the right, a ball flying in.",
+  "kind": "animation",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 32101,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/golf.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-anim-pass-128x64.gif",
+  "alt": "NASCAR new leader animation on a 128x64 panel",
+  "shows": "NEW LEADER: the second car drafts, pulls out and slingshots past.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 66582,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-anim-win-128x64.gif",
+  "alt": "NASCAR winner animation on a 128x64 panel",
+  "shows": "WINNER!: a burnout in smoke, the checkered flag waving, then confetti.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 153163,
+  "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-scene-128x64.gif",
+  "alt": "NASCAR display Following card with the oval under it",
+  "shows": "Following and Lap 143/500 over the oval, six cars drafting round.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 33703,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
   "file": "panel/markets-128x64.png",
   "alt": "Stocks & Crypto: prices, changes and a chart",
   "shows": "MARKETS 1/3 with SPY, AAPL and BTC, green and red changes, and SPY's chart.",
@@ -2452,12 +2920,12 @@
  {
   "file": "page/page-quick-settings.png",
   "alt": "Quick settings",
-  "shows": "Panel on, Brightness and Idle display.",
+  "shows": "On the panel with a button for each display, Panel on, Brightness and Idle display.",
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 524,
-  "bytes": 13705,
+  "height": 853,
+  "bytes": 31462,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -2468,6 +2936,112 @@
    {
     "page": "using/brightness-and-clock.md",
     "heading": "Brightness"
+   }
+  ]
+ },
+ {
+  "file": "page/page-on-the-panel.png",
+  "alt": "The On the panel row in Quick settings",
+  "shows": "A button for each display with Golf lit, and the links to the Golf and NASCAR cards.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 998,
+  "height": 337,
+  "bytes": 17415,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "On the panel"
+   },
+   {
+    "page": "using/golf.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-golf.png",
+  "alt": "The Golf card",
+  "shows": "On the panel now, Back to Scoreboard, the LPGA Tour picked, two golfers followed and the search.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1500,
+  "bytes": 73850,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "The Golf and NASCAR cards"
+   },
+   {
+    "page": "using/golf.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-nascar.png",
+  "alt": "The NASCAR card",
+  "shows": "Lap 143 of the race, Show now, one driver followed with his place and laps down, and the search.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 1417,
+  "bytes": 65148,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-creator-stats.png",
+  "alt": "The Creator Stats card",
+  "shows": "On the panel now, four accounts with their counts, Add an account and the saved key's last four characters.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 2155,
+  "bytes": 94334,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "Adding your accounts"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Creator Stats card"
+   }
+  ]
+ },
+ {
+  "file": "page/page-creator-stats-problems.png",
+  "alt": "Creator Stats accounts with problems",
+  "shows": "Amber lines for a used-up YouTube quota, Bluesky out of reach, a Mastodon account not found and GitHub's hourly limit, and the open key how-to.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1090,
+  "height": 2701,
+  "bytes": 149358,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/creator-stats.md",
+    "heading": "When something's wrong"
+   },
+   {
+    "page": "using/creator-stats.md",
+    "heading": "Getting a YouTube key"
    }
   ]
  },
@@ -2514,12 +3088,12 @@
  {
   "file": "page/page-second-area.png",
   "alt": "Second-area settings",
-  "shows": "Right two panels: Shows set to Today's scores and the Game details switch, on four panels in a row.",
+  "shows": "On the panel, then Right two panels: Shows set to Today's scores, Full screen and the Game details switch, on four panels in a row.",
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 1058,
-  "bytes": 35918,
+  "height": 1569,
+  "bytes": 66257,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [

@@ -38,6 +38,9 @@ inline const char *split_at_key(SplitAt a) {
   }
 }
 
+// A saved choice this firmware reads; else defaults.
+inline bool split_saved_ok(uint8_t show) { return show < kSplitCount; }
+
 // 2x2's bottom half has nothing else: OFF is the clock.
 inline SplitShow split_effective(uint8_t show, SplitAt at) {
   if (at == SplitAt::NONE)
@@ -139,7 +142,7 @@ struct AreaInputs {
   bool jump{false};       // a big play has the area for its stay
   // The displays (apps.h)
   Display main{Display::GAMEDAY};  // what the main area shows
-  uint8_t displays{kGameDayOnly};  // the ones this firmware has
+  uint16_t displays{kGameDayOnly};  // the ones this firmware has
   bool app_busy{false};            // the area's display keeps up at night
   // Game details on; the board's football game has a field
   bool detail{false};
@@ -192,6 +195,14 @@ inline bool area_app(SplitShow show, Display &d) { return split_display(show, d)
 
 // The clock, or the date under the board's clock.
 inline bool area_clock(AreaView v) { return v == AreaView::CLOCK || v == AreaView::DATE; }
+
+// A live game or busy display there; busy: a2_busy_
+inline bool area_live(AreaView v, bool busy) {
+  // LIVE comes only for a jump or live games
+  if (v == AreaView::LIVE)
+    return true;
+  return busy && (v == AreaView::GAME || v == AreaView::TEAM || v == AreaView::DETAIL || v == AreaView::APP);
+}
 
 // Half a loop apart, so both never show one card.
 inline int scores_step(size_t step, size_t cards, bool main_shows) {

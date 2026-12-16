@@ -32,7 +32,7 @@ It follows golf and racing too. Pick the PGA Tour or the LPGA Tour and the panel
 <figcaption>A golf leaderboard during a round and a race in progress</figcaption>
 </figure>
 
-It isn't only for games. Under **Showing** on the device page, the panel can show [Weather](/using/weather/) at your home, the [Flight Tracker](/using/flights/) with the planes flying nearby, [Stocks & Crypto](/using/markets/) with up to eight prices, or the [F1](/using/f1/) display, in place of the scoreboard. On three or four panels in a row or two rows of two, one of them can sit in a [second area](/using/panel-sizes/#the-second-area) beside it. See [Showing](/using/brightness-and-clock/#showing-the-scoreboard-the-clock-or-another-display).
+It isn't only for games. Under **Showing** on the device page, the panel can show [Weather](/using/weather/) at your home, the [Flight Tracker](/using/flights/) with the planes flying nearby, [Stocks & Crypto](/using/markets/) with up to eight prices, or the [F1](/using/f1/) display, in place of the scoreboard. [Creator Stats](/using/creator-stats/) shows the subscriber and follower counts of your own YouTube, Bluesky, Mastodon and GitHub accounts. On three or four panels in a row or two rows of two, one of them can sit in a [second area](/using/panel-sizes/#the-second-area) beside it. See [Showing](/using/brightness-and-clock/#showing-the-scoreboard-the-clock-or-another-display).
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">

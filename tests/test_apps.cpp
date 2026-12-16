@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "apps.h"
@@ -41,8 +42,14 @@ void test_displays() {
   ACHECK(std::string(display_name(Display::FLIGHTS)) == "Flight Tracker");
   ACHECK(std::string(display_key(Display::WEATHER)) == "weather");
   ACHECK(std::string(display_name(Display::WEATHER)) == "Weather");
+  ACHECK(std::string(display_key(Display::GOLF)) == "golf" && std::string(display_name(Display::GOLF)) == "Golf");
+  ACHECK(std::string(display_key(Display::NASCAR)) == "nascar" &&
+         std::string(display_name(Display::NASCAR)) == "NASCAR");
+  ACHECK(std::string(display_key(Display::CREATORS)) == "creators" &&
+         std::string(display_name(Display::CREATORS)) == "Creator Stats");
+  ACHECK((int) Display::GOLF == 5 && (int) Display::NASCAR == 6 && (int) Display::CREATORS == 7 && kDisplayCount == 8);
   // Saved bytes: a display the firmware lacks shows Game Day.
-  ACHECK(display_has(kGameDayOnly, 0) && !display_has(kGameDayOnly, 1) && !display_has(0xFF, 5));
+  ACHECK(display_has(kGameDayOnly, 0) && !display_has(kGameDayOnly, 1) && !display_has(0x1F, 5));
   ACHECK(!display_has(0xFF, -1));
   ACHECK(display_effective(0, kGameDayOnly) == Display::GAMEDAY);
   ACHECK(display_effective(2, kGameDayOnly) == Display::GAMEDAY);
@@ -54,7 +61,9 @@ void test_displays() {
   ACHECK(display_source(Display::MARKETS) == Source::MARKETS);
   ACHECK(display_source(Display::FLIGHTS) == Source::FLIGHTS);
   ACHECK(display_source(Display::WEATHER) == Source::WEATHER);
-  ACHECK((size_t) Source::WEATHER + 1 == kSourceCount && kGameSourceCount == 3);
+  ACHECK(display_source(Display::GOLF) == Source::GOLF && display_source(Display::NASCAR) == Source::NASCAR);
+  ACHECK(display_source(Display::CREATORS) == Source::CREATORS);
+  ACHECK((size_t) Source::CREATORS + 1 == kSourceCount && kGameSourceCount == 3);
 }
 
 void test_main_view() {
@@ -78,6 +87,8 @@ void test_split_values() {
   // Appended: the old values keep their numbers.
   ACHECK((int) SplitShow::CLOCK == 4 && (int) SplitShow::GAMEDAY == 5 && (int) SplitShow::FLIGHTS == 8);
   ACHECK((int) SplitShow::WEATHER == 9 && split_of_display(Display::WEATHER) == SplitShow::WEATHER);
+  ACHECK((int) SplitShow::GOLF == 10 && (int) SplitShow::NASCAR == 11 && (int) SplitShow::CREATORS == 12 &&
+         kSplitCount == 13);
   Display d = Display::F1;
   ACHECK(!split_display(SplitShow::CLOCK, d) && d == Display::F1);
   ACHECK(split_display(SplitShow::GAMEDAY, d) && d == Display::GAMEDAY);
@@ -86,14 +97,18 @@ void test_split_values() {
   ACHECK(!area_app(SplitShow::GAMEDAY, d) && area_app(SplitShow::F1, d) && d == Display::F1);
   for (int s = 0; s <= 5; s++)
     ACHECK(split_allowed(s, kGameDayOnly));
-  ACHECK(!split_allowed(6, kGameDayOnly) && !split_allowed(10, 0xFF) && !split_allowed(-1, 0xFF));
+  ACHECK(!split_allowed(6, kGameDayOnly) && !split_allowed(13, 0xFF) && !split_allowed(-1, 0xFF));
+  ACHECK(split_allowed(12, 0xFF) && !split_allowed(12, 0x7F));
+  ACHECK(split_allowed(10, 0xFF) && !split_allowed(11, 0x3F));
   ACHECK(split_allowed(7, 0b101) && !split_allowed(6, 0b101));
   SetOp op;
   ACHECK(parse_set("display", "3", op, 16) && op.kind == SetKind::MAIN_DISPLAY && op.value == 3);
   ACHECK(parse_set("display", "4", op, 16) && op.value == 4);
-  ACHECK(!parse_set("display", "5", op, 16) && !parse_set("display", "", op, 16));
+  ACHECK(parse_set("display", "6", op, 16) && op.value == 6);
+  ACHECK(parse_set("display", "7", op, 16) && op.value == 7);
+  ACHECK(!parse_set("display", "8", op, 16) && !parse_set("display", "", op, 16));
   ACHECK(!parse_set("display", "01", op, 16) && !parse_set("display", "1 ", op, 16));
-  ACHECK(parse_set("split", "9", op, 16) && op.value == 9 && !parse_set("split", "10", op, 16));
+  ACHECK(parse_set("split", "12", op, 16) && op.value == 12 && !parse_set("split", "13", op, 16));
   bool listed = false;
   for (const char *k : kSetKeys)
     listed = listed || std::string(k) == "display";
@@ -414,6 +429,78 @@ void test_app_slots() {
   ACHECK(doc["markets"]["v"].as<int>() == 42);
 }
 
+// Sixteen displays fit the mask and the skipped bits.
+void test_wide_mask() {
+  ACHECK((std::is_same<decltype(AppSlots{}.mask()), uint16_t>::value));
+  ACHECK((std::is_same<decltype(AppTimes::skipped), uint16_t>::value));
+  ACHECK((std::is_same<decltype(AreaInputs::displays), uint16_t>::value));
+  ACHECK(display_has(0xFFFF, kDisplayCount - 1) && !display_has(0xFFFF, kDisplayCount));
+  ACHECK(split_allowed(kSplitCount - 1, 0xFFFF) && !split_allowed(kSplitCount, 0xFFFF));
+  // Bits past the eighth survive skip and started.
+  AppTimes t;
+  t.skipped = 0x0100;
+  t.skip(Display::F1);
+  ACHECK(t.skipped == 0x0102);
+  t.started(Display::F1);
+  ACHECK(t.skipped == 0x0100);
+  // Saved display bytes read as before.
+  for (int d = 0; d < kDisplayCount; d++) {
+    ACHECK(display_effective((uint8_t) d, 0xFFFF) == (Display) d);
+    ACHECK(display_effective((uint8_t) d, kGameDayOnly) == Display::GAMEDAY);
+  }
+  ACHECK(display_effective(255, 0xFFFF) == Display::GAMEDAY);
+}
+
+// A display whose every read is ESPN's.
+class EspnApp final : public App {
+ public:
+  bool espn{true};
+  Display id() const override { return Display::F1; }
+  const char *const *hosts() const override {
+    static const char *const kHosts[] = {nullptr};
+    return kHosts;
+  }
+  bool reads_espn() const override { return this->espn; }
+  uint32_t poll_ms(int64_t) const override { return 60000; }
+  bool request(int64_t, AppRequest &out) override {
+    out.url = "https://site.api.espn.com/apis/v2/scoreboard/header?sport=golf&league=pga";
+    return true;
+  }
+  void apply(bool, int64_t) override {}
+  void frame(int, int, int64_t, AppFrame &) const override {}
+};
+
+void test_espn_wait() {
+  EspnApp a;
+  HostWait w;
+  // Game Day's ESPN wait holds it.
+  ACHECK(app_read_due(a, true, false, w, 0, 0, 1000, 0));
+  ACHECK(!app_read_due(a, true, false, w, 30000, 0, 1000, 0));
+  ACHECK(!app_read_due(a, false, true, w, 1, 0, 1000, 0));
+  // Other hosts' displays read on.
+  a.espn = false;
+  ACHECK(app_read_due(a, true, false, w, 30000, 0, 1000, 0));
+  // Only ESPN's 403 or 429 starts Game Day's wait.
+  const std::string url = "https://site.api.espn.com/apis/v2/scoreboard/header?sport=racing&league=nascar-premier";
+  ACHECK(app_refused_espn(url, 429));
+  ACHECK(app_refused_espn(url, 403));
+  ACHECK(app_refused_espn("https://sports.core.api.espn.com/v2/x", 429));
+  ACHECK(!app_refused_espn(url, 500) && !app_refused_espn(url, 200) && !app_refused_espn(url, 404));
+  ACHECK(!app_refused_espn("https://api.jolpi.ca/ergast/f1/current/next.json", 429));
+  ACHECK(!app_refused_espn("https://notespn.com/x", 429));
+  // The board's ESPN read due sooner waits too
+  ACHECK(app_refusal_moves_board(true, 30000, 1000, 600000));
+  ACHECK(!app_refusal_moves_board(false, 30000, 1000, 600000));
+  ACHECK(!app_refusal_moves_board(true, 700000, 1000, 600000));
+  ACHECK(app_refusal_moves_board(true, 0xFFFFFF00u + 30000, 0xFFFFFF00u, 600000));
+  // Whole seconds, rounded up.
+  app_env().espn_wait_ms = 0;
+  ACHECK(app_espn_wait_until(100) == 0);
+  app_env().espn_wait_ms = 1500;
+  ACHECK(app_espn_wait_until(100) == 102);
+  app_env().espn_wait_ms = 0;
+}
+
 void test_health_apps() {
   std::string out = "{";
   health_app_json(out, "f1", 200, -1);  // none read yet
@@ -445,6 +532,8 @@ int run_app_tests(int &total_checks) {
   test_timing();
   test_app_slots();
   test_health_apps();
+  test_wide_mask();
+  test_espn_wait();
   total_checks += checks;
   return failures;
 }

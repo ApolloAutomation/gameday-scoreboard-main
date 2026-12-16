@@ -65,6 +65,40 @@ void fill_golf_filter(JsonDocument &f) {
   keep(c["status"].to<JsonObject>(), {"thru", "state", "teeTime", "playoff"});
 }
 
+void fill_golf_filter_ext(JsonDocument &f) {
+  fill_golf_filter(f);
+  JsonObject c = f["sports"][0]["leagues"][0]["events"][0]["competitors"][0].as<JsonObject>();
+  keep(c, {"id", "movement"});
+  keep(c["status"].as<JsonObject>(), {"todayDetail", "startHole"});
+}
+
+// An athlete id, as text or number; 0 none.
+uint32_t athlete_id(JsonVariantConst c) {
+  JsonVariantConst v = field(c, "id");
+  if (v.is<uint32_t>())
+    return v.as<uint32_t>();
+  const std::string s = str_or_empty(v);
+  if (s.empty() || s.size() > 10 || s.find_first_not_of("0123456789") != std::string::npos)
+    return 0;
+  const unsigned long long n = strtoull(s.c_str(), nullptr, 10);
+  return n > 0xFFFFFFFFull ? 0 : (uint32_t) n;
+}
+
+// The field's list entry: its id, number and whole name.
+void add_field_name(FieldName *list, uint8_t &n, size_t cap, uint32_t id, const std::string &num,
+                    JsonVariantConst c) {
+  if (id == 0 || n >= cap)
+    return;
+  FieldName &f = list[n++];
+  f = FieldName{};
+  f.id = id;
+  GolfRow::put(f.num, sizeof(f.num), num);
+  std::string name = ascii_fold(text(c, "displayName"));
+  if (name.empty())
+    name = ascii_fold(text(c, "lastName"));
+  GolfRow::put(f.name, sizeof(f.name), name);
+}
+
 // The season calendar only: a scoreboard's events, with every round's
 // scores, drop out as they stream past.
 void fill_golf_calendar_filter(JsonDocument &f) {
@@ -141,7 +175,56 @@ static void read_score(JsonVariantConst v, GolfRow &r) {
   r.par_known = true;
 }
 
-int golf_from_doc(JsonObjectConst root, GameSnapshot &out) {
+// "-3(7)" or "E(F)": this round to par.
+static void read_today(const std::string &s, GolfRowExt &r) {
+  if (!s.empty() && s[0] == 'E') {
+    r.today_known = true;
+    return;
+  }
+  const size_t sign = !s.empty() && (s[0] == '+' || s[0] == '-') ? 1 : 0;
+  if (sign == 0 || sign >= s.size() || !isdigit((unsigned char) s[sign]))
+    return;
+  const long n = strtol(s.c_str() + sign, nullptr, 10);
+  r.today = (int8_t) (n > 99 ? (s[0] == '-' ? -99 : 99) : (s[0] == '-' ? -n : n));
+  r.today_known = true;
+}
+
+static void read_golf_row(JsonVariantConst c, uint8_t place, GolfRow &r) {
+  JsonVariantConst st = field(c, "status");
+  r.place = place;
+  std::string name = ascii_fold(text(c, "lastName"));
+  if (name.empty())
+    name = ascii_fold(text(c, "displayName"));
+  GolfRow::put(r.name, sizeof(r.name), name);
+  read_score(field(c, "score"), r);
+  std::string state = text(st, "state");
+  r.state = state == "in" ? 'i' : state == "post" ? 'f' : 'p';
+  r.thru = (uint8_t) clamp_int(field(st, "thru"), 0, 18, 0);
+  r.tee_epoch = when(st, "teeTime");
+  r.winner = flag(c, "winner");
+}
+
+// The Golf display's extras for one competitor.
+static GolfRowExt read_golf_x(JsonVariantConst c, uint32_t id) {
+  JsonVariantConst st = field(c, "status");
+  GolfRowExt x;
+  x.id = id;
+  read_today(text(st, "todayDetail"), x);
+  x.move = (int8_t) clamp_int(field(c, "movement"), -99, 99, 0);
+  x.start_hole = (uint8_t) clamp_int(field(st, "startHole"), 0, 18, 0);
+  return x;
+}
+
+int golf_from_doc(JsonObjectConst root, GameSnapshot &out, GolfExt *ext) {
+  if (ext != nullptr) {
+    for (size_t k = 0; k < kFollowMax; k++) {
+      ext->follow[k] = GolfRow{};
+      ext->follow_x[k] = GolfRowExt{};
+    }
+    for (GolfRowExt &x : ext->rows_x)
+      x = GolfRowExt{};
+    ext->n_field = 0;
+  }
   JsonVariantConst league = root["sports"][0]["leagues"][0];
   if (league.isNull())
     return -1;
@@ -190,42 +273,62 @@ int golf_from_doc(JsonObjectConst root, GameSnapshot &out) {
   int index = 0;
   for (JsonVariantConst c : field(ev, "competitors").as<JsonArrayConst>()) {
     index++;
-    JsonVariantConst st = field(c, "status");
-    if (flag(st, "playoff"))
+    if (flag(field(c, "status"), "playoff"))
       g.playoff = true;
-    GolfRow r;
-    r.place = (uint8_t) clamp_int(field(c, "place"), 0, 255, 0);
-    places.push_back(r.place);
+    const uint8_t place = (uint8_t) clamp_int(field(c, "place"), 0, 255, 0);
+    places.push_back(place);
     JsonVariantConst order_v = field(c, "order");
     int order = order_v.is<long long>() ? clamp_int(order_v, 0, 1000000, 0) : 1000000 + index;
     auto by_order = [](int o, const std::pair<int, GolfRow> &p) { return o < p.first; };
     auto at = std::upper_bound(kept.begin(), kept.end(), order, by_order);
-    if (kept.size() >= kGolfRows && at == kept.end())
+    const bool keep_row = kept.size() < kGolfRows || at != kept.end();
+    // A followed golfer wherever they stand
+    int follow = -1;
+    uint32_t id = 0;
+    if (ext != nullptr) {
+      id = athlete_id(c);
+      for (size_t k = 0; k < kFollowMax && id != 0; k++)
+        if (ext->want[k] == id)
+          follow = (int) k;
+      add_field_name(ext->field, ext->n_field, kGolfField, id, "", c);
+    }
+    if (!keep_row && follow < 0)
       continue;
-    std::string name = ascii_fold(text(c, "lastName"));
-    if (name.empty())
-      name = ascii_fold(text(c, "displayName"));
-    GolfRow::put(r.name, sizeof(r.name), name);
-    read_score(field(c, "score"), r);
-    std::string state = text(st, "state");
-    r.state = state == "in" ? 'i' : state == "post" ? 'f' : 'p';
-    r.thru = (uint8_t) clamp_int(field(st, "thru"), 0, 18, 0);
-    r.tee_epoch = when(st, "teeTime");
-    r.winner = flag(c, "winner");
+    GolfRow r;
+    read_golf_row(c, place, r);
+    const GolfRowExt x = ext != nullptr ? read_golf_x(c, id) : GolfRowExt{};
+    if (follow >= 0) {
+      ext->follow[follow] = r;
+      ext->follow_x[follow] = x;
+    }
+    if (!keep_row)
+      continue;
+    const size_t ai = (size_t) (at - kept.begin());
     kept.insert(at, std::make_pair(order, r));
+    if (ext != nullptr) {
+      // Extras move with their rows
+      for (size_t i = kept.size() - 1; i > ai; i--)
+        ext->rows_x[i] = ext->rows_x[i - 1];
+      ext->rows_x[ai] = x;
+    }
     if (kept.size() > kGolfRows)
       kept.pop_back();
   }
-  g.rows.reserve(kept.size());
-  for (auto &k : kept) {
-    GolfRow &r = k.second;
+  auto settle = [&](GolfRow &r) {
     if (r.place != 0)
       r.tie = std::count(places.begin(), places.end(), r.place) > 1;
     // ESPN's winner flag was false on the Korn Ferry final: the winner is
     // place 1, held alone.
     r.winner = g.phase == GolfPhase::FINAL && (r.winner || (r.place == 1 && !r.tie));
-    g.rows.push_back(r);
+  };
+  g.rows.reserve(kept.size());
+  for (auto &k : kept) {
+    settle(k.second);
+    g.rows.push_back(k.second);
   }
+  for (size_t k = 0; ext != nullptr && k < kFollowMax; k++)
+    if (ext->follow_x[k].id != 0)
+      settle(ext->follow[k]);
   s.valid = true;
   out = std::move(s);
   return 1;

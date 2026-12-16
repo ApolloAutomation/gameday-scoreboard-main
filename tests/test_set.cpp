@@ -13,6 +13,7 @@
 #include "app_flights.h"
 #include "app_weather.h"
 #include "app_markets.h"
+#include "creators.h"
 #include "follow.h"
 #include "players.h"
 #include "set_request.h"
@@ -57,7 +58,7 @@ struct Settings {
   int split{0};
   // The main area's display, and the ones the firmware has
   int display{0};
-  uint8_t displays{kGameDayOnly};
+  uint16_t displays{kGameDayOnly};
   int clocksize{0}, textsize{0}, sportview{0};
   bool areadetail{false};
   uint8_t team_league{0};
@@ -83,6 +84,7 @@ struct Settings {
   flights::Prefs flights;
   // Weather's own (app_weather.h)
   wx::Prefs weather;
+  creators::Prefs creators;  // Creator Stats' accounts (creators.h)
 };
 constexpr int kFavMax = 16;
 constexpr int kMaxCols = 4;
@@ -151,7 +153,7 @@ void load(Settings &s, JsonObjectConst o) {
   if (o["displays"].is<JsonArrayConst>()) {
     s.displays = 0;
     for (auto d : o["displays"].as<JsonArrayConst>())
-      s.displays |= (uint8_t) (1u << d.as<int>());
+      s.displays |= (uint16_t) (1u << d.as<int>());
   }
   num("clocksize", s.clocksize);
   num("textsize", s.textsize);
@@ -234,6 +236,13 @@ void load(Settings &s, JsonObjectConst o) {
       if (market_put(s.markets.blob, 0, market_symbol(m["sym"] | "", kind)) == 0)
         printf("FAIL set_cases.json: a start symbol doesn't fit: %s\n", m["sym"] | "");
     }
+  }
+  if (o["creators"].is<JsonArrayConst>()) {
+    s.creators = creators::Prefs{};
+    for (JsonObjectConst a : o["creators"].as<JsonArrayConst>())
+      if (creators::creators_set(s.creators, "cr", std::string("0,") + (a["svc"] | "") + "," + (a["handle"] | "")) !=
+          AppSet::CHANGED)
+        printf("FAIL set_cases.json: a start account doesn't parse: %s\n", a["handle"] | "");
   }
   if (o["flights"].is<JsonObjectConst>()) {
     JsonObjectConst f = o["flights"];
@@ -511,6 +520,13 @@ void state_doc(const Settings &s, JsonDocument &doc) {
     o["sym"] = (const char *) shown.syms[i].sym;
     o["kind"] = market_kind_key((MarketKind) shown.syms[i].kind);
   }
+  JsonArray accounts = doc["creators"].to<JsonArray>();
+  for (int i = 0; i < creators::slot_count(s.creators); i++) {
+    JsonObject o = accounts.add<JsonObject>();
+    o["slot"] = i + 1;
+    o["svc"] = creators::svc_key(creators::slot_svc(s.creators.slots[i]));
+    o["handle"] = (const char *) s.creators.slots[i].handle;
+  }
 }
 
 void test_fixture_cases() {
@@ -542,6 +558,9 @@ void test_fixture_cases() {
     if (display_has(s.displays, (int) Display::WEATHER))
       for (const char *const *k = wx::kWeatherSetKeys; *k != nullptr; k++)
         take(*k);
+    if (display_has(s.displays, (int) Display::CREATORS))
+      for (const char *const *k = creators::kCreatorSetKeys; *k != nullptr; k++)
+        take(*k);
     int status = kv.empty() ? 400 : 200;
     SCHECK(status == (c["status"] | 200), "%s: status %d", name, status);
     SetOp op;
@@ -550,6 +569,8 @@ void test_fixture_cases() {
         apply(s, op);
       else if (p.first.rfind("mkt", 0) == 0)  // app_set_: the display's own set
         markets_set(s.markets, market_defaults(), p.first, p.second);
+      else if (p.first.rfind("cr", 0) == 0)
+        creators::creators_set(s.creators, p.first, p.second);
       else if (p.first == "wxticker" && (p.second == "0" || p.second == "1"))
         s.weather.ticker = p.second == "1";
       else
@@ -757,6 +778,21 @@ void test_parse_set() {
 
 // The edges of each limit, and the team references and lists set_cases.json
 // leaves out.
+// Two digits once the display count passes ten.
+void test_read_choice() {
+  SCHECK(read_choice("0", 13) == 0 && read_choice("9", 13) == 9, "one digit");
+  SCHECK(read_choice("10", 13) == 10 && read_choice("12", 13) == 12, "two digits below the count");
+  SCHECK(read_choice("13", 13) == -1 && read_choice("99", 13) == -1, "the count and past it");
+  SCHECK(read_choice("05", 13) == -1 && read_choice("00", 13) == -1, "a leading zero");
+  SCHECK(read_choice("100", 200) == -1 && read_choice("", 13) == -1, "three digits or none");
+  SCHECK(read_choice("-1", 13) == -1 && read_choice("1 ", 13) == -1 && read_choice("+1", 13) == -1, "signs, spaces");
+  SCHECK(read_choice("1x", 13) == -1 && read_choice("x", 13) == -1, "letters");
+  SetOp op;
+  SCHECK(!parse_set("split", std::to_string(kSplitCount), op, 16), "split stops at its count");
+  SCHECK(parse_set("split", std::to_string(kSplitCount - 1), op, 16) && op.value == kSplitCount - 1, "its last");
+  SCHECK(!parse_set("display", std::to_string(kDisplayCount), op, 16), "display stops at its count");
+}
+
 void test_set_limits() {
   SCHECK(clamp_lockon_minutes(4) == kLockonMinMinutes && clamp_lockon_minutes(5) == 5, "lockon floor");
   SCHECK(clamp_lockon_minutes(120) == 120 && clamp_lockon_minutes(121) == kLockonMaxMinutes, "lockon ceiling");
@@ -898,6 +934,7 @@ void test_live_scan_changed() {
 int run_set_tests(int &total_checks) {
   test_parse_set();
   test_set_limits();
+  test_read_choice();
   test_live_leagues();
   test_scan_leagues();
   test_live_scan_changed();
