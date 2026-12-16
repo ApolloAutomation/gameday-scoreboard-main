@@ -147,7 +147,7 @@ caches. CI builds with the ESPHome version pinned as `ESPHOME_VERSION` in
   `app_markets.cpp/.h` (the Stocks & Crypto display),
   `leagues.h`, `poll_timing.h`, `offseason.h`, `recap.h`, `favorites.h`, `follow.h`, `idle.h`,
   `bets.h`, `players.h`, `props.h`, `split.h`, `apps.h`, `app_list.cpp`, `f1.cpp/.h`, `f1_parse.cpp`, `circuits.h`, `app_f1.cpp/.h` (the F1 display),
-  `app_board.cpp/.h`, `app_golf.h` and `app_nascar.h` (the Golf and NASCAR displays, one `.cpp` so shared template copies stay single),
+  `app_board.cpp/.h`, `app_golf.h` and `app_nascar.h` (the Golf and NASCAR displays, one `.cpp` so shared template copies stay single), `course_scene.cpp/.h` (their celebrations), `anim_kind.h` (the play animations' kinds),
   `flights.cpp/.h`, `flight_airlines.h`, `plane_art.cpp/.h`, `sky.cpp/.h` and `app_flights.cpp/.h` (the Flight Tracker),
   `weather.cpp/.h`, `weather_art.cpp`, `map_canvas.h` and `app_weather.cpp/.h` (Weather), `startup.h`, `panel_text.h`, `badge.h`, `board_layout.h`, `set_request.h`, `captive.h`,
   `hotspot.h`, `setup_qr.h`, `health.h`, `guard.h`, `auto_update.h`, `update_mirror.h`, `qc.h`,
@@ -426,6 +426,36 @@ unless a read saw it end, so stale reads during a backoff don't hand the
 panel to the night clock (it reads on behind it then, `night_poll_ms`). NASCAR's top row is a gray band with lap words only
 (`nascar_status_text`: the white flag a lap out, checkered once complete),
 since ESPN's flag field for NASCAR is unproven.
+
+Their animations sit behind one switch per display (`BoardPrefs::anim_off`,
+the blob's old pad byte, so blobs saved before it load with animations on;
+set keys `golfanim` and `nascaranim`, `"anim"` in the state document). Each
+frame, `lb_free_box` finds the biggest box clear of the card's words, rows
+and art (at least 24 by 16, at most `AppSky`'s 128 by 48, under the title
+row and over the ticker), and `scene_box_` fills it with an `AppSky` whose
+`scene` is `kSkyGreen` (`paint_green` in `sky.cpp`: the home's sky, a
+fairway, a green, a waving pin flag, a ball every 12 s) or `kSkyOval`
+(`oval_paint`: a stadium-shaped track, six cars a lap every 6 s), drawn by
+the same canvas and timer as the Flight Tracker's sky, so the card's labels
+redraw only when the card does. After every header read (its own or the
+shared one) `BoardApp::cue_step` compares a small `CueView` (the sole
+leader, the winner, the followed rows' holes and score) with the last
+read's through the pure `golf_cue` and `nascar_cue`: a new sole leader
+(`GOLF_LEAD`, `RACE_PASS`), a followed golfer one hole further and a stroke
+or more better (`GOLF_BIRDIE`; two holes in one read, or a hole and its
+score in separate reads, give none), or the final with a winner
+(`GOLF_WIN`, `RACE_WIN`). Nothing is cued on a read after boot, after a
+tour, follow or switch change, after the display left the screen, after
+another event or a gap of 20 minutes; one non-winning cue per 90 s. The
+component takes it with `App::cue` right after `apply` (`app_cue_`) and plays
+it through `scene_play` only when `app_cue_ok` holds: the display is the
+main view, not still (night hours, Off or dim), no live game in the second
+area, and no scene or splash up; otherwise it is dropped. The scenes
+(`course_scene.cpp`, appended `AnimKind`s, at most 4.2 s) draw their own
+backgrounds and art, trophy and car sprites in
+`firmware/art/sprites/golf.txt` and `racing.txt`, and reuse the play
+animations' caption. Try it plays them through `anim&play=golflead`,
+`golfbirdie`, `golfwin`, `nascarpass` and `nascarwin` with a SAMPLE line.
 
 **Stocks and crypto.** `markets.h` holds the owner's up to 8
 symbols (`MarketBlob`, 100 bytes: a stock, an index or a coin each, kept
@@ -1078,7 +1108,9 @@ budget (`size_budget.py`), and bench and factory tools (`factory_flash.py`,
   data core), `test_app_f1.cpp` (the F1 display's reads, failover and
   screens), `test_app_golf.cpp` and `test_app_nascar.cpp` (the Golf and
   NASCAR displays: the header's extras, reads, picks, saved blob and every
-  card at every size, with `board_app_check.h`), `test_markets.cpp` (stock and crypto symbols, quotes, text and
+  card at every size, with `board_app_check.h`), `test_board_anim.cpp` (their cue detectors,
+  the play gate, cues through a display's reads, the celebrations drawn box
+  by box at every size, and the scene box clear of every card's words), `test_markets.cpp` (stock and crypto symbols, quotes, text and
   frames), `test_markets_app.cpp` (the Stocks & Crypto display's list,
   failover, frames and state), `test_flights.cpp` (the Flight Tracker: its
   feeds, sources and failover, routes, screens, settings and

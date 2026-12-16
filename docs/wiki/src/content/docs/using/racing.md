@@ -114,6 +114,46 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 
 The ticker has the race as on the [racing board](#during-a-session), then "Next race:" with the next one's days once known, and on Next and Last race "Last:" with the last winner. Before the panel has read anything the board says "NASCAR" and the ticker "Reading the NASCAR schedule".
 
+### Animations
+
+:::note[Coming in the next release]
+The NASCAR display's animations and its **Animations** switch come with the next release.
+:::
+
+While NASCAR is on the main board during a race, two moments play a short pixel-art scene across the whole panel, with a caption across the top:
+
+- **A new leader.** Two cars run down the straightaway, the second drafting on the first's bumper, then it pulls out and slingshots past, under **NEW LEADER** and the driver's name.
+- **The winner.** The winning car does a burnout in a cloud of smoke beside a waving checkered flag, then confetti falls, under **WINNER!** and the driver's name.
+
+A new leader plays at most once every 90 seconds; the winner always plays. Each lasts 3 to 4 seconds, then the card comes back. The cars carry no numbers or paint schemes.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![NASCAR new leader animation on a 128x64 panel](../../../assets/panel/nascar-anim-pass-128x64.gif)
+
+<figcaption>A new leader, 128x64</figcaption>
+</figure>
+
+<figure class="panel-shot" data-panel="128x64">
+
+![NASCAR winner animation on a 128x64 panel](../../../assets/panel/nascar-anim-win-128x64.gif)
+
+<figcaption>The winner, 128x64</figcaption>
+</figure>
+
+Between them, where a card leaves room, a small oval fills it with six cars drafting round, a lap every 6 seconds. It never covers words, so on a card with no room there is none.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![NASCAR display Following card with the oval under it](../../../assets/panel/nascar-scene-128x64.gif)
+
+<figcaption>The oval under the Following card, 128x64</figcaption>
+</figure>
+
+Nothing plays on the first read after the panel starts, after you change who you follow, after NASCAR has been off the panel, or when a read comes long after the last one. Nothing plays when NASCAR is only in the second area, in the [night hours](/using/brightness-and-clock/#night-hours) unless the race keeps it up, while the panel is off or dim, or while the second area shows a live game. In the night hours and while the panel is off or dim the oval holds still too.
+
+**Animations** in the NASCAR card turns them all off, the oval too. It starts on. **Try it** under it plays each one now as a sample, its name line marked **SAMPLE**: **New leader** and **Winner**. See [The Golf and NASCAR cards](/using/device-page/#the-golf-and-nascar-cards).
+
 ### Following drivers
 
 In the NASCAR card, type part of a name or a car number in **Find a driver**, like "dillon" or "#24". Tap a match to follow them, up to four. They show on the panel wherever they run.
