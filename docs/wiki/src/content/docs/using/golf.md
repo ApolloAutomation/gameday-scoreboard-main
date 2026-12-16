@@ -62,6 +62,10 @@ The display turns through cards, depending on where the tournament is:
 | Up to 2 days after the last round | **Final** for 15 seconds, then the leaderboard for 10 and Following for 8. |
 | Before a tournament and between tournaments | **Next** for 15 seconds, then **Last event** for 10 seconds once the panel has seen a final. |
 
+:::note[Coming in the next release]
+The small green in the pictures below comes with the next release. See [Animations](#animations).
+:::
+
 **Leaderboard.** The round on top, like "Round 3", and the tournament's name on the left of it on 128 wide. Under them six rows with the place, the last name and the score to par, and on 128 wide the holes played, as on the [golf board](#during-a-round). A golfer you follow is in gold. When some are further down, the first of them takes the last row, with their own place, like "15".
 
 <figure class="panel-row">
@@ -129,7 +133,7 @@ While Golf is on the main board, three moments play a short pixel-art scene acro
 - **A birdie.** When a golfer you follow plays one more hole and gains a stroke or more on it, a putt rolls across the green and drops, the flag shakes, and the caption says **BIRDIE!**, **EAGLE!** or, three under on a hole, **ALBATROSS!**, with their name and score. If two of their holes land in one read, or the hole and its score come in separate reads, the panel can't tell which hole it was and plays nothing.
 - **The winner.** When the tournament goes final, a trophy rises into a spotlight and sparkles, under **WINNER!** and the winner's name and score.
 
-A new leader or a birdie plays at most once every 90 seconds; the winner always plays. Each lasts 3 to 4 seconds, then the card comes back.
+A new leader or a birdie plays at most once every 90 seconds after the last one that played; the winner always plays, even when the winner is only settled a read after the final. Each lasts 3 to 4 seconds, then the card comes back.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -161,7 +165,7 @@ Between them, where a card leaves room, a small scene fills it: a fairway runnin
 <figcaption>The green beside the leaderboard, 256x64</figcaption>
 </figure>
 
-Nothing plays on the first read after the panel starts, after you change the tour or who you follow, after Golf has been off the panel, or when a read comes long after the last one, so an old change never plays late. Nothing plays when Golf is only in the second area, in the [night hours](/using/brightness-and-clock/#night-hours), while the panel is off or dim, or while the second area shows a live game. In the night hours and while the panel is off or dim the green holds still too.
+Nothing plays on the first read after the panel starts, after you change the tour or who you follow, after Golf has been off the panel, or when a read comes long after the last one, so an old change never plays late. Nothing plays when Golf is only in the second area, in the [night hours](/using/brightness-and-clock/#night-hours), while the panel is off or dim, or while the second area shows a live game or another display that's busy. In the night hours and while the panel is off or dim the green holds still too.
 
 **Animations** in the Golf card turns them all off, the scene too. It starts on. **Try it** under it plays each one now as a sample, its name line marked **SAMPLE**: **New leader**, **Birdie** and **Winner**. See [The Golf and NASCAR cards](/using/device-page/#the-golf-and-nascar-cards).
 

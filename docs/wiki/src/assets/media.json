@@ -2037,7 +2037,7 @@
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 4330,
+  "bytes": 4423,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2055,7 +2055,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 2670,
+  "bytes": 2808,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2176,7 +2176,7 @@
  {
   "file": "panel/nascar-next-128x64.png",
   "alt": "NASCAR display: the next race and its countdown",
-  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval below.",
+  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval to the right.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
@@ -2289,7 +2289,7 @@
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 30808,
+  "bytes": 32101,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [

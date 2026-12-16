@@ -379,7 +379,7 @@ MEDIA = [
     R("nascar_follow_128x64.png", "nascar-follow-128x64", "NASCAR display Following card",
       "Following, Lap 143/500, and 22 Dillon 10 +2L in gold. The oval below.", N + "#What it shows", "lb"),
     R("nascar_next_128x64.png", "nascar-next-128x64", "NASCAR display: the next race and its countdown",
-      "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval below.", N + "#What it shows", "lb"),
+      "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval to the right.", N + "#What it shows", "lb"),
     R("nascar_next_128x128.png", "nascar-next-128x128", "NASCAR display: the next race filling a 2x2 panel",
       "Miami in big letters, the day and time, the 30:00 countdown and the track. The oval below.", N + "#What it shows", "lb"),
     R("nascar_final_128x64.png", "nascar-final-128x64", "NASCAR display: the final",
