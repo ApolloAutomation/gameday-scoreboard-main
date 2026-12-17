@@ -49,6 +49,7 @@ const DISPLAYS = [
   { id: 4, key: "weather", name: "Weather", split: 9 },
   { id: 5, key: "golf", name: "Golf", split: 10 },
   { id: 6, key: "nascar", name: "NASCAR", split: 11 },
+  { id: 7, key: "creators", name: "Creator Stats", split: 12 },
 ];
 const READ = Math.floor(NOW.getTime() / 1000);
 const GOLF = { tour: "lpga", phase: "live", event: "TOTO Japan Classic", status: "Round 3", read: READ,
@@ -157,7 +158,7 @@ test.describe("whole page", () => {
     await reset(request);
     const g = (await sample(request)).game;
     await reset(request, { game: { ...g, ...LIVE }, status: "DAL 14 PHI 10 | 8:12 2nd | 3rd & 4 at PHI 18",
-                           health: HEALTHY, ...FAV_DEFAULTS }, { wifi: WIFI });
+                           health: HEALTHY, displays: DISPLAYS, ...FAV_DEFAULTS }, { wifi: WIFI });
     await firmware(page);
     await open(page);
     await expect(page.locator("#gstate")).toHaveText("LIVE");
@@ -346,7 +347,7 @@ test("golf and nascar cards", async ({ page, request }, testInfo) => {
 test("creator stats card", async ({ page, request }, testInfo) => {
   // Built here so no key-shaped text sits in the repo
   const key = "AIza" + "x".repeat(31) + "k3Fz";
-  await reset(request, { displays: DISPLAYS.concat([{ id: 7, key: "creators", name: "Creator Stats", split: 12 }]), display: 7,
+  await reset(request, { displays: DISPLAYS, display: 7,
     display_now: "creators", creators: { key, list: [
       { svc: "yt", handle: "@apolloautomation", st: "ok", main: 2420, second: 512345, third: 86, ago: 240 },
       { svc: "bs", handle: "example.bsky.social", st: "ok", main: 1280, second: 342, ago: 60 },
@@ -359,7 +360,7 @@ test("creator stats card", async ({ page, request }, testInfo) => {
 
 test("creator stats problems and the key how-to", async ({ page, request }, testInfo) => {
   const key = "AIza" + "x".repeat(31) + "k3Fz";
-  await reset(request, { displays: DISPLAYS.concat([{ id: 7, key: "creators", name: "Creator Stats", split: 12 }]),
+  await reset(request, { displays: DISPLAYS,
     creators: { key, list: [
       { svc: "yt", handle: "@apolloautomation", st: "quota", main: 2420, second: 512345, third: 86, ago: 5400 },
       { svc: "bs", handle: "example.bsky.social", st: "unreach", main: 1280, second: 342, ago: 2400 },
