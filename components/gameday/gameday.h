@@ -92,6 +92,10 @@ class GamedayComponent;
 #define GAMEDAY_RESET_REASON ((int) esp_reset_reason())
 #endif
 
+// Panel on across restarts (health.h BootLog)
+bool boot_panel_was_off();
+void note_panel_power(bool on);
+
 using ::espn::parse_team_ref;
 
 class GamedaySelect : public select::Select, public Component {

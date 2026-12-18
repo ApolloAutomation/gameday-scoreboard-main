@@ -198,6 +198,10 @@ Each example is a whole automation. In Home Assistant, open **Settings → Autom
 
 The panel comes back on after any restart, an overnight update included, so the second trigger turns it off again if that happens in the night.
 
+:::note[Coming in the next release]
+A panel you turned off stays off through a restart or an update, so the second trigger is only needed for a power cut in the night.
+:::
+
 ```yaml
 alias: Panel off at night
 triggers:
