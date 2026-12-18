@@ -80,6 +80,19 @@ RTC_NOINIT_ATTR static ::espn::BootLog boot_log;  // NOLINT(cppcoreguidelines-av
 // the firmware asked for. It sets up before setup() below clears the flag.
 bool boot_was_planned() { return ::espn::boot_log_valid(boot_log) && boot_log.planned != 0; }
 
+// Read once, before any change at boot overwrites it
+static bool panel_off_at_start() {
+  static const bool off = ::espn::boot_log_panel_off(boot_log, GAMEDAY_RESET_REASON);
+  return off;
+}
+
+bool boot_panel_was_off() { return panel_off_at_start(); }
+
+void note_panel_power(bool on) {
+  panel_off_at_start();
+  ::espn::boot_log_panel(boot_log, on);
+}
+
 // curl's, which ESPN's edge accepts (poll_timing.h).
 static const char *const USER_AGENT = ::espn::kUserAgent;
 // Log names, indexed by Source.

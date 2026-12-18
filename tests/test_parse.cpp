@@ -6481,6 +6481,45 @@ static bool panel_drawable(const std::string &s) {
   return true;
 }
 
+static void test_boot_log_panel() {
+  BootLog log{};
+  const uint32_t build_a = 100, build_b = 200;
+  boot_log_panel(log, false);  // no effect on an invalid log
+  CHECK(!boot_log_valid(log));
+  CHECK(!boot_log_panel_off(log, kResetSoftware));
+  CHECK(boot_log_start(log, kResetPowerOn, build_a, 0) == Restart::POWER);
+  CHECK(!boot_log_panel_off(log, kResetSoftware));
+  // Off, then an update: stays off.
+  boot_log_panel(log, false);
+  CHECK(boot_log_valid(log));
+  CHECK_EQ((int) log.panel_off, 1);
+  boot_log_planned(log);
+  CHECK(boot_log_panel_off(log, kResetSoftware));
+  CHECK(boot_log_start(log, kResetSoftware, build_b, 0) == Restart::UPDATE);
+  CHECK(boot_log_panel_off(log, kResetSoftware));
+  // The S3's watchdog restart, a crash and a brownout keep it too.
+  CHECK(boot_log_panel_off(log, kResetWdt));
+  CHECK(boot_log_panel_off(log, kResetPanic));
+  CHECK(boot_log_panel_off(log, kResetBrownout));
+  // Plugging in, a USB flash or an unknown start lights it.
+  CHECK(!boot_log_panel_off(log, kResetPowerOn));
+  CHECK(!boot_log_panel_off(log, kResetExternal));
+  CHECK(!boot_log_panel_off(log, kResetUsb));
+  CHECK(!boot_log_panel_off(log, kResetUnknown));
+  // On again: the next restart lights it.
+  boot_log_panel(log, true);
+  CHECK(boot_log_valid(log));
+  CHECK(!boot_log_panel_off(log, kResetSoftware));
+  // A power cut that left RTC memory clears it.
+  boot_log_panel(log, false);
+  CHECK(boot_log_start(log, kResetPowerOn, build_b, 0) == Restart::POWER);
+  CHECK_EQ((int) log.panel_off, 0);
+  // Older firmware left the byte 0: on.
+  BootLog old{};
+  CHECK(boot_log_start(old, kResetPowerOn, build_a, 0) == Restart::POWER);
+  CHECK(!boot_log_panel_off(old, kResetSoftware));
+}
+
 static void test_boot_log() {
   const int64_t now = 1792000000;  // 2026-10-16
   const uint32_t build_a = 111, build_b = 222;
@@ -9795,6 +9834,7 @@ int main() {
   test_update_mirror();
   test_update_mark();
   test_boot_log();
+  test_boot_log_panel();
   test_restart_reasons();
   test_health_json();
   test_crash_capture();
