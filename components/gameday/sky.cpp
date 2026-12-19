@@ -1002,7 +1002,17 @@ void wx_paint(Px565 &out, const AppSky &s, uint32_t t) {
     const int k0 = cr > 0 ? cr + 3 : 0, nt = (W - k0) / 14 > 2 ? (W - k0) / 14 : 2;
     const uint32_t trunk = dimc(0x5A381E, dl > 102 ? dl : 102);
     for (int i = 0; i < nt && W - k0 > 6; i++) {
-      const int tx = k0 + 2 + (int) pick(seed, 700 + i, (uint32_t) (W - k0 - 4)), ty = hy + 2 - rise(31, tx, 15, 14);
+      int tx = k0 + 2 + (int) pick(seed, 700 + i, (uint32_t) (W - k0 - 4));
+      // No pine right under the sun or moon
+      if (disc && tx > sx - R - 3 && tx < sx + R + 3) {
+        if (sx + R + 3 <= W - 2)
+          tx = sx + R + 3;
+        else if (sx - R - 3 >= k0 + 2)
+          tx = sx - R - 3;
+        else
+          continue;
+      }
+      const int ty = hy + 2 - rise(31, tx, 15, 14);
       const int th = H >= 34 ? 4 + (int) pick(seed, 710 + i, 3) : 4;
       const int sway = wind && ((t / 300 + (uint32_t) i) % 3) == 0 && t != 0 ? 1 : 0;
       uint32_t leaf = night ? 0x081E1E : dimc(0x0E602C, dl);
@@ -1049,7 +1059,7 @@ void wx_paint(Px565 &out, const AppSky &s, uint32_t t) {
         }
         if (n % 3 == 0) {
           static const int8_t kJag[4] = {-2, 2, -1, 1};
-          x = clampi(x + kJag[pick(seed, 960 + strike * 31 + (uint32_t) n, 4)], cr + 3, W - 2);
+          x = clampi(x + kJag[pick(seed, 960 + strike * 31 + (uint32_t) n, 4)], cr + 4, W - 2);
         }
         if (n == 6 && bolt == 2)
           for (int j = 1; j < 6; j++)
@@ -1114,14 +1124,15 @@ void wx_paint(Px565 &out, const AppSky &s, uint32_t t) {
   // The calm box: brighter pixels dim more; edges ramp
   if (calm_at)
     for (int y = cy; y < cy + ch && y < H; y++)
-      for (int x = cx; x < cr && x < W; x++) {
-        int e = clampi(cr - 1 - x, 0, 12) * 256 / 12;
+      for (int x = cx; x < cr + 5 && x < W; x++) {
+        // Full past the degree sign, fading over 10 px
+        int e = clampi((cr + 5 - x) * 256 / 10, 0, 256);
         if (cy > 0)
           e = e < (y - cy + 1) * 64 ? e : (y - cy + 1) * 64;
         if (cy + ch < H)
           e = e < (cy + ch - y) * 64 ? e : (cy + ch - y) * 64;
         const uint32_t p = dec(at(x, y));
-        wput(x, y, dimc(p, 256 - (56 + 123 * peak(p) / 255) * e / 256));
+        wput(x, y, dimc(p, 256 - (56 + 170 * peak(p) / 255) * e / 256));
       }
   // A wide panel: the last columns fade to black
   if (s.flags & kSkyFade)

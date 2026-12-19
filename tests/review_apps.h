@@ -202,7 +202,7 @@ inline void read_case(wx::WeatherApp &a, const std::string &fx, int64_t now, con
 
 }  // namespace review_apps
 
-// Weather's Now card in each weather, each size, and its motion
+// Weather's Now card: every weather, size, motion
 inline int render_weather_scenes(const std::string &dir, const std::string &fixtures, const ReviewFonts &fonts) {
   using namespace review_apps;
   AppEnv &env = app_env();

@@ -846,7 +846,7 @@ void test_wx_scene() {
                          (uint8_t) (k.ground | (land % 4) << 6), b[2]);
         snprintf(what, sizeof what, "%dx%d %s land %d", b[0], b[1], k.name, land);
         const int cw = b[2];
-        // Still holds the first frame; no bolt or flash in it
+        // Still is the first frame, unlit
         AppSky held = s;
         held.flags |= kSkyStill;
         const std::vector<uint16_t> first = paint(s, 0), frozen = paint(held, 7300);
@@ -858,7 +858,7 @@ void test_wx_scene() {
             const int l = luma(first[(size_t) y * s.w + x]);
             if (x < cw) {
               in += l, n_in++;
-              hot += x < cw - 12 && l > 170;
+              hot += x < cw - 4 && l > 170;
             } else {
               out += l, n_out++;
             }
@@ -881,7 +881,7 @@ void test_wx_scene() {
         if (k.fall != 0 || k.cover >= 2 || k.storm)
           SCHECK(paint(s, 3000) != first, "%s: it moves", what);
       }
-  // Lightning: seeded strikes 6 to 14 s apart, clear of the number
+  // Strikes 6 to 14 s apart, clear of the number
   for (const auto &b : kBox)
     for (uint32_t seed : {1u, 2u, 3u, 4u, 5u, 6u}) {
       AppSky s = wx_of(b[0], b[1], 2, 15, 3, 1, 2, 1, 0, 1, b[2]);
@@ -905,6 +905,22 @@ void test_wx_scene() {
       }
       SCHECK(strikes.size() >= 8 && strikes[0] >= 500, "%dx%d seed %u: %d strikes, the first at %u ms", b[0], b[1],
              (unsigned) seed, (int) strikes.size(), strikes.empty() ? 0u : (unsigned) strikes[0]);
+      // Bolt and glow: two strikes differ only there
+      AppSky still_air = wx_of(b[0], b[1], 0, 15, 3, 0, 0, 1, 0, 0, b[2]);
+      still_air.seed = s.seed;
+      const int y0 = b[1] * 26 / 100 + 7, y1 = b[1] * 2 / 3;
+      for (size_t i = 1; i < strikes.size(); i++) {
+        const std::vector<uint16_t> p0 = paint(still_air, strikes[i - 1]), p1 = paint(still_air, strikes[i]);
+        int lit = 0, close = 0;
+        for (int y = y0; y < y1; y++)
+          for (int x = 0; x < s.w; x++)
+            if (p0[(size_t) y * s.w + x] != p1[(size_t) y * s.w + x]) {
+              lit++;
+              close += x < b[2] + 3;
+            }
+        SCHECK(lit > 0 && close == 0, "%dx%d seed %u: %d bolt pixels by the number of %d", b[0], b[1],
+               (unsigned) seed, close, lit);
+      }
       for (size_t i = 1; i < strikes.size(); i++)
         SCHECK(strikes[i] - strikes[i - 1] >= 5950 && strikes[i] - strikes[i - 1] <= 14050,
                "%dx%d seed %u: %u ms between strikes", b[0], b[1], (unsigned) seed,

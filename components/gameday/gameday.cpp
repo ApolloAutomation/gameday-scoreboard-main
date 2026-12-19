@@ -6535,6 +6535,8 @@ void GamedayComponent::app_fields_(::espn::Display d, int w, int h, UpdateFields
   if (bv != nullptr && pics == nullptr && (fr.map.w > 0 || fr.sky.w > 0)) {
     void *at = psram_alloc(sizeof(AppPics));
     pics = view_pics(*bv) = at != nullptr ? new (at) AppPics() : nullptr;
+    if (pics == nullptr)
+      ESP_LOGW(TAG, "No memory for the display's map and sky");
   }
   if (pics != nullptr) {
     pics->map = ::espn::AppMap();

@@ -648,20 +648,36 @@ void sky_draw(BoardView &v, bool fresh) {
   p.clip = ::espn::PxBox{0, 0, s.w, s.h};
   const uint32_t start = micros();
   ::espn::sky_paint(p, s, millis() - v.sky_t0);
-  const uint32_t took = micros() - start;
-  if (took > v.sky_worst_us)
-    v.sky_worst_us = took;
-  v.sky_frames++;
+  const uint32_t painted = micros();
   blit(v.sky, v.sky_buf, v.sky_next, s.w, s.h, fresh);
+  const uint32_t done = micros();
+  v.sky_worst_us = std::max(v.sky_worst_us, painted - start);
+  v.sky_draw_us = std::max(v.sky_draw_us, done - start);
+  v.sky_frames++;
 }
 
-// The sky's paint times, once it leaves the screen
+// The sky's times, when it leaves or changes scene
 void sky_report(BoardView &v) {
   if (v.sky_frames == 0)
     return;
-  ESP_LOGD("gameday.sky", "Sky: scene %u %ux%u, %u frames, worst paint %u us", (unsigned) v.sky_shown.scene,
-           (unsigned) v.sky_shown.w, (unsigned) v.sky_shown.h, (unsigned) v.sky_frames, (unsigned) v.sky_worst_us);
-  v.sky_frames = v.sky_worst_us = 0;
+  ESP_LOGD("gameday.sky", "Sky: scene %u %ux%u, %u frames, worst paint %u us, paint+blit %u us, refresh %u us",
+           (unsigned) v.sky_shown.scene, (unsigned) v.sky_shown.w, (unsigned) v.sky_shown.h, (unsigned) v.sky_frames,
+           (unsigned) v.sky_worst_us, (unsigned) v.sky_draw_us, (unsigned) v.sky_refr_us);
+  v.sky_frames = v.sky_worst_us = v.sky_draw_us = v.sky_refr_us = 0;
+}
+
+// The display's whole redraw while the sky shows
+void sky_refr(lv_event_t *e) {
+  BoardView &v = *static_cast<BoardView *>(lv_event_get_user_data(e));
+  const uint32_t now = micros();
+  if (lv_event_get_code(e) == LV_EVENT_REFR_START) {
+    v.sky_refr_t0 = now;
+    return;
+  }
+  if (v.sky_refr_t0 == 0 || v.sky == nullptr || lv_obj_has_flag(v.sky, LV_OBJ_FLAG_HIDDEN))
+    return;
+  v.sky_refr_us = std::max(v.sky_refr_us, now - v.sky_refr_t0);
+  v.sky_refr_t0 = 0;
 }
 
 void sky_tick(lv_timer_t *t) {
@@ -695,6 +711,7 @@ void put_sky(BoardView &v, const UpdateFields &f) {
       heap_caps_free(v.sky_buf);
       heap_caps_free(v.sky_next);
       v.sky_buf = v.sky_next = nullptr;
+      ESP_LOGW("gameday.sky", "No memory for the moving sky: %u bytes", (unsigned) (2 * bytes));
       return;
     }
   }
@@ -707,6 +724,12 @@ void put_sky(BoardView &v, const UpdateFields &f) {
     sink_layers(v);
     v.sky_shown = ::espn::AppSky();
   }
+  if (!v.sky_hooked) {
+    lv_display_t *d = lv_obj_get_display(v.sky);
+    lv_display_add_event_cb(d, sky_refr, LV_EVENT_REFR_START, &v);
+    lv_display_add_event_cb(d, sky_refr, LV_EVENT_REFR_READY, &v);
+    v.sky_hooked = true;
+  }
   const ::espn::AppSky &s = pics->sky;
   ::espn::AppSky &was = v.sky_shown;
   const bool fresh = lv_obj_has_flag(v.sky, LV_OBJ_FLAG_HIDDEN) || was.x != s.x || was.y != s.y || was.w != s.w ||
@@ -718,8 +741,14 @@ void put_sky(BoardView &v, const UpdateFields &f) {
   }
   if (memcmp(&s, &was, sizeof s) != 0) {
     // A new box or craft restarts; the rest updates
-    if (fresh || was.kind != s.kind || was.flip != s.flip || was.scale != s.scale || was.scene != s.scene)
+    if (fresh || was.kind != s.kind || was.flip != s.flip || was.scale != s.scale || was.scene != s.scene) {
+      if (was.scene != s.scene || was.w != s.w || was.h != s.h)
+        sky_report(v);
       v.sky_t0 = millis();
+      // Weather joins its clip midway: visits differ
+      if (s.scene == ::espn::kSkyWeather)
+        v.sky_t0 -= v.sky_t0 % 600000;
+    }
     was = s;
   }
   show(v.sky, true);

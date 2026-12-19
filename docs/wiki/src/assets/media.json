@@ -1579,7 +1579,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 4937,
+  "bytes": 4741,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1597,7 +1597,7 @@
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 3384,
+  "bytes": 3250,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1615,7 +1615,7 @@
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 6712,
+  "bytes": 6569,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1633,7 +1633,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 388351,
+  "bytes": 383267,
   "differs": "Sample weather with a city picked for the scenery; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1651,7 +1651,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 6178,
+  "bytes": 5988,
   "differs": "Sample weather with a coast and sunset picked for the scenery; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1669,7 +1669,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 5672,
+  "bytes": 5592,
   "differs": "Sample weather with mountains picked for the scenery; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1687,7 +1687,7 @@
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 4591,
+  "bytes": 4202,
   "differs": "Sample weather with hills picked for the scenery; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1821,7 +1821,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 41401,
+  "bytes": 41373,
   "differs": "Sample forecast; pages held 2.5 s each, shorter than on a panel; the radar page shows its map before rain loads.",
   "source": "make -C tests review",
   "for": [

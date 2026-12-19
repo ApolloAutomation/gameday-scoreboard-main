@@ -94,7 +94,10 @@ struct BoardView {
   lv_timer_t *sky_timer{nullptr};
   ::espn::AppSky sky_shown{};
   uint32_t sky_t0{0};
-  uint32_t sky_frames{0}, sky_worst_us{0};  // paint times, logged when hidden
+  // Worst paint, paint plus blit, display refresh
+  uint32_t sky_frames{0}, sky_worst_us{0}, sky_draw_us{0}, sky_refr_us{0};
+  uint32_t sky_refr_t0{0};
+  bool sky_hooked{false};
   const lv_font_t *f8{nullptr}, *f12{nullptr}, *f16{nullptr}, *f24{nullptr}, *f32{nullptr};
   image::Image *blank{nullptr};  // a logo slot with nothing in it
   int16_t w{0};          // the board's width, from board_layout

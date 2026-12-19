@@ -677,6 +677,9 @@ void test_scene() {
       for (size_t max : {12, 14, 16})
         WCHECK(sky_text((uint8_t) c, day, max).size() <= max, "code %d: \"%s\" fits %d", c,
                sky_text((uint8_t) c, day, max).c_str(), (int) max);
+  WCHECK(sky_text(56, true, 14) == "Frz drizzle" && sky_text(67, true, 12) == "Frz rain" &&
+             sky_text(57, true, 11) == "Ice" && sky_text(66, true, 20) == "Freezing rain",
+         "freezing words: %s", sky_text(56, true, 14).c_str());
   struct Case {
     int code;
     float temp;
