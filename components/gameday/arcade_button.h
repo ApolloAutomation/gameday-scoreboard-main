@@ -7,6 +7,8 @@
 
 #include "esphome/components/button/button.h"
 
+#include "arcade.h"
+
 namespace esphome::gameday {
 
 class GamedayComponent;
@@ -19,6 +21,8 @@ class ArcadeButton : public button::Button {
     this->url_ = url;
     this->md5_url_ = md5_url;
   }
+  // Why a press now would do nothing
+  ::espn::ArcadeRefusal refusal() const;
 
  protected:
   void press_action() override;
@@ -29,6 +33,9 @@ class ArcadeButton : public button::Button {
   const char *url_{""};
   const char *md5_url_{""};
 };
+
+// A press is downloading or restarting
+bool arcade_starting();
 
 // This start follows a launch; read once, then cleared
 bool arcade_returned();

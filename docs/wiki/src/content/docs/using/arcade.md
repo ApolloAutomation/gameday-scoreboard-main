@@ -1,20 +1,22 @@
 ---
 title: "Can it run DOOM?"
-description: "Start Pulse Arcade on an Apollo M-1 from Home Assistant, play the Doom engine with Freedoom on an Xbox controller, and go back to the scoreboard."
+description: "Start Pulse Arcade on an Apollo M-1 from its device page or Home Assistant, play the Doom engine with Freedoom on an Xbox controller, and go back to the scoreboard."
 sidebar:
   order: 18
 ---
 
-Yes, it can. Pulse Arcade is a separate, open-source firmware that runs the Doom engine on the panel, with the free [Freedoom](https://freedoom.github.io) game. A button in Home Assistant starts it, and the panel goes back to Apollo Automation Pulse whenever you want.
+Yes, it can. Pulse Arcade is a separate, open-source firmware that runs the Doom engine on the panel, with the free [Freedoom](https://freedoom.github.io) game. A button on the panel's device page or in Home Assistant starts it, and the panel goes back to Apollo Automation Pulse whenever you want.
 
 ## What you need
 
 - An Apollo M-1, or another controller with the MoonHub75 pinout. See [Other boards](#other-boards).
-- The panel on your Wi-Fi and added to Home Assistant. See [Home Assistant](/using/home-assistant/).
+- The panel on your Wi-Fi. To start the arcade from Home Assistant, the panel added to it too. See [Home Assistant](/using/home-assistant/).
 - The panel's IP address, like `192.168.1.50`. The panel shows it each time Pulse starts, and your router and Home Assistant's **IP** entity list it. Note it before you start: the panel's `.local` name doesn't work while the arcade runs. See [The panel's address](/using/wifi/#the-panels-address).
 - An Xbox Wireless Controller, if you want to play. See [Which controllers](#which-controllers). Without one, the arcade plays the game's title screen and demo.
 
 ## Start the arcade
+
+Start it from Home Assistant, as below, or from the panel's own device page. See [From the device page](#from-the-device-page).
 
 1. In Home Assistant, open the panel's device page.
 2. In the **Configuration** card, press **Can it run DOOM?** once.
@@ -22,6 +24,25 @@ Yes, it can. Pulse Arcade is a separate, open-source firmware that runs the Doom
 The first time, the panel downloads the arcade, about 5 MB, from the Pulse Arcade site, checks that it arrived whole, then restarts into it. This can take a minute or so, and the panel may pause while it downloads. Press the button once and wait: pressing it again doesn't start a second download. After that, a press starts the arcade at once, since the panel keeps the download.
 
 A Pulse firmware update uses the same space on the panel as the arcade, so the first press after an update downloads it again.
+
+### From the device page
+
+You can start the arcade from the panel's own [device page](/using/device-page/), with or without Home Assistant:
+
+1. Open the device page, at the panel's address.
+2. Open the **Device** card. Under **Pulse Arcade**, beside **Can it run DOOM?**, press **Start**.
+3. The page asks you to confirm. It reminds you that the panel leaves Apollo Pulse and the page stops working until you hold **View** or **Share** on the controller for 2 seconds, or unplug the panel and plug it back in, that the first start downloads about 5 MB and can take a minute, and it shows the panel's address to note. Press **OK** to start, or **Cancel** to leave everything as it is.
+
+The button then says **Starting** and can't be pressed again, and the top of the page says the arcade is starting. Once the panel restarts into the arcade, the page tells you how to go back, with the panel's `/arcade/back` address, and it comes back by itself when Pulse does.
+
+It's the same start as the button in Home Assistant: the same download and check, and only one at a time. If Home Assistant has already started it, the page says so and follows that start. If a Pulse update is installing or has just installed, the page says so and doesn't start the arcade. If the download fails, the page says the arcade didn't start, and Pulse keeps running.
+
+<figure class="page-shot">
+
+![Can it run DOOM? in the Device card](../../../assets/page/page-arcade-start.png)
+
+<figcaption>Pulse Arcade in the Device card</figcaption>
+</figure>
 
 While the arcade runs, the panel shows no scores, and Home Assistant lists it as unavailable until the panel is back on Pulse. The device page isn't there while the arcade runs.
 
@@ -111,6 +132,8 @@ The button doesn't start the arcade while a Pulse update is installing, or in th
 
 ### Pressing the button does nothing
 
+The device page's **Start** button says why it didn't start: an update installing or just installed, the arcade already starting, or a failed download.
+
 - A Pulse update is installing, or just installed. Wait a few minutes and press it again. See [Firmware updates](/using/updates/).
 - The first download is still running. Give it a minute or so.
 - The download failed, so Pulse kept running. Check that the panel is on your Wi-Fi and the internet is working, then press it again.
@@ -127,7 +150,7 @@ Use the panel's IP address, not its `.local` name, which doesn't work while the 
 
 ## Other boards
 
-Only the firmware for the MoonHub75 pinout, which the Apollo M-1 uses, has the **Can it run DOOM?** button. The scoreboard75 firmware doesn't.
+Only the firmware for the MoonHub75 pinout, which the Apollo M-1 uses, has the **Can it run DOOM?** button. The scoreboard75 firmware doesn't. The same goes for the device page: its **Pulse Arcade** row shows only on firmware that has the arcade.
 
 Building the firmware yourself, you can leave the button out:
 

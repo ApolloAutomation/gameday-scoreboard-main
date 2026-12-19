@@ -73,16 +73,22 @@ bool arcade_returned() {
 
 bool arcade_last_invalid() { return arcade_in(esp_ota_get_last_invalid_partition()); }
 
-void ArcadeButton::press_action() {
+bool arcade_starting() { return s_launching; }
+
+::espn::ArcadeRefusal ArcadeButton::refusal() const {
   bool installing = false;
 #ifdef USE_UPDATE
   for (auto *u : App.get_updates())
     installing |= u->state == update::UPDATE_STATE_INSTALLING;
 #endif
-  const esp_partition_t *running = esp_ota_get_running_partition();
   esp_ota_img_states_t st;
-  const bool unconfirmed = esp_ota_get_state_partition(running, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
-  switch (::espn::arcade_refusal(installing, unconfirmed, s_launching)) {
+  const bool unconfirmed =
+      esp_ota_get_state_partition(esp_ota_get_running_partition(), &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
+  return ::espn::arcade_refusal(installing, unconfirmed, s_launching);
+}
+
+void ArcadeButton::press_action() {
+  switch (this->refusal()) {
     case ::espn::ArcadeRefusal::NONE:
       break;
     case ::espn::ArcadeRefusal::UPDATING:
@@ -94,6 +100,7 @@ void ArcadeButton::press_action() {
     case ::espn::ArcadeRefusal::BUSY:
       return;
   }
+  const esp_partition_t *running = esp_ota_get_running_partition();
   const esp_partition_t *spare = esp_ota_get_next_update_partition(nullptr);
   if (spare == nullptr || spare == running) {
     ESP_LOGW(TAG, "No spare app slot");

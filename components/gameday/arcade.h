@@ -57,6 +57,20 @@ inline ArcadeRefusal arcade_refusal(bool installing, bool unconfirmed, bool busy
   return ArcadeRefusal::NONE;
 }
 
+// The device page's 409 body; nullptr when free
+inline const char *arcade_refusal_body(ArcadeRefusal r) {
+  switch (r) {
+    case ArcadeRefusal::UPDATING:
+      return "{\"error\":\"updating\"}";
+    case ArcadeRefusal::UNCONFIRMED:
+      return "{\"error\":\"unconfirmed\"}";
+    case ArcadeRefusal::BUSY:
+      return "{\"error\":\"busy\"}";
+    default:
+      return nullptr;
+  }
+}
+
 // Arcade crashes and watchdogs read as a restart
 inline int arcade_start_reason(int reason, bool returned) {
   if (!returned)
