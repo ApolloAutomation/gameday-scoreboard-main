@@ -129,6 +129,65 @@ void test_nascar_detector() {
   ACHECK(nascar_cue(view(2, 4), fin, 4, nullptr) == AnimKind::RACE_WIN, "the winner a read after the final");
 }
 
+// F1's and NASCAR's starts, flags and colors
+void test_race_cues() {
+  AppCue c;
+  CueView pre = view(0, 3), go = view(1, 3);
+  pre.pre = true;
+  go.lead.rgb = 0x00D2BE;
+  ACHECK(race_cue(pre, go, 3, &c, true) == AnimKind::RACE_START && c.say == "LIGHTS OUT" &&
+             (c.args.flags & kAnimOpen) && c.color == 0x00D2BE,
+         "F1: lights out in the leader's color");
+  ACHECK(race_cue(pre, go, 3, &c, false) == AnimKind::RACE_FLAG && c.say == "GREEN FLAG" && c.args.dist == kWaveGreen &&
+             !(c.args.flags & kAnimOpen),
+         "NASCAR: the green flag");
+  ACHECK(race_cue(view(0, 3), go, 3, nullptr, true) == AnimKind::NONE, "no start without a read before it");
+  CueView yel = go;
+  yel.flag = 'Y';
+  yel.lap = 34;
+  ACHECK(race_cue(go, yel, 3, &c, true) == AnimKind::RACE_FLAG && c.say == "CAUTION" && c.args.dist == kWaveYellow &&
+             c.score == "LAP 34",
+         "caution, its lap: %s", c.score.c_str());
+  CueView red = yel;
+  red.flag = 'R';
+  ACHECK(race_cue(yel, red, 3, &c, true) == AnimKind::RACE_FLAG && c.say == "RED FLAG" && c.args.dist == kWaveRed,
+         "red flag");
+  ACHECK(race_cue(red, go, 3, &c, true) == AnimKind::RACE_FLAG && c.say == "GREEN FLAG", "back to green");
+  ACHECK(race_cue(yel, yel, 3, nullptr, true) == AnimKind::NONE, "the same flag twice: none");
+  CueView was = view(1, 3), now = view(1, 4);
+  was.lead.rgb = 0xDC0000;
+  now.lead.rgb = 0xFF8700;
+  ACHECK(race_cue(was, now, 3, &c, true) == AnimKind::RACE_PASS && c.color == 0xFF8700 && c.other == 0xDC0000,
+         "a pass in both teams' colors");
+  CueView fin = view(2, 4);
+  fin.winner = row(4, "Norris", 0, 0);
+  fin.winner.rgb = 0xFF8700;
+  ACHECK(race_cue(red, fin, 4, &c, true) == AnimKind::RACE_WIN && c.color == 0xFF8700, "the winner beats the flag");
+  // Wins, starts and flags skip the 90 s wait
+  CueTrack t;
+  t.offer(AnimKind::RACE_PASS, AppCue{}, 1000);
+  AppCue got;
+  ACHECK(t.take(got) && !t.take(got), "a pass, once");
+  t.read = 1000;
+  t.played(AnimKind::RACE_PASS);
+  t.offer(AnimKind::RACE_PASS, AppCue{}, 1030);
+  ACHECK(!t.take(got), "another pass within 90 s: dropped");
+  t.offer(AnimKind::RACE_FLAG, AppCue{}, 1030);
+  ACHECK(t.take(got), "a caution right after: kept");
+  t.read = 1030;
+  t.played(AnimKind::RACE_FLAG);
+  t.offer(AnimKind::RACE_PASS, AppCue{}, 1091);
+  ACHECK(t.take(got), "a flag starts no wait");
+  // The page's Try it plays
+  for (const char *p : {"f1start", "f1pass", "f1win", "flagyellow", "flagred", "flaggreen"}) {
+    const AnimSample a = anim_sample(p);
+    ACHECK(course_kind(a.args.kind) && a.score == kAnimSampleScore && a.color != 0 && scene_ms(a.args.kind) <= kAnimMaxMs,
+           "%s: a sample", p);
+  }
+  ACHECK(anim_sample("f1pass").args.flags & kAnimOpen, "F1's car");
+  ACHECK(anim_sample("nascarpass").color == 0, "NASCAR's sample keeps its own colors");
+}
+
 void test_gate() {
   CueGate g;
   g.main = true;
@@ -532,6 +591,7 @@ void test_scene_boxes() {
 int run_board_anim_tests(int &total_checks) {
   test_golf_detector();
   test_nascar_detector();
+  test_race_cues();
   test_gate();
   test_app_cues();
   test_course_scenes();

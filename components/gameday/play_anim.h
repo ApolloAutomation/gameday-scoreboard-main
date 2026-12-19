@@ -677,6 +677,7 @@ struct AnimSample {
   AnimArgs args;
   std::string say, score;
   int gain{0};  // the play's points
+  uint32_t color{0}, other{0};  // racing's cars; 0 the scene's own
 };
 inline AnimSample anim_sample(const std::string &play, const std::string &name = "") {
   AnimSample r;
@@ -709,6 +710,25 @@ inline AnimSample anim_sample(const std::string &play, const std::string &name =
   } else if (play == "soccer" || play == "hockey") {
     a.kind = play == "soccer" ? AnimKind::SOCCER_GOAL : AnimKind::HOCKEY_GOAL;
     gain = 1;
+  } else if (play.compare(0, 2, "f1") == 0 || play.compare(0, 4, "flag") == 0) {
+    // F1's cues and the flags, in made-up colors
+    static const char *const kPlays[] = {"f1start", "f1pass", "f1win", "flagyellow", "flagred", "flaggreen"};
+    static const char *const kSay[] = {"LIGHTS OUT", "NEW LEADER", "WINNER!", "CAUTION", "RED FLAG", "GREEN FLAG"};
+    static const AnimKind kKind[] = {AnimKind::RACE_START, AnimKind::RACE_PASS, AnimKind::RACE_WIN,
+                                     AnimKind::RACE_FLAG,  AnimKind::RACE_FLAG, AnimKind::RACE_FLAG};
+    for (int i = 0; i < 6; i++)
+      if (play == kPlays[i]) {
+        a.kind = kKind[i];
+        a.flags = i < 3 ? kAnimOpen : 0;
+        a.dist = i == 3 ? kWaveYellow : i == 4 ? kWaveRed : kWaveGreen;
+        r.say = kSay[i];
+        r.score = kAnimSampleScore;
+        r.color = 0x2F8CFF;
+        r.other = 0xE8E8E8;
+        return r;
+      }
+    a.kind = AnimKind::TD_PASS;
+    a.dist = 24;
   } else if (play.compare(0, 4, "golf") == 0 || play.compare(0, 6, "nascar") == 0) {
     // A sample golfer or driver, never a real one
     static const char *const kPlays[] = {"golflead", "golfbirdie", "golfwin", "nascarpass", "nascarwin"};
@@ -771,7 +791,8 @@ inline void splash_anim(Splash &s, Alert a, const GameSnapshot &prev, const Game
 inline const char *anim_name(AnimKind k) {
   static const char *const kNames[] = {"none",     "pass",       "run",     "return",     "fg",
                                        "hr",       "soccer",     "hockey",  "pat",        "two",
-                                       "golflead", "golfbirdie", "golfwin", "nascarpass", "nascarwin"};
+                                       "golflead", "golfbirdie", "golfwin", "nascarpass", "nascarwin",
+                                       "lightsout", "flag"};
   return (int) k < kAnimKinds ? kNames[(int) k] : "none";
 }
 

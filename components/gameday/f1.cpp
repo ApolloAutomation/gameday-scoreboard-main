@@ -1,6 +1,7 @@
 // F1 display text, geometry, circuits, timing and frames.
 #include "f1.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
@@ -239,17 +240,17 @@ size_t f1_shape(const CircuitInfo &c, int16_t x, int16_t y, int16_t w, int16_t h
 
 // ESPN's header colors, by Jolpica's constructorId.
 static const F1Team kF1Teams[] = {
-    {"mercedes", "Mercedes", "Mercedes", "MER", 0x00D2BE},
-    {"ferrari", "Ferrari", "Ferrari", "FER", 0xDC0000},
-    {"red_bull", "Red Bull", "Red Bull", "RBR", 0x00327D},
-    {"mclaren", "McLaren", "McLaren", "MCL", 0xFF8700},
-    {"aston_martin", "Aston Martin", "Aston Martin", "AMR", 0x006F62},
-    {"alpine", "Alpine", "Alpine", "ALP", 0xFFF500},
-    {"williams", "Williams", "Williams", "WIL", 0xFFFFFF},
-    {"rb", "Racing Bulls", "Racing Bulls", "RB", 0x6692FF},
-    {"audi", "Audi", "Audi", "AUD", 0xFF2D00},
-    {"haas", "Haas", "Haas", "HAA", 0x5A5A5A},
-    {"cadillac", "Cadillac", "Cadillac", "CAD", 0xA2AAAD},
+    {"mercedes", "Mercedes", "Mercedes", "MER", 0x00D2BE, "mercedes"},
+    {"ferrari", "Ferrari", "Ferrari", "FER", 0xDC0000, "ferrari"},
+    {"red_bull", "Red Bull", "Red Bull", "RBR", 0x00327D, "redbullracing"},
+    {"mclaren", "McLaren", "McLaren", "MCL", 0xFF8700, "mclaren"},
+    {"aston_martin", "Aston Martin", "Aston Martin", "AMR", 0x006F62, "astonmartin"},
+    {"alpine", "Alpine", "Alpine", "ALP", 0xFFF500, "alpine"},
+    {"williams", "Williams", "Williams", "WIL", 0xFFFFFF, "williams"},
+    {"rb", "Racing Bulls", "Racing Bulls", "RB", 0x6692FF, "racingbulls"},
+    {"audi", "Audi", "Audi", "AUD", 0xFF2D00, "audi"},
+    {"haas", "Haas", "Haas", "HAA", 0x5A5A5A, "haasf1team"},
+    {"cadillac", "Cadillac", "Cadillac", "CAD", 0xA2AAAD, "cadillac"},
 };
 
 static bool same_ci(const std::string &a, const char *b) {
@@ -269,6 +270,24 @@ const F1Team *f1_team(const std::string &id) {
     if (same_ci(id, t.id) || same_ci(id, t.espn) || same_ci(id, t.name))
       return &t;
   return nullptr;
+}
+
+size_t f1_logo_url(const char *key, uint8_t kind, uint8_t k, char *out, size_t n) {
+  if (key == nullptr || key[0] == '\0' || k > 1 || kind < k)
+    return 0;
+  const unsigned y = 2000u + kind - k;
+  const int len = snprintf(out, n, "https://media.formula1.com/image/upload/c_fit,w_64,h_64/common/f1/%u/%s/%u%slogowhite.png",
+                           y, key, y, key);
+  return len > 0 && (size_t) len < n ? (size_t) len : 0;
+}
+
+uint32_t f1_chip_color(uint32_t rgb) {
+  const int r = (int) (rgb >> 16) & 255, g = (int) (rgb >> 8) & 255, b = (int) rgb & 255;
+  const int top = std::max(r, std::max(g, b)), low = std::min(r, std::min(g, b));
+  // Near gray: a cool slate, else the color at 0x58
+  if (top - low < 48)
+    return 0x1C2028;
+  return (uint32_t) (r * 0x58 / top) << 16 | (uint32_t) (g * 0x58 / top) << 8 | (uint32_t) (b * 0x58 / top);
 }
 
 static uint32_t lifted(uint32_t rgb) { return esphome::gameday::lift_color(rgb, 0xC0); }

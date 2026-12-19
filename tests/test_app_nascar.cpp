@@ -235,7 +235,11 @@ void test_final_and_after() {
   for (const Drawn &d : every_card(a, now))
     if (d.card == LbCard::FINAL) {
       NCHECK(frame_words(d.f).find("BYRON") != std::string::npos, "the winner big");
-      NCHECK(d.w == 64 || d.f.art.size() == 1, "%dx%d: the checkered strip", d.w, d.h);
+      // One or two panels: the places take its room
+      NCHECK((d.w <= 128 && d.h == 64) || d.f.art.size() == 1, "%dx%d: the checkered strip", d.w, d.h);
+      NCHECK(d.f.icons.size() == 1 && std::string(d.f.icons[0].key) == "24" && d.f.icons[0].alt >= 0 &&
+                 d.f.texts[d.f.icons[0].alt].text == "#24",
+             "%dx%d: #24's badge, its number meanwhile", d.w, d.h);
     }
   const int64_t later = now + 3 * 86400;
   NCHECK(a.rotation(later, list, 5) == 2 && list[0] == LbCard::NEXT && list[1] == LbCard::LAST, "next and last");

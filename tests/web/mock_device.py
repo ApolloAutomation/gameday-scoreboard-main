@@ -14,7 +14,8 @@ components/gameday/gameday.cpp:
                          and prop= and propdel= the player props in theirs, as props.h does)
   POST /gameday/action   400 without do=, 404 for a name the firmware does not know
                          (anim takes play=pass|run|ret|fg|pat|two|tworun|hr|soccer|hockey, and
-                         golflead|golfbirdie|golfwin|nascarpass|nascarwin;
+                         golflead|golfbirdie|golfwin|nascarpass|nascarwin, and
+                         f1start|f1pass|f1win|flagyellow|flagred|flaggreen;
                          field shows the live game's Field view or a sample);
                          power_ok sets health.power back to "ok"
   GET  /gameday/wifi     the saved networks (components/saved_networks), names only

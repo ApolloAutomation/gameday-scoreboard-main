@@ -5881,7 +5881,8 @@ test("a golfer outside the top 10 is followed by searching this week's field, an
   await expect(page.locator("#golfFindHint")).toHaveText("This week's field appears Wednesday. The names come once Golf has been on the panel.");
 });
 
-test("the F1 card switches its track scene", async ({ page, request }) => {
+test("the F1 card switches its animations and tries each one", async ({ page, request }) => {
+  const actions = async () => (await (await request.get("/_log")).json()).filter((p) => p.path === "/gameday/action").map((p) => p.q);
   await reset(request, { displays: [ALL_DISPLAYS[0]] });
   await page.goto("/");
   await expect(page.locator("#f1Card")).toBeHidden();
@@ -5890,10 +5891,17 @@ test("the F1 card switches its track scene", async ({ page, request }) => {
   const card = page.locator("#f1Card");
   await expect(card).toBeVisible();
   await card.evaluate((d) => { d.open = true; });
-  const sw = card.getByRole("switch", { name: "F1 track scene" });
+  const sw = card.getByRole("switch", { name: "F1 animations" });
   await expect(sw).toBeChecked();
-  await expect(page.locator("#f1Sum")).toHaveText("Track scene on");
+  await expect(page.locator("#f1Sum")).toHaveText("Animations on");
   await expect(page.locator("#f1Anim").locator("..")).toContainText("not where each car really is");
+  await expect(page.locator("#f1Anim").locator("..")).toContainText("the five red lights go out");
+  for (const [name, play] of [["Lights out", "f1start"], ["New leader", "f1pass"], ["Winner", "f1win"],
+    ["Yellow flag", "flagyellow"], ["Red flag", "flagred"], ["Green flag", "flaggreen"]]) {
+    await card.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("#toast")).toHaveText("Playing on the panel");
+    await expect.poll(actions).toContainEqual({ do: "anim", play });
+  }
   await sw.click();
   await expectSet(request, { f1anim: "0" });
   await expect(sw).not.toBeChecked();
@@ -5934,7 +5942,7 @@ test("the Golf and NASCAR cards switch their animations and try each one", async
   // The hint the docs quote
   await expect(nascar.locator(".ctl", { has: page.locator("[data-anim]") }).locator("label small"))
     .toHaveText(/^Plays a sample now on the Scoreboard page, its name line marked SAMPLE, /);
-  for (const [name, play] of [["New leader", "nascarpass"], ["Winner", "nascarwin"]]) {
+  for (const [name, play] of [["New leader", "nascarpass"], ["Winner", "nascarwin"], ["Green flag", "flaggreen"], ["Red flag", "flagred"]]) {
     await nascar.getByRole("button", { name, exact: true }).click();
     await expect(page.locator("#toast")).toHaveText("Playing on the panel");
     await expect.poll(actions).toContainEqual({ do: "anim", play });

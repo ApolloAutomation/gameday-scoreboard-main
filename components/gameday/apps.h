@@ -639,6 +639,7 @@ inline struct tm app_local(int64_t epoch) {
 struct AppCue {
   AnimArgs args;
   std::string say, score;  // the caption's lines; say holds '|' choices
+  uint32_t color{0}, other{0};  // racing's cars; 0 the scene's own
 };
 
 // What decides whether a display's cue plays now.

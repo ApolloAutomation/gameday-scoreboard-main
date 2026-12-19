@@ -3,10 +3,14 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <string>
 #include <vector>
 
 #include "logo_decode.h"
 #include "logo_icon.h"
+#include "logo_lru.h"
+#include "racing_view.h"
+#include "f1.h"
 
 using namespace espn;
 
@@ -201,9 +205,56 @@ void test_rest() {
   LCHECK(kLogoSliceMs <= 30, "a slice is shorter than a loop pass's budget");
 }
 
+// The racing logos' hosts: misses, sources, bold marks
+void test_racing_logos() {
+  const char *badge = "https://cf.nascar.com/data/images/carbadges/1/999.png";
+  LCHECK(logo_403_missing(badge, 403), "a missing badge's 403 is a miss");
+  LCHECK(!logo_403_missing(badge, 429) && !logo_403_missing(badge, 404) && !logo_403_missing(badge, 200),
+         "only its 403");
+  LCHECK(!logo_403_missing("https://a.espncdn.com/i/teamlogos/nfl/500/buf.png", 403) &&
+             !logo_403_missing(nullptr, 403) && is_throttle_status(403),
+         "other hosts' 403 still throttles");
+  // A miss is remembered, not retried
+  LCHECK(logo_learned(!plain_logo_url(badge).empty(), false, 404, 0) == LogoNote::NONE, "noted as no logo");
+  char url[200];
+  LCHECK(nascar_badge_url("24", 0, 0, url, sizeof url) > 0 &&
+             std::string(url) == "https://cf.nascar.com/data/images/carbadges/1/24.png",
+         "#24's badge: %s", url);
+  LCHECK(nascar_badge_url("24", 0, 1, url, sizeof url) == 0, "one source");
+  LCHECK(nascar_badge_url("", 0, 0, url, sizeof url) == 0 && nascar_badge_url("4x", 0, 0, url, sizeof url) == 0,
+         "digits only");
+  LCHECK(f1_logo_url("ferrari", 26, 0, url, sizeof url) > 0 &&
+             std::string(url).find("/f1/2026/ferrari/2026ferrarilogowhite.png") != std::string::npos,
+         "Ferrari's: %s", url);
+  LCHECK(f1_logo_url("ferrari", 0, 0, url, sizeof url) > 0 && f1_logo_url("ferrari", 0, 1, url, sizeof url) == 0 &&
+             f1_logo_url("", 26, 0, url, sizeof url) == 0,
+         "no year before 2000, no key");
+  LCHECK(f1_logo_url("ferrari", 26, 0, url, 20) == 0, "too long for its buffer");
+  LCHECK(logo_thin_mark("https://media.formula1.com/image/x.png") && !logo_thin_mark(badge), "F1's marks are thin");
+  // Every team: a folder, a chip dark enough for white
+  for (const char *id : {"mercedes", "ferrari", "red_bull", "mclaren", "aston_martin", "alpine", "williams", "rb",
+                         "audi", "haas", "cadillac"}) {
+    const F1Team *t = f1_team(id);
+    LCHECK(t != nullptr && t->slug != nullptr && t->slug[0] != '\0', "%s's slug", id);
+    if (t == nullptr)
+      continue;
+    const uint32_t c = f1_chip_color(t->rgb);
+    const int top = (int) std::max((c >> 16) & 255, std::max((c >> 8) & 255, c & 255));
+    LCHECK(top <= 0x58 && top >= 0x20, "%s's chip: %06x", id, c);
+  }
+  LCHECK(f1_chip_color(0xFFFFFF) == 0x1C2028 && f1_chip_color(0x5A5A5A) == 0x1C2028, "gray teams get slate");
+  // Bold doubles coverage, capped
+  std::vector<uint8_t> img(logo_icon_bytes(2, 2), 0);
+  img[2 * 4 + 0] = 100;
+  img[2 * 4 + 1] = 200;
+  logo_icon_bold(img.data(), 2);
+  LCHECK(img[8] == 200 && img[9] == 255 && img[10] == 0, "bolder: %d %d %d", img[8], img[9], img[10]);
+}
+
 }  // namespace
 
 int run_logo_decode_tests(int &total_checks) {
+  test_racing_logos();
   test_png_size();
   test_size_ok();
   test_fit();

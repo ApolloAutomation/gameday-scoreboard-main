@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
@@ -181,6 +182,44 @@ void race_gap_bars(AppFrame &out, const RaceLayout &L, const int32_t *cs, const 
     if (cs[i] > 0)
       fill(out, L.bars_x, y, (int) std::max<int64_t>(1, (int64_t) cs[i] * 58 / worst), 5, colors[i]);
   }
+}
+
+size_t nascar_badge_url(const char *key, uint8_t, uint8_t k, char *out, size_t n) {
+  if (key == nullptr || key[0] == '\0' || k > 0)
+    return 0;
+  for (const char *c = key; *c; c++)
+    if (*c < '0' || *c > '9')
+      return 0;
+  const int len = snprintf(out, n, "https://cf.nascar.com/data/images/carbadges/1/%s.png", key);
+  return len > 0 && (size_t) len < n ? (size_t) len : 0;
+}
+
+void race_logo(AppFrame &out, int x, int y, int px, AppIconUrl url, const char *key, uint8_t kind, BoardFont f,
+               uint32_t color, const std::string &alt) {
+  if (url == nullptr || key == nullptr || key[0] == '\0' || px < 8 || px > 32)
+    return;
+  AppIcon ic;
+  ic.x = (int16_t) x;
+  ic.y = (int16_t) y;
+  ic.px = (uint8_t) px;
+  ic.kind = kind;
+  strncpy(ic.key, key, sizeof ic.key - 1);
+  ic.url = url;
+  if (!alt.empty()) {
+    const int rows = esphome::gameday::font_rows(f);
+    const int tw = std::max(px, (int) alt.size() * esphome::gameday::font_px(f));
+    AppText t;
+    t.x = (int16_t) (x + (px - tw) / 2);
+    t.y = (int16_t) (y + (px - rows + 1) / 2);
+    t.w = (int16_t) tw;
+    t.font = f;
+    t.align = AppAlign::CENTER;
+    t.color = color;
+    t.text = alt;
+    ic.alt = (int8_t) out.texts.size();
+    out.texts.push_back(std::move(t));
+  }
+  out.icons.push_back(ic);
 }
 
 bool race_track_turn(int64_t now) { return (now < 0 ? 0 : now) % 20 >= 14; }

@@ -416,7 +416,10 @@ void test_reads_and_screens() {
     a.frame(128, 64, t, f);
     uint32_t left = 0;
     a.screen(t, &left);
-    PCHECK(a.redraw_ms() == left * 1000 && left >= 1 && left <= 10, "redraw with the card: %u", a.redraw_ms());
+    // Standings turn their page at half time
+    const bool page = left > 5 && a.redraw_ms() == (left - 5) * 1000;
+    PCHECK((a.redraw_ms() == left * 1000 || page) && left >= 1 && left <= 10, "redraw with the card: %u",
+           a.redraw_ms());
   }
   PCHECK(!a.busy(t0), "not busy days out");
 
@@ -438,7 +441,9 @@ void test_reads_and_screens() {
   }
   AppFrame tall;
   frame_of(a, F1Screen::DRIVERS, t0, 128, tall, 128);
-  PCHECK(text_of(tall, "10") != nullptr && text_of(tall, "Antonelli") != nullptr, "ten drivers");
+  PCHECK(text_of(tall, "7") != nullptr && text_of(tall, "8") == nullptr && text_of(tall, "Antonelli") != nullptr &&
+             tall.icons.size() == 7,
+         "seven drivers, each with a team chip");
   frame_of(a, F1Screen::NEXT, t0, 128, tall, 128);
   const AppText *when = text_of(tall, "7d 20h"), *what = text_of(tall, "Practice 1");
   PCHECK(when != nullptr && when->font == esphome::gameday::BoardFont::S16 && what != nullptr &&
@@ -452,7 +457,7 @@ void test_reads_and_screens() {
   // A 64-row card after a tall one: six rows again
   AppFrame f;
   frame_of(a, F1Screen::DRIVERS, t0, 128, f);
-  PCHECK(f.rows.name.size() == 6 && f.texts.empty(), "six rows at 128x64");
+  PCHECK(f.rows.name.empty() && f.icons.size() == 3 && text_of(f, "Antonelli") != nullptr, "three chips at 128x64");
   frame_of(a, F1Screen::NEXT, t0, 128, f);
   PCHECK_EQ(f.rows.name[0], "Practice 1");
   PCHECK_EQ(f.rows.value[0], "Fri");
@@ -511,13 +516,41 @@ void test_reads_and_screens() {
   PCHECK(f.fills.size() >= 2 && f.fills[0].w == 256 && f.fills[0].h == 8, "the plain band under the name");
 
   frame_of(a, F1Screen::DRIVERS, t0, 64, f);
-  PCHECK(f.rows.name[0].size() == 10 && f.rows.name[0].substr(0, 3) == "ANT", "code, then points: %s",
-         f.rows.name[0].c_str());
+  PCHECK(text_of(f, "ANT") != nullptr && text_of(f, "390") != nullptr && text_of(f, "390")->color == 0xFFD000,
+         "code, then the leader's points in gold");
+  // Chips: the team's mark, its code until it loads
+  const AppIcon &chip = f.icons[0];
+  char url[200];
+  PCHECK(chip.px == 14 && std::string(chip.key) == "mercedes" && chip.kind == 26 && chip.alt >= 0 &&
+             f.texts[chip.alt].text == "MER",
+         "Mercedes' chip: %d %s %d", chip.px, chip.key, chip.kind);
+  PCHECK(chip.url(chip.key, chip.kind, 0, url, sizeof url) > 0 &&
+             std::string(url) ==
+                 "https://media.formula1.com/image/upload/c_fit,w_64,h_64/common/f1/2026/mercedes/2026mercedeslogowhite.png",
+         "this season's mark: %s", url);
+  PCHECK(chip.url(chip.key, chip.kind, 1, url, sizeof url) > 0 && std::string(url).find("/2025/mercedes/2025") != std::string::npos &&
+             chip.url(chip.key, chip.kind, 2, url, sizeof url) == 0,
+         "then last season's, then none");
   frame_of(a, F1Screen::CONSTRUCTORS, t0, 128, f);
-  for (const std::string &name : f.rows.name)
-    PCHECK(glyphs(name) <= 11, "a team's name fits: %s", name.c_str());
+  for (const AppText &t : f.texts)
+    PCHECK(t.x + (int) glyphs(t.text) * 5 <= 128, "a team's name fits: %s", t.text.c_str());
+  PCHECK(text_of(f, "Mercedes") != nullptr && text_of(f, "Round 20 1/2") != nullptr, "names, the page in the band");
+  bool second = false;
+  for (int64_t t = t0; t < t0 + 60 && !second; t++) {
+    uint32_t left = 0;
+    if (a.screen(t, &left) != F1Screen::CONSTRUCTORS || left > 5)
+      continue;
+    AppFrame g2;
+    a.frame(128, 64, t, g2);
+    second = text_of(g2, "4") != nullptr && text_of(g2, "1") == nullptr && text_of(g2, "Round 20 2/2") != nullptr;
+  }
+  PCHECK(second, "the second page in the card's last five seconds");
   frame_of(a, F1Screen::LAST_RACE, t0, 128, f);
-  PCHECK(f.rows.status == "Last race" && !f.rows.detail[0].empty(), "the last race: %s", f.rows.detail[0].c_str());
+  PCHECK(text_of(f, "Last race") != nullptr && text_of(f, "NORRIS") != nullptr && f.icons.size() == 1 &&
+             f.icons[0].px == 24 && std::string(f.icons[0].key) == "mclaren" && f.art.size() == 1,
+         "the winner beside McLaren's chip, under a checkered band");
+  PCHECK(text_of(f, "Verstappen") != nullptr && text_of(f, "Hadjar") != nullptr && text_of(f, "Russell") == nullptr,
+         "two places under the winner");
 
   JsonDocument doc;
   a.state(doc.to<JsonObject>(), 0);
@@ -704,11 +737,18 @@ void test_failover() {
            a.schedule(now).race);
     AppFrame f;
     PCHECK(frame_of(a, F1Screen::DRIVERS, now, 128, f), "the standings stay");
-    PCHECK(f.rows.status.find("ago") != std::string::npos && f.rows.status_color == 0xFFA000, "with their age: %s",
-           f.rows.status.c_str());
+    const AppText *age = nullptr;
+    for (const AppText &t : f.texts)
+      if (t.text.find("ago") != std::string::npos)
+        age = &t;
+    PCHECK(age != nullptr && age->color == 0xFFA000, "with their age");
     PCHECK(f.ticker.find("ago)") != std::string::npos, "the ticker says so");
     frame_of(a, F1Screen::DRIVERS, now, 64, f);
-    PCHECK(f.rows.status.find("Drivers ") == 0 && glyphs(f.rows.status) <= 12, "one panel: %s", f.rows.status.c_str());
+    const AppText *was = nullptr;
+    for (const AppText &t : f.texts)
+      if (t.text.find("Drivers ") == 0)
+        was = &t;
+    PCHECK(was != nullptr && glyphs(was->text) <= 12, "one panel: its age in the band");
     JsonDocument doc;
     a.state(doc.to<JsonObject>(), 0);
     PCHECK(std::string(doc["schedule"] | "") == "espn", "the state says so");
