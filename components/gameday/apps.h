@@ -169,6 +169,9 @@ struct AppFill {
   uint32_t color{0};
 };
 
+// Most backdrop boxes a frame paints (the view's copy).
+constexpr size_t kAppFills = 40;
+
 // A 2-bit picture: 0 clear, 1-3 ink.
 struct AppArt {
   int16_t x{0}, y{0};
@@ -254,18 +257,23 @@ struct AppSky {
   uint32_t tail{0};
   uint32_t seed{0};  // the plane's: clouds and stars
   uint32_t home{0};  // the home's: its land
-  uint8_t scene{0};  // kSkyPlane, kSkyGreen, kSkyOval or kSkyWeather
+  uint8_t scene{0};  // kSkyPlane, kSkyGreen, kSkyTrack or kSkyWeather
   uint8_t storm{0}, rate{0};
   uint8_t ground{0};  // SkyNow's, the season in the top 2 bits
+  // kSkyTrack's venue, cars and race (track.h)
+  uint8_t track{0}, cars{0}, race{0}, pad{0};
+  uint16_t car[10]{};  // RGB565, the leader first
+  uint8_t gap[10]{};   // behind the car ahead, 1/256 lap
+  uint16_t follow{0};  // followed cars, a bit each
 };
-// The plane's sky, a golf green, a racing oval, Weather's
-enum : uint8_t { kSkyPlane = 0, kSkyGreen = 1, kSkyOval = 2, kSkyWeather = 3 };
+// The plane's sky, a golf green, a racing track, Weather's
+enum : uint8_t { kSkyPlane = 0, kSkyGreen = 1, kSkyTrack = 2, kSkyWeather = 3 };
 // kSkyWeather's tail: the calm box under the number
 constexpr uint32_t sky_calm(int x, int y, int w, int h) {
   return (uint32_t) (x & 255) | (uint32_t) (y & 255) << 8 | (uint32_t) (w & 255) << 16 | (uint32_t) (h & 255) << 24;
 }
 static_assert(std::has_unique_object_representations_v<AppSky>, "AppSky compares as bytes");
-constexpr int kAppSkyMaxW = 128, kAppSkyMaxH = 48;
+constexpr int kAppSkyMaxW = 128, kAppSkyMaxH = 80;
 
 // RGB565 then alpha, as runtime_image lays logos out.
 inline void app_art_paint(const AppArt &a, uint8_t *out) {
@@ -293,6 +301,7 @@ struct AppFrame {
   std::vector<AppIcon> icons;
   std::vector<AppArt> art;
   AppFill bar;
+  std::vector<AppFill> fills;  // painted under everything, in order
   AppPhoto photo;
   AppMap map;
   AppSky sky;
@@ -339,7 +348,8 @@ inline void app_rows_texts(AppFrame &f, int w, int y0, int pitch) {
 
 // Rows, labels, a line, logos or art, else the message.
 inline bool app_frame_board(const AppFrame &f) {
-  return !f.rows.name.empty() || !f.texts.empty() || f.line.pts.size() >= 2 || !f.icons.empty() || !f.art.empty();
+  return !f.rows.name.empty() || !f.texts.empty() || f.line.pts.size() >= 2 || !f.icons.empty() || !f.art.empty() ||
+         f.sky.w > 0;
 }
 
 // Keeps the first and last, evenly between.
@@ -378,6 +388,8 @@ inline void app_frame_trim(AppFrame &f) {
     f.icons.resize(kAppIcons);
   if (f.art.size() > kAppArt)
     f.art.resize(kAppArt);
+  if (f.fills.size() > kAppFills)
+    f.fills.resize(kAppFills);
   // One that can't be drawn goes
   for (size_t i = f.art.size(); i-- > 0;) {
     const AppArt &a = f.art[i];

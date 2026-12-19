@@ -85,7 +85,7 @@ const ROTATE_OPTIONS = '<option value="30">30 s</option>'
 + Array.from({ length: 30 }, (_, i) => '<option value="' + (i + 1) * 60 + '">' + (i + 1) + " min</option>").join("");
 const ANIM_HINTS = {
 golf: "A ball flies to the pin when the lead changes, a putt drops when a golfer you follow makes a birdie or better, and a trophy rises for the winner, each across the whole panel. Between them a green with a waving flag fills the room the cards leave. They play only while Golf is on the main board, never over a live game in the second area, and hold still in the night hours and while the panel is off or dim.",
-nascar: "A car takes the lead on the straightaway when the leader changes, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. Between them cars draft round an oval in the room the cards leave. They play only while NASCAR is on the main board, in the night hours only while a race keeps it there, never over a live game in the second area or while the panel is off or dim. The oval holds still in the night hours and while the panel is off or dim.",
+nascar: "A car takes the lead on the straightaway when the leader changes, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. They play only while NASCAR is on the main board, in the night hours only while a race keeps it there, never over a live game in the second area or while the panel is off or dim. While a race runs, a drawing of its track sits beside the running order, with the leading cars going round in order, colored by maker: Chevrolet gold, Ford blue, Toyota red. It shows the order, not where each car really is, and holds still in the night hours and while the panel is off or dim. Off: the full table and no track.",
 };
 const ANIM_TRIES = {
 golf: [["golflead", "New leader"], ["golfbirdie", "Birdie"], ["golfwin", "Winner"]],
@@ -250,6 +250,11 @@ document.body.innerHTML = `
 "Golfers you follow", "Find a golfer", "Want golf as your team instead, with the scoreboard's ticker? Use Change team, then the Golf tab.")}
       ${boardCard("nascar", "NASCAR", "The NASCAR Cup Series on a page of its own that can fill the panel: the running order and the lap, the drivers you follow wherever they run, the winner and the next race. Your team stays as it is.",
 "", "Drivers you follow", "Find a driver", "Want NASCAR as your team instead, with the scoreboard's ticker? Use Change team, then the Racing tab.")}
+      <details class="card boardcard" id="f1Card" hidden>
+        <summary><h2>F1</h2><span class="peek sum" id="f1Sum"></span></summary>
+        <p class="hint">Formula 1 on a page of its own: the running order with each team's color, the next session, the circuit, the weather there, the standings and the last race.</p>
+        <div class="ctl"><label>Track scene<small>While a session runs, the circuit's outline sits beside the order, with the cars going round it in their team colors and the leader marked white. It shows the order and the gaps, not where each car really is, and holds still in the night hours and while the panel is off or dim. On one panel it takes 6 seconds of every 20. Off: the full table and no track.</small></label><button class="sw" id="f1Anim" aria-label="F1 track scene"></button></div>
+      </details>
       <details class="card boardcard" id="crCard" hidden>
         <summary><h2>Creator Stats</h2><span class="peek sum" id="crSum"></span></summary>
         <p class="hint">Subscriber and follower counts for up to 6 of your own accounts on YouTube, Bluesky, Mastodon and GitHub, one at a time on the panel. Bluesky, Mastodon and GitHub need nothing to sign up for. YouTube needs a free key of your own, below. The panel reads the counts only while Creator Stats is up: YouTube every 10 minutes, Bluesky and Mastodon every 5, GitHub every 30 or more. An account you add, and each YouTube channel after a new key, is checked once, even while something else is up.</p>
@@ -592,7 +597,7 @@ watch: (v) => v === "1", watchstay: Number, watchmine: (v) => v === "1",
 split: Number, splitteam: (v) => (v && v !== "none" ? ref(v) : {}), display: Number, full: (v) => v === "1",
 turns: (v) => v === "1",
 flyhome: String, flyplace: String, flyradius: String, flyreceiver: String, wxticker: (v) => v === "1", golftour: String,
-golfanim: (v) => v === "1", nascaranim: (v) => v === "1",
+golfanim: (v) => v === "1", nascaranim: (v) => v === "1", f1anim: (v) => v === "1",
 live: (v) => v.split(",").filter(Boolean),
 team: (v) => ref(v),
 favs: (v) => v.split(",").filter(Boolean).map(ref),
@@ -3365,6 +3370,17 @@ const n = list.length;
 const sum = [k === "golf" ? series : "", n ? (k === "golf" ? "following " : "Following ") + n : "", on ? "on the panel" : ""].filter(Boolean).join(" · ");
 $("#" + k + "Sum").textContent = sum.charAt(0).toUpperCase() + sum.slice(1);
 };
+const F1_ID = 1;
+const f1AnimOn = () => (S && S.f1anim !== undefined ? S.f1anim : !!(S && S.f1 && S.f1.anim !== false));
+const renderF1 = () => {
+const card = $("#f1Card");
+card.hidden = !(S && S.f1 && S.f1.anim !== undefined) || !hasDisplay(F1_ID);
+if (card.hidden) return;
+setOn($("#f1Anim"), f1AnimOn(), "aria-checked");
+$("#f1Sum").textContent = f1AnimOn() ? "Track scene on" : "Full table";
+};
+$("#f1Anim").setAttribute("role", "switch");
+$("#f1Anim").onclick = () => setGD({ f1anim: f1AnimOn() ? 0 : 1 });
 const boardAnimOn = (k) => (S && S[k + "anim"] !== undefined ? S[k + "anim"] : !!(S && S[k] && S[k].anim !== false));
 for (const k of Object.keys(BOARDS)) {
 const B = BOARDS[k];
@@ -3667,6 +3683,7 @@ renderFlights();
 renderWeather();
 renderBoardCard("golf");
 renderBoardCard("nascar");
+renderF1();
 renderCreators();
 renderOnPanel();
 renderPlayers();

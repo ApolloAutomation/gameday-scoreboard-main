@@ -11,6 +11,7 @@
 #include "course_scene.h"
 #include "scene_render.h"
 #include "sky.h"
+#include "track.h"
 #include "split.h"
 
 using namespace espn;
@@ -357,7 +358,7 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
     ACHECK(k.x >= 0 && k.y >= 8 && k.x + k.w <= d.w && k.y + k.h <= bottom && k.w <= kAppSkyMaxW &&
                k.h <= kAppSkyMaxH && k.w >= kLbSceneMinW && k.h >= kLbSceneMinH,
            "%s %s %dx%d: box %d,%d %dx%d", what, lb_card_key(d.card), d.w, d.h, k.x, k.y, k.w, k.h);
-    ACHECK(k.scene == (a.id() == Display::GOLF ? kSkyGreen : kSkyOval), "%s: its scene", what);
+    ACHECK(k.scene == (a.id() == Display::GOLF ? kSkyGreen : kSkyTrack), "%s: its scene", what);
     for (const AppText &t : d.f.texts) {
       const int iw = std::min<int>(t.w, (int) t.text.size() * esphome::gameday::font_px(t.font));
       const int x0 = t.align == AppAlign::LEFT ? t.x : t.align == AppAlign::RIGHT ? t.x + t.w - iw : t.x + (t.w - iw) / 2;
@@ -391,8 +392,9 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
       rows = true;
       t.text = t.text.size() > 1 ? t.text.substr(0, 1) : t.text + "00";
     }
-    if (rows) {
-      const AppBox b = lb_free_box(again, d.w, d.h);
+    // NASCAR's LIVE has fixed boxes, not the free one
+    if (rows && !(a.id() == Display::NASCAR && d.card == LbCard::LIVE)) {
+      const AppBox b = lb_free_box(again, d.w, d.h, k.scene == kSkyTrack ? kAppSkyMaxH : kLbSceneMaxH);
       ACHECK(b.x == k.x && b.y == k.y && b.w == k.w && b.h == k.h, "%s %s %dx%d: box moved with text", what,
              lb_card_key(d.card), d.w, d.h);
     }
@@ -408,6 +410,9 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
              "%s: art under the scene", what);
     // It paints, moving, and holds still when asked
     std::vector<uint16_t> a0((size_t) k.w * k.h), a1(a0.size()), s0(a0.size()), s1(a0.size());
+    // The track draws from its still layer
+    std::vector<uint64_t> mem((wx_cache_size() + 7) / 8);
+    wx_cache_clear(reinterpret_cast<WxCache *>(mem.data()));
     auto paint = [&](std::vector<uint16_t> &buf, uint32_t ms, bool still) {
       AppSky s = k;
       if (still)
@@ -417,13 +422,14 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
       p.w = p.stride = k.w;
       p.h = k.h;
       p.clip = PxBox{0, 0, (int16_t) k.w, (int16_t) k.h};
-      sky_paint(p, s, ms);
+      sky_paint(p, s, ms, k.scene == kSkyTrack ? reinterpret_cast<WxCache *>(mem.data()) : nullptr);
     };
     paint(a0, 0, false);
     paint(a1, 600, false);
     paint(s0, 0, true);
     paint(s1, 600, true);
-    ACHECK(a0 != a1, "%s %dx%d: it moves", what, d.w, d.h);
+    const bool parked = k.scene == kSkyTrack && (k.race & kTrackState) == kTrackDone;
+    ACHECK(a0 != a1 || parked, "%s %dx%d: it moves", what, d.w, d.h);
     ACHECK(s0 == s1 && s0 == a0, "%s %dx%d: still holds its first frame", what, d.w, d.h);
   }
 }

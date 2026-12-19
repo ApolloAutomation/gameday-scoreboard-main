@@ -161,6 +161,11 @@ inline Canvas compose(const AppFrame &in, int w, int h, const LandSet *set, bool
   unloaded(f);
   for (AppText &t : f.texts)
     t.text = panel_text(t.text);
+  // The backdrop's boxes, under everything
+  for (const AppFill &b : f.fills)
+    for (int y = 0; y < b.h; y++)
+      for (int x = 0; x < b.w; x++)
+        cv.put(b.x + x, b.y + y, rgb565(b.color));
   const AppMap &m = f.map;
   if (m.w > 0) {
     std::vector<uint16_t> buf((size_t) m.w * m.h);

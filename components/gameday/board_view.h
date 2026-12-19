@@ -27,6 +27,9 @@ struct UpdateFields;
 struct AppPics {
   ::espn::AppMap map;
   ::espn::AppSky sky;
+  // Boxes painted under everything: bands, bars
+  uint8_t n_fills{0};
+  ::espn::AppFill fills[::espn::kAppFills]{};
 };
 
 // Index 0 is the team, 1 the opponent; nullptr skipped
@@ -85,6 +88,11 @@ struct BoardView {
   Art art[::espn::kAppArt];
   lv_obj_t *bar{nullptr};  // its box, under the rows
   lv_obj_t *photo{nullptr};  // its photo, under the rest
+  // The frame's boxes, one canvas under all
+  lv_obj_t *back{nullptr};
+  uint16_t *back_buf{nullptr};
+  size_t back_px{0};
+  uint32_t back_key{0};
   // Football's field or a map, made on first use
   lv_obj_t *field{nullptr};
   uint16_t *field_buf{nullptr}, *field_next{nullptr};  // shown, and painted
@@ -98,7 +106,7 @@ struct BoardView {
   lv_timer_t *sky_timer{nullptr};
   ::espn::AppSky sky_shown{};
   uint32_t sky_t0{0};
-  // Weather's still layer between frames; nullptr paints whole
+  // Weather's or the track's still layer; nullptr paints whole
   ::espn::WxCache *sky_cache{nullptr};
   // Worst paint, paint plus blit, display refresh, still layer
   uint32_t sky_frames{0}, sky_worst_us{0}, sky_draw_us{0}, sky_refr_us{0}, sky_build_us{0};

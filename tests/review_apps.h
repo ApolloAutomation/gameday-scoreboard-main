@@ -339,6 +339,22 @@ inline int render_f1_views(const std::string &dir, const ReviewFonts &fonts) {
     char name[96];
     snprintf(name, sizeof name, "/f1_live_%dx%d.png", sz[0], sz[1]);
     still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
+    if (f.sky.w == 0)
+      continue;
+    // The cars round the track, 12 s
+    std::vector<Canvas> shots;
+    for (review_map::g_ms = 0; review_map::g_ms < 12000; review_map::g_ms += 2 * kSkyFrameMs)
+      shots.push_back(review_map::compose(f, sz[0], sz[1], nullptr, false, fonts));
+    review_map::g_ms = 0;
+    snprintf(name, sizeof name, "/f1_live_%dx%d.gif", sz[0], sz[1]);
+    cycle(dir, name, sz[0], sz[1], shots, 20, n);
+  }
+  // One panel's turn at the track
+  {
+    AppFrame f;
+    live.frame(64, 64, t + 15, f);
+    app_frame_trim(f);
+    still(dir, "/f1_track_64x64.png", review_map::compose(f, 64, 64, nullptr, false, fonts), n);
   }
   env = AppEnv{};
   return n;

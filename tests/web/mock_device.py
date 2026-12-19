@@ -144,6 +144,8 @@ BOARD_CPP = (REPO / "components/gameday/app_board.cpp").read_text(encoding="utf-
 BOARD_H = (REPO / "components/gameday/app_board.h").read_text(encoding="utf-8")
 GOLF_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kGolfSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
 NASCAR_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kNascarSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
+F1_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kF1SetKeys\[\] = \{(.*?)\};", (REPO / "components/gameday/app_f1.cpp").read_text(encoding="utf-8"), re.S).group(1)))
+F1_ID = int(DISPLAY_IDS["F1"])
 GOLF_ID = int(DISPLAY_IDS["GOLF"])
 NASCAR_ID = int(DISPLAY_IDS["NASCAR"])
 FOLLOW_MAX = int(re.search(r"kFollowMax = (\d+);", (REPO / "components/gameday/espn_parse.h").read_text(encoding="utf-8"))[1])
@@ -279,7 +281,7 @@ def flights_set_one(f, k, v):
 def set_keys():
     """handle_set_()'s keys: kSetKeys, then each display's the firmware has."""
     ids = display_ids()
-    return SET_KEYS + (MARKET_KEYS if MARKETS in ids else ()) + (FLIGHT_SET_KEYS if FLIGHTS_ID in ids else ()) + \
+    return SET_KEYS + (F1_SET_KEYS if F1_ID in ids else ()) + (MARKET_KEYS if MARKETS in ids else ()) + (FLIGHT_SET_KEYS if FLIGHTS_ID in ids else ()) + \
         (WEATHER_SET_KEYS if WEATHER_ID in ids else ()) + (GOLF_SET_KEYS if GOLF_ID in ids else ()) + \
         (NASCAR_SET_KEYS if NASCAR_ID in ids else ()) + (CREATOR_SET_KEYS if CREATORS_ID in ids else ())
 
@@ -731,6 +733,8 @@ INITIAL["weather"] = weather_doc()
 # Golf and NASCAR; resets add the event, field and follows
 INITIAL["golf"] = board_doc("golf")
 INITIAL["nascar"] = board_doc("nascar")
+# F1App::state(): its track scene's switch
+INITIAL["f1"] = {"anim": True, "schedule": "jolpica", "weather": "open-meteo"}
 
 
 def web_server_option(key):
@@ -1453,6 +1457,9 @@ def apply_set(kv):
             board_set("golf", k, v)
         elif k in NASCAR_SET_KEYS:
             board_set("nascar", k, v)
+        elif k in F1_SET_KEYS:
+            if v in ("0", "1"):
+                STATE.setdefault("f1", {})["anim"] = v == "1"
         elif k in WEATHER_SET_KEYS:
             if v in ("0", "1"):
                 STATE.setdefault("weather", weather_doc())["ticker"] = int(v)

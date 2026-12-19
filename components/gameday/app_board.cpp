@@ -11,6 +11,7 @@
 #include "app_f1.h"
 #include "board_layout.h"
 #include "play_anim.h"
+#include "racing_view.h"
 #include "sky.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
@@ -284,7 +285,7 @@ void lb_win_frame(const LbWin &x, const char *head, bool checker, int w, int h, 
 
 // ---- the scene box and cues ----------------------------------------------------
 
-AppBox lb_free_box(const AppFrame &f, int w, int h) {
+AppBox lb_free_box(const AppFrame &f, int w, int h, int max_h) {
   const int top = 8, bottom = bottom_limit(h) - 1, rows = bottom - top;
   if (w < kLbSceneMinW || w > 256 || rows < kLbSceneMinH)
     return AppBox{};
@@ -334,7 +335,7 @@ AppBox lb_free_box(const AppFrame &f, int w, int h) {
         for (int x = std::max(r.x0, 0); x < std::min(r.x1, w); x++)
           busy[x] = 1;
     for (int x = 0; x < w; x++)
-      up[x] = busy[x] ? 0 : (int16_t) std::min(up[x] + 1, kAppSkyMaxH);
+      up[x] = busy[x] ? 0 : (int16_t) std::min(up[x] + 1, std::min(max_h, kAppSkyMaxH));
     int16_t stack[257];
     int n = 0;
     for (int x = 0; x <= w; x++) {
@@ -511,8 +512,8 @@ void BoardApp::cue_step(const CueView &cur, const std::string &event, int64_t no
   this->cue_armed_ = true;
 }
 
-void BoardApp::scene_box_(int w, int h, int64_t now, AppFrame &out) const {
-  const AppBox b = lb_free_box(out, w, h);
+void BoardApp::scene_box_(LbCard c, int w, int h, int64_t now, AppFrame &out) const {
+  const AppBox b = lb_free_box(out, w, h, this->scene_() == kSkyTrack ? kAppSkyMaxH : kLbSceneMaxH);
   if (b.w == 0)
     return;
   AppSky &k = out.sky;
@@ -526,6 +527,7 @@ void BoardApp::scene_box_(int w, int h, int64_t now, AppFrame &out) const {
     lat = INT32_MIN;
   sky_fill(k, this->name_(), lat, lon, now);
   k.scene = this->scene_();
+  this->scene_fill_(c, k);
 }
 
 bool BoardApp::followed_(uint32_t id) const {
@@ -793,14 +795,20 @@ void BoardApp::frame(int w, int h, int64_t now, AppFrame &out) const {
     const uint32_t tick = (uint32_t) (60 - (now < 0 ? 0 : now) % 60) * 1000;
     next = next < tick ? next : tick;
   }
+  bool drawn = false;
+  this->turn_ms_ = 0;
   switch (c) {
     case LbCard::LIVE:
     case LbCard::FOLLOW: {
       const bool fo = c == LbCard::FOLLOW;
+      if (!fo && this->race_frame_(w, h, now, out)) {
+        drawn = true;
+        break;
+      }
       const size_t strip = !fo && tall ? this->following_() : 0;
       const size_t rows = !tall ? kGolfBoardRows : fo ? kFollowMax : strip > 0 ? 8 : 10;
       this->lines_(rows, wide, fo, out.rows);
-      this->band_(c, w, out);
+      this->band_(c, w, h, out);
       if (!tall)
         break;
       app_rows_texts(out, w, fo ? 12 : 9, fo ? 12 : 10);
@@ -826,9 +834,9 @@ void BoardApp::frame(int w, int h, int64_t now, AppFrame &out) const {
       lb_win_frame(this->won_, c == LbCard::FINAL ? "FINAL" : this->last_head_(), this->checker_(), w, h, out);
       break;
   }
-  this->redraw_ = next;
-  if (this->anim_on())
-    this->scene_box_(w, h, now, out);
+  this->redraw_ = this->turn_ms_ > 0 ? std::min(next, this->turn_ms_) : next;
+  if (this->anim_on() && !drawn)
+    this->scene_box_(c, w, h, now, out);
   out.ticker = this->ticker_(c, now);
   if (this->fails_ >= 3)
     out.ticker = "Can't reach ESPN right now | " + out.ticker;
@@ -1168,7 +1176,6 @@ uint8_t GolfApp::scene_() const { return kSkyGreen; }
 // ---- NASCAR --------------------------------------------------------------------
 
 static const uint32_t kAmber = 0xFFA000;
-static const uint32_t kBand = 0x303030;
 
 static const char *const kNascarSetKeys[] = {"nascarfollow", "nascarunfollow", "nascaranim", nullptr};
 
@@ -1434,9 +1441,147 @@ std::string NascarApp::strip_line_(size_t k, size_t chars) const {
   return f1_fit(s, chars);
 }
 
-void NascarApp::band_(LbCard c, int w, AppFrame &out) const {
-  if (c == LbCard::LIVE)
-    out.bar = AppFill{0, 0, (int16_t) w, 8, kBand};
+void NascarApp::band_(LbCard c, int w, int h, AppFrame &out) const {
+  if (c != LbCard::FOLLOW)
+    return;
+  out.fills.push_back(AppFill{0, 0, (int16_t) w, 8, 0x181818});
+  out.fills.push_back(AppFill{0, 0, 2, 8, 0x808080});
+  // Each followed row's maker beside it
+  const bool tall = tall_board(w, h), wide = w >= 128;
+  if (!wide)
+    return;
+  const int bx = w > 128 ? (w - 128) / 2 : 0;
+  size_t row = 0;
+  for (size_t k = 0; k < kFollowMax; k++)
+    if (this->followed_(this->ext_.follow_x[k].id) && row < out.rows.name.size()) {
+      const int y = (tall ? 12 + 12 * (int) row : 8 + 8 * (int) row) + 1;
+      out.fills.push_back(AppFill{(int16_t) bx, (int16_t) y, 2, 7, nascar_make_color(this->ext_.follow_x[k].make)});
+      row++;
+    }
+}
+
+static uint8_t nascar_state(const GameSnapshot &s) {
+  const RacePhase p = s.race.phase;
+  return p == RacePhase::FINAL ? kTrackDone : p == RacePhase::BREAK ? kTrackRed : kTrackGreen;
+}
+
+size_t NascarApp::track_cars_(uint32_t *colors, uint16_t &follow) const {
+  const std::vector<RaceRow> &all = this->snap_.race.rows;
+  const size_t n = std::min(all.size(), kRaceRows);
+  follow = 0;
+  bool shown[kFollowMax]{};
+  for (size_t i = 0; i < n; i++) {
+    const RaceRowExt &x = this->ext_.rows_x[i];
+    colors[i] = nascar_make_color(x.make);
+    if (!this->followed_(x.id))
+      continue;
+    follow |= (uint16_t) (1u << i);
+    for (size_t k = 0; k < kFollowMax; k++)
+      shown[k] = shown[k] || this->ext_.follow_x[k].id == x.id;
+  }
+  // One followed further back takes the last car
+  for (size_t k = 0; k < kFollowMax && n == kRaceRows; k++)
+    if (!shown[k] && this->followed_(this->ext_.follow_x[k].id)) {
+      colors[n - 1] = nascar_make_color(this->ext_.follow_x[k].make);
+      follow |= (uint16_t) (1u << (n - 1));
+      break;
+    }
+  return n;
+}
+
+bool NascarApp::race_frame_(int w, int h, int64_t now, AppFrame &out) const {
+  const GameSnapshot &s = this->snap_;
+  const bool tall = tall_board(w, h);
+  const uint8_t state = nascar_state(s);
+  const bool scene = this->anim_on();
+  const RaceLayout L = race_layout(w, h, scene, false);
+  const bool on = racing_on_track(s, now), turn = w < 128 && scene && on && race_track_turn(now);
+  if (w < 128 && scene && on)
+    this->turn_ms_ = race_turn_left(now) * 1000;
+  const std::string status = f1_fit(nascar_status_text(s), w < 128 ? 12 : (size_t) (w - 2) / 5);
+  const size_t room = w < 128 ? 0 : (size_t) std::max(0, (w - 10 - 5 * (int) status.size()) / 5);
+  race_band(out, w, racing_event_name(s.game_name, room), status, state, s.race.kind == RaceKind::RACE, s.period,
+            s.race.laps);
+  const std::vector<RaceRow> &all = s.race.rows;
+  uint32_t colors[kRaceRows];
+  uint16_t follow = 0;
+  const size_t n = this->track_cars_(colors, follow);
+  AppBox box = turn ? AppBox{0, 10, (int16_t) w, 45} : L.scene;
+  if (box.w > 0)
+    race_sky(out.sky, box, track_of_venue(s.venue), (uint8_t) (state | kTrackByPos), colors, nullptr, (int) n, follow,
+             this->name_(), now);
+  if (turn)
+    return true;
+  // Rows; strip lines under the table on full screen
+  const size_t strip = tall && !scene ? this->following_() : 0;
+  const size_t rows = strip > 0 ? 8 : L.rows;
+  std::vector<RaceLine> lines;
+  bool shown[kFollowMax]{};
+  int32_t led[kRaceRows] = {};
+  uint32_t bar[kRaceRows] = {};
+  auto line = [&](const RaceRow &r, const RaceRowExt &x, uint32_t name_color) {
+    const uint8_t make = x.make;
+    if (lines.size() < kRaceRows) {
+      led[lines.size()] = x.laps_led;
+      bar[lines.size()] = nascar_make_color(make);
+    }
+    RaceLine l;
+    l.pos = racing_pos_text(r);
+    l.bar = nascar_make_color(make);
+    l.name = racing_name_fit(r.name, L.narrow ? 10 : 11);
+    l.name_color = name_color;
+    l.value = detail::cut(r.num, 3);
+    l.detail = L.narrow ? std::string() : racing_detail_text(r);
+    lines.push_back(std::move(l));
+  };
+  for (size_t i = 0; i < n && i < rows; i++) {
+    const RaceRowExt &x = this->ext_.rows_x[i];
+    bool fo = false;
+    for (size_t k = 0; k < kFollowMax; k++)
+      if (this->followed_(x.id) && this->ext_.follow_x[k].id == x.id)
+        shown[k] = fo = true;
+    line(all[i], x, all[i].winner ? kGold : fo ? kLbFollowInk : kWhite);
+  }
+  // One followed further back takes the last row
+  for (size_t k = 0; k < kFollowMax && lines.size() == rows && rows > 1 && strip == 0; k++) {
+    if (shown[k] || !this->followed_(this->ext_.follow_x[k].id))
+      continue;
+    lines.pop_back();
+    line(this->ext_.follow[k], this->ext_.follow_x[k], kLbFollowInk);
+    break;
+  }
+  race_rows(out, lines, L.rows_x, L.rows_y, L.pitch, L.rows_w, L.narrow);
+  // 256 wide: each car's laps led as a bar
+  if (L.bars_x > 0 && s.race.kind == RaceKind::RACE)
+    race_gap_bars(out, L, led, bar, std::min(lines.size(), kRaceRows));
+  int y = L.rows_y + L.pitch * (int) rows + 2;
+  for (size_t k = 0; k < kFollowMax && strip > 0 && y + 8 <= 120; k++) {
+    const std::string t = this->strip_line_(k, (size_t) (w - 4) / 5);
+    if (t.empty())
+      continue;
+    put_text(out, 2, y, w - 4, BoardFont::S8, AppAlign::LEFT, kLbFollowInk, t);
+    y += 8;
+  }
+  return true;
+}
+
+void NascarApp::scene_fill_(LbCard c, AppSky &k) const {
+  const GameSnapshot &s = this->snap_;
+  if (c == LbCard::NEXT) {
+    const bool pre = s.valid && s.race.phase == RacePhase::PRE;
+    k.track = track_of_venue(pre ? s.venue : this->next_.name);
+    k.race = kTrackPace;
+    return;
+  }
+  k.track = track_of_venue(s.venue);
+  k.race = (uint8_t) ((c == LbCard::FOLLOW ? nascar_state(s) : kTrackDone) | kTrackByPos);
+  uint32_t colors[kRaceRows];
+  uint16_t follow = 0;
+  const size_t n = std::min(this->track_cars_(colors, follow), (size_t) kTrackCars);
+  for (size_t i = 0; i < n; i++)
+    k.car[i] = rgb565(colors[i]);
+  k.cars = (uint8_t) n;
+  k.follow = c == LbCard::FOLLOW ? follow : 0;
 }
 
 LbNext NascarApp::next_card_(int64_t now, int w) const {
@@ -1509,6 +1654,6 @@ AnimKind NascarApp::cue_of_(const CueView &prev, const CueView &cur, AppCue *out
   return nascar_cue(prev, cur, this->cue_lead_, out);
 }
 
-uint8_t NascarApp::scene_() const { return kSkyOval; }
+uint8_t NascarApp::scene_() const { return kSkyTrack; }
 
 }  // namespace espn
