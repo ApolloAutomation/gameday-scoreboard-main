@@ -26,6 +26,12 @@ static const int kPages = 6;
 
 // Words wrapped to max glyphs a line; long words cut.
 std::vector<std::string> wrap(const std::string &text, size_t max);
+// A WMO code's weather to draw; gusts bring wind.
+void sky_of(uint8_t code, int16_t gust_kmh10, espn::SkyNow &out);
+// An alert's hazard as weather to draw; returns haze.
+uint8_t hazard_sky(const char *event, espn::SkyNow &n);
+// Cold to hot, blue to red, for bars.
+uint32_t heat_color(int16_t c10);
 
 class WeatherApp final : public espn::App {
  public:
@@ -101,13 +107,14 @@ class WeatherApp final : public espn::App {
   size_t live_alerts_(int64_t now, const Alert **out, size_t cap) const;
   std::string ticker_(int64_t now, std::vector<esphome::gameday::TickerSpan> &spans) const;
   void note_(int w, int h, const char *text, espn::AppFrame &out) const;
-  void scene_(int w, int h, int calm_y, int calm_w, int calm_h, int64_t now, espn::AppFrame &out) const;
+  bool scene_(int w, int h, int calm_y, int calm_w, int calm_h, int64_t now, espn::AppFrame &out,
+              const char *hazard = nullptr, uint8_t haze = 0) const;
   void now_(int w, int h, int64_t now, espn::AppFrame &out) const;
   void hourly_(int w, int h, int64_t now, espn::AppFrame &out) const;
   void daily_(int w, int h, int64_t now, espn::AppFrame &out) const;
   void radar_(int w, int h, int64_t now, espn::AppFrame &out) const;
   void alerts_(int w, int h, int64_t now, espn::AppFrame &out) const;
-  void aqi_(int w, int h, espn::AppFrame &out) const;
+  void aqi_(int w, int h, int64_t now, espn::AppFrame &out) const;
 
   Prefs prefs_;
   Forecast fc_{};

@@ -133,6 +133,7 @@ class F1App final : public App {
   void next_frame_(int w, int64_t now, AppFrame &out) const;
   void circuit_frame_(int w, int h, int64_t now, AppFrame &out) const;
   void weather_frame_(int w, int64_t now, AppFrame &out) const;
+  void weather_sky_(int w, int h, int64_t now, AppFrame &out) const;
   // left: the card's seconds to go, for its pages
   void standings_frame_(const F1Standings &s, int w, int64_t now, uint32_t left, AppFrame &out) const;
   void results_frame_(int w, int64_t now, AppFrame &out) const;

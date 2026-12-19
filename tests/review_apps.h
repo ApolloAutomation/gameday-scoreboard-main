@@ -258,6 +258,144 @@ inline int render_weather_scenes(const std::string &dir, const std::string &fixt
 
 namespace review_apps {
 
+// The Tahoe reads, each body changed by mod first
+inline void read_mod(wx::WeatherApp &a, const std::string &fx, int64_t now,
+                     const std::function<void(const std::string &, JsonDocument &)> &mod) {
+  for (int k = 0; k < 8; k++) {
+    AppRequest req;
+    if (!a.request(now, req))
+      break;
+    const std::string &u = req.url;
+    const char *file = u.find("air-quality") != std::string::npos        ? "weather_aq_tahoe.json"
+                       : u.find("api.open-meteo.com") != std::string::npos ? "weather_om_tahoe.json"
+                       : u.find("weather.gov") != std::string::npos        ? "weather_nws_tahoe.json"
+                                                                           : "weather_rainviewer.json";
+    JsonDocument raw;
+    deserializeJson(raw, review_map::slurp(fx + "/" + file));
+    mod(file, raw);
+    std::string body;
+    serializeJson(raw, body);
+    JsonDocument filter, doc;
+    const bool ok = a.filter(filter) &&
+                    !deserializeJson(doc, body, DeserializationOption::Filter(filter),
+                                     DeserializationOption::NestingLimit(40)) &&
+                    a.parse_doc(doc.as<JsonObjectConst>(), now);
+    AppResult r;
+    r.status = ok ? 200 : 404;
+    a.ended(r);
+    a.apply(ok, now);
+  }
+}
+
+// One page's variant: what changes, and the light
+struct WxPageCase {
+  const char *name;
+  wx::Page page;
+  const char *event;  // the alert's, or nullptr
+  int aqi;            // -1 as read
+  float warmer;       // degrees added to every hour and day
+  int8_t elev;
+  uint8_t land;
+};
+constexpr WxPageCase kWxPageCases[] = {
+    {"alert_winter_day", wx::Page::ALERTS, "Winter Storm Warning", -1, 0, 20, 1},
+    {"alert_winter_night", wx::Page::ALERTS, "Winter Storm Warning", -1, 0, -20, 0},
+    {"alert_thunder", wx::Page::ALERTS, "Severe Thunderstorm Warning", -1, 0, 15, 2},
+    {"alert_tornado", wx::Page::ALERTS, "Tornado Warning", -1, 0, 10, 4},
+    {"alert_flood", wx::Page::ALERTS, "Flash Flood Warning", -1, 0, 25, 0},
+    {"alert_heat", wx::Page::ALERTS, "Excessive Heat Warning", -1, 0, 40, 4},
+    {"alert_fire", wx::Page::ALERTS, "Red Flag Warning", -1, 0, 30, 4},
+    {"alert_fog", wx::Page::ALERTS, "Dense Fog Advisory", -1, 0, 5, 3},
+    {"alert_wind", wx::Page::ALERTS, "High Wind Warning", -1, 0, 30, 0},
+    {"alert_freeze", wx::Page::ALERTS, "Freeze Warning", -1, 0, -10, 0},
+    {"alert_ice", wx::Page::ALERTS, "Ice Storm Warning", -1, 0, 12, 0},
+    {"air_good", wx::Page::AIR, nullptr, 35, 0, 35, 0},
+    {"air_moderate", wx::Page::AIR, nullptr, 72, 0, 35, 2},
+    {"air_sensitive", wx::Page::AIR, nullptr, 128, 0, 30, 4},
+    {"air_unhealthy", wx::Page::AIR, nullptr, 176, 0, 25, 2},
+    {"air_very", wx::Page::AIR, nullptr, 243, 0, 20, 0},
+    {"air_hazardous", wx::Page::AIR, nullptr, 388, 0, 20, 1},
+    {"air_night", wx::Page::AIR, nullptr, 128, 0, -20, 2},
+    {"hourly_cold", wx::Page::HOURLY, nullptr, -1, 0, 0, 0},
+    {"hourly_warm", wx::Page::HOURLY, nullptr, -1, 24, 0, 0},
+    {"hourly_hot", wx::Page::HOURLY, nullptr, -1, 34, 0, 0},
+    {"daily_cold", wx::Page::DAILY, nullptr, -1, 0, 0, 0},
+    {"daily_warm", wx::Page::DAILY, nullptr, -1, 20, 0, 0},
+    {"daily_metric", wx::Page::DAILY, nullptr, -1, 8, 0, 0},
+    {"now_tall_clear", wx::Page::NOW, nullptr, -1, 20, 42, 0},
+};
+
+}  // namespace review_apps
+
+// Weather's other pages in each hazard, band and season
+inline int render_weather_pages(const std::string &dir, const std::string &fixtures, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  set_home("38.9399,-119.9772");
+  const int64_t now = 1794630600;
+  int n = 0;
+  for (const WxPageCase &c : kWxPageCases) {
+    // Metric by its zone; the rest in Fahrenheit
+    env.tz = strcmp(c.name, "daily_metric") == 0 ? 0 : 4;
+    wx::WeatherApp a;
+    a.shown(true);
+    read_mod(a, fixtures, now, [&c](const std::string &file, JsonDocument &d) {
+      if (file == "weather_nws_tahoe.json" && c.event != nullptr)
+        d["features"][0]["properties"]["event"] = c.event;
+      if (file == "weather_aq_tahoe.json" && c.aqi >= 0) {
+        d["current"]["us_aqi"] = c.aqi;
+        d["current"]["us_aqi_pm2_5"] = c.aqi;
+        d["current"]["pm2_5"] = c.aqi / 3;
+      }
+      if (file == "weather_om_tahoe.json" && c.warmer != 0) {
+        for (JsonVariant v : d["hourly"]["temperature_2m"].as<JsonArray>())
+          v.set(v.as<float>() + c.warmer);
+        for (const char *k : {"temperature_2m_max", "temperature_2m_min"})
+          for (JsonVariant v : d["daily"][k].as<JsonArray>())
+            v.set(v.as<float>() + c.warmer);
+        d["current"]["temperature_2m"] = d["current"]["temperature_2m"].as<float>() + c.warmer;
+        d["current"]["weather_code"] = c.page == wx::Page::NOW ? 0 : d["current"]["weather_code"].as<int>();
+      }
+    });
+    AppFrame start;
+    a.frame(64, 64, now, start);
+    int64_t at = now;
+    while (a.page(at) != c.page && at < now + 600)
+      at++;
+    for (const auto &sz : kSizes) {
+      AppFrame f;
+      a.frame(sz[0], sz[1], at, f);
+      app_frame_trim(f);
+      AppSky &k = f.sky;
+      if (k.w > 0 && c.elev != 0) {
+        k.elev = c.elev;
+        k.flags = (uint8_t) ((k.flags & (kSkyStill | kSkyWx | kSkyFade)) | (c.elev > 0 ? kSkyDay : 0) |
+                             c.land << kSkyLandShift);
+        k.moon = 3;
+      }
+      review_map::g_ms = 2050;
+      char name[96];
+      snprintf(name, sizeof name, "/wxpage_%s_%dx%d.png", c.name, sz[0], sz[1]);
+      still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
+      if (k.w == 0 || sz[0] != 128 || sz[1] != 64 || c.page != wx::Page::ALERTS)
+        continue;
+      std::vector<Canvas> shots;
+      for (review_map::g_ms = 0; review_map::g_ms < 6000; review_map::g_ms += kSkyFrameMs)
+        shots.push_back(review_map::compose(f, sz[0], sz[1], nullptr, false, fonts));
+      snprintf(name, sizeof name, "/wxpage_%s_%dx%d.gif", c.name, sz[0], sz[1]);
+      cycle(dir, name, sz[0], sz[1], shots, 10, n);
+    }
+  }
+  review_map::g_ms = 0;
+  env = AppEnv{};
+  return n;
+}
+
+namespace review_apps {
+
 inline std::string f1_file(const std::string &url, const std::string &header) {
   auto has = [&url](const char *s) { return url.find(s) != std::string::npos; };
   if (has("scoreboard/header"))

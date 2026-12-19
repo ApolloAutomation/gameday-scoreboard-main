@@ -491,6 +491,21 @@ void test_reads_and_screens() {
   PCHECK_EQ(f.rows.name[1], "Air temp");
   PCHECK_EQ(f.rows.detail[1], "16\xC2\xB0" "C");
   PCHECK_EQ(f.rows.detail[3], "10km/h");
+  // The weekend's clear sky under the rows, at every size
+  for (int w : {64, 128, 192, 256})
+    for (int h : {64, 128}) {
+      if (h == 128 && w != 128)
+        continue;
+      frame_of(a, F1Screen::WEATHER, t0, w, f, h);
+      const AppSky &k = f.sky;
+      const int rows_end = h >= 128 ? 0 : esphome::gameday::rows_y((int) f.rows.name.size());
+      bool under = k.y >= rows_end;
+      for (const AppText &t : f.texts)
+        under = under && t.y + esphome::gameday::font_rows(t.font) <= k.y;
+      PCHECK(k.scene == kSkyWeather && k.cover == 0 && k.fall == 0 && k.w == std::min(w, 128) &&
+                 k.x == (w - k.w) / 2 && k.h >= 10 && k.y + k.h <= h - 8 && under,
+             "%dx%d: the weather's scene %dx%d at %d,%d under the words", w, h, k.w, k.h, k.x, k.y);
+    }
   frame_of(a, F1Screen::WEATHER, t0, 64, f);
   PCHECK_EQ(f.rows.name[0], "Air   16\xC2\xB0" "C");
   PCHECK_EQ(f.rows.name[2], "Wind 10kph");

@@ -1054,6 +1054,47 @@ void test_wave() {
 }
 
 // Weather's kept still layer paints as the direct path
+// Smog warms and greys the sky; 64 rows paint whole
+void test_wx_haze() {
+  auto mean = [](const AppSky &s, int &r, int &g, int &b) {
+    std::vector<uint16_t> px((size_t) s.w * s.h);
+    Px565 p;
+    p.px = px.data();
+    p.w = p.stride = s.w;
+    p.h = s.h;
+    p.clip = PxBox{0, 0, s.w, s.h};
+    sky_paint(p, s, 0);
+    r = g = b = 0;
+    int dark = 0;
+    for (uint16_t c : px) {
+      r += c >> 11;
+      g += (c >> 5) & 63;
+      b += c & 31;
+      dark += c == 0;
+    }
+    return dark;
+  };
+  for (int h : {18, 48, 64})
+    for (int land = 0; land < 5; land++) {
+      AppSky s = wx_of(128, h, land, 35, 0, 0, 1, 0, 0, 1 << 6, 0);
+      s.tail = 0;
+      int r0, g0, b0, r1, g1, b1;
+      const int dark = mean(s, r0, g0, b0);
+      int last = b0 - r0;
+      SCHECK(dark < 128 * h / 20, "128x%d land %d: %d black pixels", h, land, dark);
+      for (uint8_t hz = 1; hz <= 5; hz++) {
+        s.haze = hz;
+        mean(s, r1, g1, b1);
+        SCHECK(b1 - r1 < last, "128x%d land %d haze %d: warmer, %d after %d", h, land, hz, b1 - r1, last);
+        last = b1 - r1;
+      }
+    }
+  // Past Weather's 64 rows: black, not a scene
+  AppSky tall = wx_of(128, 65, 0, 35, 0, 0, 1, 0, 0, 0, 0);
+  int r, g, b;
+  SCHECK(mean(tall, r, g, b) == 128 * 65, "a 65-row scene is black");
+}
+
 void test_wx_cache() {
   std::vector<uint64_t> mem((wx_cache_size() + 7) / 8);
   WxCache *c = reinterpret_cast<WxCache *>(mem.data());
@@ -1063,16 +1104,17 @@ void test_wx_cache() {
     r = r * 1664525u + 1013904223u;
     return (r >> 8) % n;
   };
-  const int kWxBox[][2] = {{128, 48}, {128, 36}, {64, 30}, {96, 40}, {45, 21}, {128, 28}};
+  const int kWxBox[][2] = {{128, 48}, {128, 36}, {64, 30}, {96, 40}, {45, 21}, {128, 28}, {128, 64}, {128, 18}, {64, 14}};
   const int kWxElevs[] = {-30, -20, -12, -7, -5, -4, -3, -2, 0, 2, 5, 8, 11, 20, 40, 60};
   int bad = 0, rebuilt = 0, kept = 0;
   for (int run = 0; run < 900; run++) {
-    const auto &b = kWxBox[rnd(6)];
+    const auto &b = kWxBox[rnd(9)];
     const int w = b[0], h = b[1], land = (int) rnd(5);
     AppSky s = wx_of(w, h, land, kWxElevs[rnd(16)], (uint8_t) rnd(4), (uint8_t) (rnd(3) ? 0 : rnd(4)),
                      (uint8_t) rnd(3), (uint8_t) (rnd(4) == 0), (uint8_t) (rnd(5) == 0),
                      (uint8_t) (rnd(3) | rnd(4) << 6), rnd(4) == 0 ? 0 : (int) rnd((uint32_t) w));
     s.wind = (uint8_t) (rnd(3) == 0);
+    s.haze = (uint8_t) (rnd(4) == 0 ? rnd(6) : 0);
     s.moon = (uint8_t) rnd(8);
     s.flags |= (uint8_t) ((rnd(2) ? kSkyFade : 0) | (rnd(9) == 0 ? kSkyStill : 0) | (rnd(2) ? kSkyAm : 0));
     s.seed = rnd(1u << 24) * 977u + rnd(1000);
@@ -1337,6 +1379,7 @@ int run_sky_tests(int &total_checks) {
   test_weather();
   test_wx_scene();
   test_wx_cache();
+  test_wx_haze();
   test_scale();
   test_sun_clear();
   test_track();

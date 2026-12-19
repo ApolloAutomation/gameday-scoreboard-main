@@ -680,8 +680,8 @@ void wset(int x, int y, uint32_t c) {
 // Rows a noise of 256 rises, amp hundredths of H
 int rise(uint32_t k, int x, int wl, int amp) { return vnoise(k, kWorld + (uint32_t) x, wl) * g.h * amp / 25600; }
 
-// Weather's scene is 48 rows at most
-constexpr int kWxMaxH = 48;
+// Weather's scene is 64 rows at most
+constexpr int kWxMaxH = 64;
 constexpr int kWxPx = kAppSkyMaxW * kWxMaxH;
 // The overcast deck's rows at most, and its depths
 constexpr int kDeckRows = kWxMaxH * 26 / 100 + 6, kDeckDepths = 6;
@@ -847,6 +847,22 @@ void wx_setup(WxK &k, const AppSky &s, int W, int H) {
   k.warm = night || storm || elev < 6;
   k.fc = dimc(0xB0B8BE, dl > 90 ? dl : 90);
   k.fb = dimc(0xD6DCE2, dl > 102 ? dl : 102);
+  // Smoggy air: all toward its tint, 15% a step
+  if (s.haze != 0) {
+    static const uint32_t kHaze[5] = {0xC8B878, 0xD09050, 0xB86048, 0xA05A50, 0x7A4448};
+    const int hz = s.haze > 5 ? 5 : s.haze, a = 38 * hz;
+    const uint32_t tint = dimc(kHaze[hz - 1], clampi(lit + 26, 64, 256));
+    for (int y = 0; y < H && y < kWxMaxH; y++)
+      k.row[y] = mix(k.row[y], tint, a);
+    k.top = mix(k.top, tint, a);
+    k.hor = mix(k.hor, tint, a);
+    k.far = mix(k.far, tint, clampi(a * 3 / 2, 0, 230));
+    k.mid = mix(k.mid, tint, a);
+    k.near = mix(k.near, tint, a / 2);
+    k.clit = mix(k.clit, tint, a / 2);
+    k.cshade = mix(k.cshade, tint, a / 2);
+    k.core = mix(k.core, 0xFF6A30, a);
+  }
 }
 
 bool pine_at(const WxCache &c, int x, int y) {

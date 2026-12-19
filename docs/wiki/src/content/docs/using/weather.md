@@ -59,7 +59,7 @@ The **Now** page draws the weather as a moving scene behind the temperature, in 
 - **The weather** moves over it. Clouds drift, faster when it's windy, and an overcast sky rolls under a low deck. Rain falls in streaks that lean with the wind and splash on the ground, more and longer in heavy rain, with bits of ice in freezing rain. Snow drifts down, bigger flakes in front, and lies on the ground and the tips of the trees on a freezing, snowy day. Fog lies in grey bands that drift both ways. In a thunderstorm the sky darkens and lightning strikes every 6 to 14 seconds with a soft flash, at a different moment and place each time the page comes back. Streaks of wind cross a gusty dry day.
 - **The temperature** sits at the left of the scene, which darkens behind the digits so they stay easy to read. The sun, the moon, lightning, trees and buildings keep to the right of it.
 
-Below the scene come the sky in words, today's high and low, what it feels like, the wind and the humidity. On one 64x64 panel the scene fills the top 30 rows and the last line shows what it feels like when that's 3 degrees or more off the temperature, or the wind otherwise. On 128 wide it fills the top 36 rows, and on two rows of two with **Full screen** on the top 48, with the table below. On three or four panels in a row the scene is 128 wide and fades out at its right edge, with the extra columns beside it. The sky's words are never cut short: a long one like **Partly cloudy** becomes **Pt cloudy** where it doesn't fit, and **Freezing drizzle** becomes **Frz drizzle**.
+Below the scene come the sky in words, today's high and low, what it feels like, the wind and the humidity. On one 64x64 panel the scene fills the top 30 rows and the last line shows what it feels like when that's 3 degrees or more off the temperature, or the wind otherwise. On 128 wide it fills the top 36 rows, and on two rows of two with **Full screen** on the top 64, with today's high and low under the temperature in its dark box and the table below. On three or four panels in a row the scene is 128 wide and fades out at its right edge, with the extra columns beside it. The sky's words are never cut short: a long one like **Partly cloudy** becomes **Pt cloudy** where it doesn't fit, and **Freezing drizzle** becomes **Frz drizzle**.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
@@ -169,7 +169,46 @@ During the [night hours](/using/brightness-and-clock/#night-hours), and while **
 </figure>
 
 :::note[Coming in the next release]
-The Now page in the picture below shows its moving scene, which comes with the next release.
+The other pages get pictures of their own to match the Now page:
+
+- **Warning**: a band of moving weather across the top shows what the alert is about, over a stripe in the alert's color: a thunderstorm with lightning for thunderstorm and tornado alerts, driving snow for winter storms and blizzards, freezing rain for ice storms, heavy rain for floods, hurricanes and tropical storms, a hot, hazy sky for heat, a smoky sky for red flag, smoke and air quality alerts, fog for fog, a windy sky for wind, and a clear, frosty one for freezes. Any other alert shows the weather now. The alert's name, when it ends and as many lines of its own words as fit follow under the band; the warning sign is no longer drawn. On three or four panels in a row the band is 128 wide and fades out at its right edge, with the alert's words beside it.
+- **Hours**: a bar for each hour, as tall as it's warm and colored from blue when it's cold through green and yellow to red when it's hot, under a lit curve that traces the temperature. Small pictures and the temperatures sit over the bars, and the chance of rain or snow, when it's 10% or more, under them. The bars share one scale at least 6°C (about 11°F) tall, so a change of a degree or two stays a gentle slope. On two rows of two with **Full screen** on, the next 24 hours fill the panel as tall bars, with the time, picture and temperature every four hours.
+- **Days**: a row a day with its picture, the low, a bar and the high. The bar shows the week's range from its coldest low to its warmest high, dark, with the day's own part lit in cool to warm colors, so warmer and cooler days stand out at a glance. The chance of rain or snow comes last where there's room. One 64x64 panel and 128x64 show five days; three or four panels in a row show all seven in two columns, and two rows of two with **Full screen** on seven in bigger letters.
+- **Air quality**: a band of sky across the top, hazier and browner the worse the air, then the scale of bands in their colors, this one lit with a white marker where the number falls in it, then the number in big digits in its band's color, the band's name, the pollutant behind it and the fine particles.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![A thunderstorm warning with its scene](../../../assets/panel/weather-warning-storm-128x64.gif)
+
+<figcaption>A thunderstorm warning</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Unhealthy air on the Air quality page](../../../assets/panel/weather-air-unhealthy-128x64.png)
+
+<figcaption>Unhealthy air, its sky hazy</figcaption>
+</figure>
+<figcaption>Two of the new pages, 128x64. A sample warning and reading, with the scenery picked for each picture.</figcaption>
+</figure>
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x128">
+
+![Hourly forecast filling a 2x2 panel](../../../assets/panel/weather-hourly-128x128.png)
+
+<figcaption>Hours on two rows of two, 128x128</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="256x64">
+
+![Daily forecast across four panels](../../../assets/panel/weather-daily-256x64.png)
+
+<figcaption>Days across four panels, 256x64</figcaption>
+</figure>
+<figcaption>The Hours and Days pages on bigger layouts. A sample forecast.</figcaption>
+</figure>
+
+The bands move like the Now page's scene and hold still the same way during the night hours and while the panel is dimmed. The pictures of the Warning, Hours, Days and Air quality pages above, and the pages in turn below, show the new look.
 :::
 
 <figure class="panel-shot" data-panel="128x64">

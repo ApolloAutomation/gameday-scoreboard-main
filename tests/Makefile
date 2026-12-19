@@ -70,7 +70,8 @@ build/bench_sky: bench_sky.cpp $(QR_OBJ) $(filter-out $(TESTS),$(SRCS)) $(wildca
 #                          flights, boot, weather, f1, markets, golf,
 #                          nascar, course (Golf's and NASCAR's
 #                          celebrations), creators, wxscene (Weather's
-#                          Now card in each weather), or a play
+#                          Now card in each weather), wxpages (its
+#                          other pages in each hazard and band), or a play
 REVIEW_DIR ?= build/review
 REVIEW_BIN = build/review_gifs
 REVIEW_HDRS = gif_write.h png_write.h scene_render.h field_render.h review_field.h review_map.h review_ticker.h \
