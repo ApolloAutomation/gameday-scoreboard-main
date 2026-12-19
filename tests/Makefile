@@ -41,6 +41,16 @@ build/replay: replay.cpp $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) replay.cpp $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
 
+# Not part of `all`: Weather's scene per frame, painted whole
+# against its kept still layer, in microseconds on this machine
+#   make bench
+bench: build/bench_sky
+	./build/bench_sky
+
+build/bench_sky: bench_sky.cpp $(QR_OBJ) $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components/gameday/*.h)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) bench_sky.cpp $(QR_OBJ) $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
+
 # Not part of `all`: review images of the panel's screens
 #   make review            writes build/review/*.gif and *.png (REVIEW_DIR to move it)
 #   REVIEW_FONTS=<dir>     spleen BDFs: labels drawn as on the panel
@@ -163,4 +173,4 @@ sanitize: build/test_parse_san
 
 clean:
 	rm -rf build
-.PHONY: review board all clean replay heap fuzz fuzz-long sanitize
+.PHONY: review board all clean replay heap fuzz fuzz-long sanitize bench

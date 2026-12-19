@@ -1051,6 +1051,82 @@ void test_wave() {
   SCHECK(paint(s, 0) == paint(s, 1500), "holds level when still");
 }
 
+// Weather's kept still layer paints as the direct path
+void test_wx_cache() {
+  std::vector<uint64_t> mem((wx_cache_size() + 7) / 8);
+  WxCache *c = reinterpret_cast<WxCache *>(mem.data());
+  wx_cache_clear(c);
+  uint32_t r = 12345;
+  auto rnd = [&r](uint32_t n) {
+    r = r * 1664525u + 1013904223u;
+    return (r >> 8) % n;
+  };
+  const int kWxBox[][2] = {{128, 48}, {128, 36}, {64, 30}, {96, 40}, {45, 21}, {128, 28}};
+  const int kWxElevs[] = {-30, -20, -12, -7, -5, -4, -3, -2, 0, 2, 5, 8, 11, 20, 40, 60};
+  int bad = 0, rebuilt = 0, kept = 0;
+  for (int run = 0; run < 900; run++) {
+    const auto &b = kWxBox[rnd(6)];
+    const int w = b[0], h = b[1], land = (int) rnd(5);
+    AppSky s = wx_of(w, h, land, kWxElevs[rnd(16)], (uint8_t) rnd(4), (uint8_t) (rnd(3) ? 0 : rnd(4)),
+                     (uint8_t) rnd(3), (uint8_t) (rnd(4) == 0), (uint8_t) (rnd(5) == 0),
+                     (uint8_t) (rnd(3) | rnd(4) << 6), rnd(4) == 0 ? 0 : (int) rnd((uint32_t) w));
+    s.wind = (uint8_t) (rnd(3) == 0);
+    s.moon = (uint8_t) rnd(8);
+    s.flags |= (uint8_t) ((rnd(2) ? kSkyFade : 0) | (rnd(9) == 0 ? kSkyStill : 0) | (rnd(2) ? kSkyAm : 0));
+    s.seed = rnd(1u << 24) * 977u + rnd(1000);
+    s.home = rnd(1u << 24) | 1u;
+    if (rnd(3) == 0)
+      s.tail = sky_calm((int) rnd(6), (int) rnd((uint32_t) h / 2), (int) rnd((uint32_t) w), 1 + (int) rnd((uint32_t) h));
+    // Runs of frames, at times strikes land
+    uint32_t t = rnd(4) == 0 ? 0 : rnd(600000);
+    for (int f = 0, n = 10 + (int) rnd(50); f < n; f++, t += 50 + rnd(3) * 50) {
+      std::vector<uint16_t> want((size_t) w * h, 0xFFFF), got((size_t) w * h, 0x1234);
+      Px565 p;
+      p.w = p.stride = (int16_t) w;
+      p.h = (int16_t) h;
+      p.clip = PxBox{0, 0, (int16_t) w, (int16_t) h};
+      p.px = want.data();
+      sky_paint(p, s, t);
+      p.px = got.data();
+      const bool fresh = sky_paint(p, s, t, c);
+      rebuilt += fresh;
+      kept += !fresh;
+      SCHECK(fresh == (f == 0), "run %d frame %d: still layer redrawn %d", run, f, (int) fresh);
+      if (want != got && bad++ < 8) {
+        int n_off = 0, fx = -1, fy = -1;
+        for (int i = 0; i < w * h; i++)
+          if (want[(size_t) i] != got[(size_t) i] && n_off++ == 0)
+            fx = i % w, fy = i / w;
+        SCHECK(false,
+               "run %d %dx%d land %d elev %d cover %d fall %d storm %d fog %d wind %d moon %d t %u: %d pixels off, "
+               "first at %d,%d",
+               run, w, h, land, s.elev, s.cover, s.fall, s.storm, s.fog, s.wind, s.moon, (unsigned) t, n_off, fx, fy);
+      }
+    }
+  }
+  // Twinkles by the moon, the low sun, or each other
+  for (uint32_t seed = 0; seed < 400; seed++) {
+    AppSky s = wx_of(seed % 2 ? 128 : 64, seed % 3 ? 48 : 30, (int) (seed % 5), seed % 4 ? -3 : -20, 0, 0, 0, 0, 0, 0,
+                     seed % 7 == 0 ? 0 : 30);
+    s.seed = seed * 2654435761u;
+    s.moon = (uint8_t) (1 + seed % 7);
+    for (uint32_t t : {0u, 400u, 1100u}) {
+      std::vector<uint16_t> want((size_t) s.w * s.h), got((size_t) s.w * s.h);
+      Px565 p;
+      p.w = p.stride = s.w;
+      p.h = s.h;
+      p.clip = PxBox{0, 0, s.w, s.h};
+      p.px = want.data();
+      sky_paint(p, s, t);
+      p.px = got.data();
+      sky_paint(p, s, t, c);
+      bad += want != got;
+    }
+  }
+  SCHECK(bad == 0, "the kept layer: %d frames differ", bad);
+  SCHECK(rebuilt == 900 && kept > 20000, "the kept layer: %d redrawn, %d kept", rebuilt, kept);
+}
+
 }  // namespace
 
 int run_sky_tests(int &total_checks) {
@@ -1068,6 +1144,7 @@ int run_sky_tests(int &total_checks) {
   test_variety();
   test_weather();
   test_wx_scene();
+  test_wx_cache();
   test_scale();
   test_sun_clear();
   total_checks += checks;

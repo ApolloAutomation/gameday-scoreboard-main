@@ -15,6 +15,10 @@
 #include "field.h"
 #include "ticker_seam.h"
 
+namespace espn {
+struct WxCache;
+}
+
 namespace esphome::gameday {
 
 struct UpdateFields;
@@ -94,10 +98,12 @@ struct BoardView {
   lv_timer_t *sky_timer{nullptr};
   ::espn::AppSky sky_shown{};
   uint32_t sky_t0{0};
-  // Worst paint, paint plus blit, display refresh
-  uint32_t sky_frames{0}, sky_worst_us{0}, sky_draw_us{0}, sky_refr_us{0};
+  // Weather's still layer between frames; nullptr paints whole
+  ::espn::WxCache *sky_cache{nullptr};
+  // Worst paint, paint plus blit, display refresh, still layer
+  uint32_t sky_frames{0}, sky_worst_us{0}, sky_draw_us{0}, sky_refr_us{0}, sky_build_us{0};
   uint32_t sky_refr_t0{0};
-  bool sky_hooked{false};
+  bool sky_hooked{false}, sky_cache_tried{false};
   const lv_font_t *f8{nullptr}, *f12{nullptr}, *f16{nullptr}, *f24{nullptr}, *f32{nullptr};
   image::Image *blank{nullptr};  // a logo slot with nothing in it
   int16_t w{0};          // the board's width, from board_layout

@@ -546,29 +546,51 @@ void put_art(BoardView &v, const UpdateFields &f) {
   }
 }
 
-// Takes the painted pixels; redraws only the box that changed
+// Takes the painted pixels; redraws only the rows that changed
 void blit(lv_obj_t *o, uint16_t *shown, const uint16_t *next, int bw, int bh, bool fresh) {
-  int x0 = bw, y0 = bh, x1 = -1, y1 = -1;
-  for (int y = 0; y < bh; y++)
-    for (int x = 0; x < bw; x++) {
-      const size_t i = (size_t) y * bw + x;
-      if (!fresh && shown[i] == next[i])
-        continue;
-      x0 = std::min(x0, x);
-      x1 = std::max(x1, x);
-      y0 = std::min(y0, y);
-      y1 = std::max(y1, y);
-      shown[i] = next[i];
-    }
   if (fresh) {
+    memcpy(shown, next, (size_t) bw * bh * 2);
     lv_obj_invalidate(o);
-  } else if (x1 >= 0) {
+    return;
+  }
+  lv_area_t c;
+  lv_obj_get_coords(o, &c);
+  // Bands of changed rows, joined over short gaps
+  int y0 = -1, y1 = -1, x0 = bw, x1 = -1, bands = 0;
+  auto flush = [&]() {
+    if (y0 < 0)
+      return;
     // LVGL takes screen coordinates: the area's are offset
-    lv_area_t c, a;
-    lv_obj_get_coords(o, &c);
+    lv_area_t a;
     lv_area_set(&a, c.x1 + x0, c.y1 + y0, c.x1 + x1, c.y1 + y1);
     lv_obj_invalidate_area(o, &a);
+    bands++;
+  };
+  for (int y = 0; y < bh; y++) {
+    uint16_t *a = shown + (size_t) y * bw;
+    const uint16_t *b = next + (size_t) y * bw;
+    if (memcmp(a, b, (size_t) bw * 2) == 0)
+      continue;
+    int l = 0, r = bw - 1;
+    while (a[l] == b[l])
+      l++;
+    while (a[r] == b[r])
+      r--;
+    memcpy(a + l, b + l, (size_t) (r - l + 1) * 2);
+    if (y0 >= 0 && (y - y1 > 3 && bands < 3)) {
+      flush();
+      y0 = -1;
+    }
+    if (y0 < 0) {
+      y0 = y;
+      x0 = l;
+      x1 = r;
+    }
+    x0 = std::min(x0, l);
+    x1 = std::max(x1, r);
+    y1 = y;
   }
+  flush();
 }
 
 // Only the pixels that changed redraw
@@ -641,18 +663,33 @@ void sky_draw(BoardView &v, bool fresh) {
   ::espn::AppSky s = v.sky_shown;
   if (::espn::app_env().still)
     s.flags |= ::espn::kSkyStill;
+  const bool wx = s.scene == ::espn::kSkyWeather;
+  if (wx && v.sky_cache == nullptr && !v.sky_cache_tried) {
+    v.sky_cache_tried = true;
+    const size_t bytes = ::espn::wx_cache_size();
+    v.sky_cache = static_cast<::espn::WxCache *>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (v.sky_cache != nullptr)
+      ::espn::wx_cache_clear(v.sky_cache);
+    else
+      ESP_LOGW("gameday.sky", "No memory for Weather's still layer: %u bytes; painting each frame whole",
+               (unsigned) bytes);
+  }
   ::espn::Px565 p;
   p.px = v.sky_next;
   p.w = p.stride = s.w;
   p.h = s.h;
   p.clip = ::espn::PxBox{0, 0, s.w, s.h};
   const uint32_t start = micros();
-  ::espn::sky_paint(p, s, millis() - v.sky_t0);
+  const bool built = ::espn::sky_paint(p, s, millis() - v.sky_t0, wx ? v.sky_cache : nullptr);
   const uint32_t painted = micros();
   blit(v.sky, v.sky_buf, v.sky_next, s.w, s.h, fresh);
   const uint32_t done = micros();
-  v.sky_worst_us = std::max(v.sky_worst_us, painted - start);
-  v.sky_draw_us = std::max(v.sky_draw_us, done - start);
+  if (built) {
+    v.sky_build_us = std::max(v.sky_build_us, painted - start);
+  } else {
+    v.sky_worst_us = std::max(v.sky_worst_us, painted - start);
+    v.sky_draw_us = std::max(v.sky_draw_us, done - start);
+  }
   v.sky_frames++;
 }
 
@@ -660,10 +697,11 @@ void sky_draw(BoardView &v, bool fresh) {
 void sky_report(BoardView &v) {
   if (v.sky_frames == 0)
     return;
-  ESP_LOGD("gameday.sky", "Sky: scene %u %ux%u, %u frames, worst paint %u us, paint+blit %u us, refresh %u us",
+  ESP_LOGD("gameday.sky",
+           "Sky: scene %u %ux%u, %u frames, worst paint %u us, paint+blit %u us, refresh %u us, still layer %u us",
            (unsigned) v.sky_shown.scene, (unsigned) v.sky_shown.w, (unsigned) v.sky_shown.h, (unsigned) v.sky_frames,
-           (unsigned) v.sky_worst_us, (unsigned) v.sky_draw_us, (unsigned) v.sky_refr_us);
-  v.sky_frames = v.sky_worst_us = v.sky_draw_us = v.sky_refr_us = 0;
+           (unsigned) v.sky_worst_us, (unsigned) v.sky_draw_us, (unsigned) v.sky_refr_us, (unsigned) v.sky_build_us);
+  v.sky_frames = v.sky_worst_us = v.sky_draw_us = v.sky_refr_us = v.sky_build_us = 0;
 }
 
 // The display's whole redraw while the sky shows
