@@ -446,9 +446,7 @@ Under them: the **Firmware** box, the **Install updates automatically** and **Fo
 - **Reboot** restarts the panel. The page says it's restarting and reconnects when the panel is back.
 - **Reset Wi-Fi** and **Factory reset** restart the panel into setup, so the page can't follow it. See [The boot button and resets](/using/buttons-and-resets/).
 
-:::note[Coming in the next release]
 On the Apollo M-1's firmware, just above **Restart and reset**, **Pulse Arcade** has a **Start** button beside **Can it run DOOM?**. It asks you to confirm first, then starts Pulse Arcade, the same as the button in Home Assistant, and the page says it's starting. While the arcade runs this page can't reach the panel; it comes back by itself when Pulse does. See [Can it run DOOM?](/using/arcade/#from-the-device-page). The scoreboard75 firmware doesn't have it.
-:::
 
 When an update is out, or one [didn't take](/using/updates/#an-update-that-didnt-take), the card opens by itself with the **Install** button in sight, unless you've opened or folded it yourself in that browser. While it's folded, the words beside **Device** say what needs you in it, in place of what it holds: **Update available** and the version, **Update didn't take**, **Installing** and the version, or **Weak signal**.
 

@@ -15,6 +15,18 @@ bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there. It starts
 at v2026.10.1, the first release from Apollo Automation.
 
+## v2026.12.5
+
+Can it run DOOM? now starts from the panel's own device page too, with or without Home Assistant.
+
+- On an Apollo M-1, the device page's **Device** card has a **Pulse Arcade** section with a **Start** button beside **Can it run DOOM?**, just above **Restart and reset**. See [From the device page](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/arcade/#from-the-device-page).
+- **Start** asks you to confirm first, and shows the panel's address to note, since its `.local` name doesn't work while the arcade runs.
+- It's the same start as the button in Home Assistant: the same download, about 5 MB the first time, and only one start at a time. If Home Assistant has already started the arcade, the page follows that start.
+- Once the panel is in the arcade, the page says how to go back: hold **View** or **Share** on the controller for 2 seconds, or open the panel's `/arcade/back` address. The page comes back by itself when Pulse does.
+- If an update is installing or just installed, or the download fails, the page says so and Pulse keeps running. See [Pressing the button does nothing](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/arcade/#pressing-the-button-does-nothing).
+- The scoreboard75 firmware doesn't have the arcade, so its device page has no **Pulse Arcade** section.
+- Updating keeps your team, favorites and every other setting.
+
 ## v2026.12.4
 
 The panel can rotate through its displays by itself, Weather's pages draw the weather as moving scenes, and F1 and NASCAR draw the track with the cars going round.
