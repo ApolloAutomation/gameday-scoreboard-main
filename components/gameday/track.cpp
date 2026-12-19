@@ -8,14 +8,14 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <new>
 #include <utility>
 
 namespace espn {
 
 // Stylized shapes by eye; COTA and Mexico use F1's
+// Words of ESPN's location or the calendar's label
 const TrackVenue kTrackVenues[] = {
-    {"martinsville", TrackShape::PAPERCLIP, 52, ""},
+    {"martinsville", TrackShape::PAPERCLIP, 60, ""},
     {"bowman gray", TrackShape::PAPERCLIP, 40, ""},
     {"bristol", TrackShape::PAPERCLIP, 30, ""},
     {"new hampshire|loudon", TrackShape::PAPERCLIP, 38, ""},
@@ -26,26 +26,26 @@ const TrackVenue kTrackVenues[] = {
     {"dover", TrackShape::OVAL, 32, ""},
     {"darlington", TrackShape::EGG, 42, ""},
     {"world wide technology|gateway|madison", TrackShape::EGG, 36, ""},
-    {"homestead", TrackShape::OVAL, 36, ""},
-    {"atlanta", TrackShape::QUAD, 40, ""},
+    {"homestead|miami", TrackShape::OVAL, 36, ""},
+    {"atlanta|echopark", TrackShape::QUAD, 40, ""},
     {"charlotte", TrackShape::QUAD, 40, ""},
     {"texas", TrackShape::QUAD, 40, ""},
     {"kansas", TrackShape::TRI, 40, ""},
     {"las vegas", TrackShape::TRI, 40, ""},
-    {"chicagoland|joliet", TrackShape::TRI, 40, ""},
+    {"street|san diego|coronado", TrackShape::STREET, 30, ""},
+    {"chicagoland|joliet|chicago", TrackShape::TRI, 40, ""},
     {"kentucky|sparta", TrackShape::TRI, 40, ""},
     {"nashville", TrackShape::D, 38, ""},
     {"michigan", TrackShape::D, 40, ""},
     {"auto club|fontana|california", TrackShape::D, 40, ""},
     {"pocono", TrackShape::TRIANGLE, 28, ""},
     {"indianapolis", TrackShape::BOX, 40, ""},
-    {"daytona", TrackShape::SUPER, 46, ""},
+    {"daytona|duel", TrackShape::SUPER, 46, ""},
     {"talladega", TrackShape::SUPER, 50, ""},
     {"watkins glen", TrackShape::GLEN, 28, ""},
     {"sonoma", TrackShape::SONOMA, 28, ""},
     {"circuit of the americas|cota|austin", TrackShape::GLEN, 16, "austin"},
     {"hermanos rodriguez|mexico", TrackShape::GLEN, 16, "mexico-city"},
-    {"chicago|san diego|coronado|street", TrackShape::STREET, 30, ""},
 };
 const size_t kTrackVenueCount = sizeof(kTrackVenues) / sizeof(kTrackVenues[0]);
 
@@ -211,25 +211,29 @@ int venue_ctrl(const TrackVenue &v, Pt *out, int cap) {
       break;
     case TrackShape::TRI:
     case TrackShape::SUPER: {
-      const float dip = v.shape == TrackShape::SUPER ? 0.2f : 0.14f;
-      add(0, 1, 0.46f), add(A / 2, 1 + dip, 1.4f), add(A, 1, 0.46f), add(A, 0, 0.48f), add(0, 0, 0.48f);
+      // A pointed apex on the front stretch
+      const float dip = v.shape == TrackShape::SUPER ? 0.55f : 0.48f;
+      add(0, 1, 0.36f), add(A / 2, 1 + dip, 0.16f), add(A, 1, 0.36f), add(A, 0, 0.5f), add(0, 0, 0.5f);
       break;
     }
     case TrackShape::QUAD:
-      add(0, 1, 0.44f), add(A * 0.3f, 1.12f, 0.5f), add(A * 0.7f, 1.12f, 0.5f), add(A, 1, 0.44f), add(A, 0, 0.46f),
-          add(0, 0, 0.46f);
+      add(0, 1, 0.3f), add(A * 0.3f, 1.38f, 0.12f), add(A * 0.7f, 1.38f, 0.12f), add(A, 1, 0.3f), add(A, 0, 0.5f),
+          add(0, 0, 0.5f);
       break;
     case TrackShape::D:
-      add(0, 1, 0.42f), add(A / 2, 1.3f, 2.2f), add(A, 1, 0.42f), add(A, 0, 0.44f), add(0, 0, 0.44f);
+      // The back stretch flat, the front one bowed
+      add(0, 1, 0.2f), add(A * 0.2f, 1.46f, 0.6f), add(A / 2, 1.62f, 1.0f), add(A * 0.8f, 1.46f, 0.6f), add(A, 1, 0.2f),
+          add(A, 0, 0.3f), add(0, 0, 0.3f);
       break;
     case TrackShape::EGG:
-      add(0, 0.88f, 0.34f), add(A, 1, 0.5f), add(A, 0, 0.5f), add(0, 0.12f, 0.34f);
+      // One end tight and narrow, the other wide
+      add(0, 0.7f, 0.18f), add(A, 1, 0.5f), add(A, 0, 0.5f), add(0, 0.3f, 0.18f);
       break;
     case TrackShape::TRIANGLE:
       add(0, 1, 0.24f), add(A, 1, 0.3f), add(A * 0.42f, 0, 0.18f);
       break;
     case TrackShape::BOX:
-      add(0, 1, 0.16f), add(A, 1, 0.16f), add(A, 0, 0.16f), add(0, 0, 0.16f);
+      add(0, 1, 0.07f), add(A, 1, 0.07f), add(A, 0, 0.07f), add(0, 0, 0.07f);
       break;
     case TrackShape::GLEN:
       // A long front stretch, the loop beyond the far corner
@@ -252,7 +256,7 @@ int venue_ctrl(const TrackVenue &v, Pt *out, int cap) {
           add(A, 0.1f, 0.05f), add(A * 0.4f, 0.1f, 0.05f), add(A * 0.4f, 0, 0.05f), add(0, 0, 0.05f);
       break;
     default:
-      add(0, 1, 0.42f), add(A, 1, 0.42f), add(A, 0, 0.42f), add(0, 0, 0.42f);
+      add(0, 1, 0.5f), add(A, 1, 0.5f), add(A, 0, 0.5f), add(0, 0, 0.5f);
       break;
   }
   return rounded(p, r, n, out, cap);
@@ -268,6 +272,7 @@ struct TrackCache {
   int16_t half;  // the asphalt's half width
   bool oval;
   int16_t sx[kSamples], sy[kSamples];  // sixteenths of a pixel
+  float tx[kSamples], ty[kSamples];    // unit tangents, worked out once
   // Scratch for the outline while it builds
   alignas(4) uint16_t base[kAppSkyMaxW * kAppSkyMaxH];
 };
@@ -282,9 +287,10 @@ namespace {
 struct Pen {
   uint16_t *px;
   int w, h, stride;
-  void put(int x, int y, uint32_t c) const {
+  void put(int x, int y, uint32_t c) const { this->put565(x, y, rgb565(c)); }
+  void put565(int x, int y, uint16_t c) const {
     if (x >= 0 && y >= 0 && x < this->w && y < this->h)
-      this->px[y * this->stride + x] = rgb565(c);
+      this->px[y * this->stride + x] = c;
   }
   uint32_t get(int x, int y) const { return rgb_of(this->px[y * this->stride + x]); }
 };
@@ -325,40 +331,46 @@ int resample(const Pt *p, int n, TrackCache &c) {
   return k;
 }
 
-// The unit tangent at a sample, from its neighbours
-void tangent(const TrackCache &c, int i, float &tx, float &ty) {
-  const int n = c.n, a = (i + n - 2) % n, b = (i + 2) % n;
-  tx = (float) (c.sx[b] - c.sx[a]);
-  ty = (float) (c.sy[b] - c.sy[a]);
-  const float l = sqrtf(tx * tx + ty * ty);
-  if (l > 0)
-    tx /= l, ty /= l;
+// Every sample's unit tangent, from its neighbours
+void tangents(TrackCache &c) {
+  const int n = c.n;
+  for (int i = 0; i < n; i++) {
+    const int a = (i + n - 2) % n, b = (i + 2) % n;
+    float tx = (float) (c.sx[b] - c.sx[a]), ty = (float) (c.sy[b] - c.sy[a]);
+    const float l = sqrtf(tx * tx + ty * ty);
+    if (l > 0)
+      tx /= l, ty /= l;
+    c.tx[i] = tx;
+    c.ty[i] = ty;
+  }
 }
 
-// Rings round the path: o outward, quarter steps along
-template<typename F> void stroke(const TrackCache &c, float sign, float o0, float o1, F color) {
+void tangent(const TrackCache &c, int i, float &tx, float &ty) {
+  tx = c.tx[i];
+  ty = c.ty[i];
+}
+
+// As lroundf where the pixel lands on the canvas
+int px_round(float v) { return v > -0.5f ? (int) (v + 0.5f) : -1; }
+
+// One ring round the path at o, quarter steps along
+template<typename F> void stroke(const TrackCache &c, float sign, float o, F color) {
   for (int i = 0; i < c.n; i++) {
-    float tx, ty;
-    tangent(c, i, tx, ty);
-    const float nx = -ty * sign, ny = tx * sign;
+    const uint32_t c32 = color(i, o);
+    if (c32 == 1)
+      continue;
+    const uint16_t col = rgb565(c32);
+    const float ox = -c.ty[i] * sign * o, oy = c.tx[i] * sign * o;
     const int j = (i + 1) % c.n;
     for (int q = 0; q < 4; q++) {
       const float x = (c.sx[i] + (c.sx[j] - c.sx[i]) * q / 4.0f) / 16, y = (c.sy[i] + (c.sy[j] - c.sy[i]) * q / 4.0f) / 16;
-      for (float o = o0; o <= o1 + 1e-3f; o += 0.5f) {
-        const uint32_t col = color(i, o);
-        if (col != 1)
-          color.pen->put((int) lroundf(x + nx * o), (int) lroundf(y + ny * o), col);
-      }
+      color.pen->put565(px_round(x + ox), px_round(y + oy), col);
     }
   }
 }
 
 // Whether sample i runs the front stretch, by the bottom
-bool front(const TrackCache &c, int i) {
-  float tx, ty;
-  tangent(c, i, tx, ty);
-  return c.sy[i] > c.h * 16 * 62 / 100 && fabsf(tx) > 0.9f;
-}
+bool front(const TrackCache &c, int i) { return c.sy[i] > c.h * 16 * 62 / 100 && fabsf(c.tx[i]) > 0.9f; }
 
 void build(TrackCache &c, const AppSky &s, Pen &pen) {
   const int W = pen.w, H = pen.h;
@@ -371,7 +383,8 @@ void build(TrackCache &c, const AppSky &s, Pen &pen) {
   const TrackVenue &venue = v != nullptr ? *v : kPlain;
   c.oval = !f1 && !track_is_road(tr);
   const bool big = W >= 96 && H >= 44;
-  c.half = (int16_t) (c.oval ? (H >= 44 && W >= 56 ? 3 : 2) : 1);
+  // Narrow asphalt on small boxes: the shape shows
+  c.half = (int16_t) (c.oval ? (big ? 3 : 2) : 1);
   Pt *ctrl = reinterpret_cast<Pt *>(c.base), *fitted = ctrl + kCtrl;
   int n = 0;
   if (f1) {
@@ -414,6 +427,7 @@ void build(TrackCache &c, const AppSky &s, Pen &pen) {
       std::swap(c.sx[i], c.sx[j]);
       std::swap(c.sy[i], c.sy[j]);
     }
+  tangents(c);
   long area = 0;
   for (int i = 0; i < c.n; i++) {
     const int j = (i + 1) % c.n;
@@ -493,7 +507,7 @@ void build(TrackCache &c, const AppSky &s, Pen &pen) {
   // Outermost first: stands, wall, asphalt, apron, pits
   const float out = c.oval ? R + (big ? 4.5f : 1.0f) : (float) R;
   for (float o = out; o >= (c.oval ? -R - (big ? 2.5f : 1.0f) : -R) - 1e-3f; o -= 0.5f)
-    stroke(c, sign, o, o, st);
+    stroke(c, sign, o, st);
   // Kerbs on a circuit's tight corners, outside
   if (!c.oval)
     for (int i = 0; i < c.n; i++) {
@@ -576,7 +590,8 @@ void car(const Pen &p, const TrackCache &c, int u, uint32_t body, bool lead, boo
 
 uint32_t track_lap_ms(const AppSky &s, int length) {
   const bool oval = !track_is_road(s.track);
-  uint32_t ms = (uint32_t) clampi(length * (oval ? 48 : 40), 4500, 12000);
+  // About a pixel each frame: smooth, not stepping
+  uint32_t ms = (uint32_t) clampi(length * (oval ? 90 : 80), 6000, 30000);
   if ((s.race & kTrackState) == kTrackYellow)
     ms *= 2;
   return ms;
@@ -610,18 +625,22 @@ int track_car_back(const AppSky &s, int i, int length) {
   return back;
 }
 
+int track_cars_shown(const AppSky &s, int length) {
+  const int cars = std::min<int>(s.cars, kTrackCars);
+  int k = cars > 0 ? 1 : 0;
+  // Half a lap at most: never a ring
+  while (k < cars && track_car_back(s, k, length) <= length / 2)
+    k++;
+  return k;
+}
+
 bool track_paint(Px565 &out, const AppSky &s, uint32_t t, TrackCache *cache) {
   const int W = out.w, H = out.h;
   TrackCache *c = cache;
-  TrackCache *own = nullptr;
+  // No still layer: black, never a heap copy each frame
   if (c == nullptr) {
-    own = new (std::nothrow) TrackCache;
-    if (own == nullptr) {
-      out.fill(0, 0, W, H, 0);
-      return false;
-    }
-    own->w = own->h = 0;
-    c = own;
+    out.fill(0, 0, W, H, 0);
+    return false;
   }
   const AppSky key = still_key(s);
   const bool stale = c->w != W || c->h != H || memcmp(&c->key, &key, sizeof key) != 0;
@@ -651,18 +670,24 @@ bool track_paint(Px565 &out, const AppSky &s, uint32_t t, TrackCache *cache) {
     if (!moving || t == 0)
       u0 = n - 2;
     const bool blink = t == 0 || (t / 400) % 2 == 0;
-    for (int i = std::min<int>(s.cars, kTrackCars) - 1; i >= 0; i--) {
+    const int shown = track_cars_shown(s, n);
+    // A followed car past them takes the last place
+    int last = shown - 1;
+    for (int i = std::min<int>(s.cars, kTrackCars) - 1; i >= shown && last > 0; i--)
+      if (((s.follow >> i) & 1) != 0 && ((s.follow >> last) & 1) == 0)
+        last = i;
+    for (int i = shown - 1; i >= 0; i--) {
+      const int k = i == shown - 1 ? last : i;
       int u = u0 - track_car_back(s, i, n);
       if (moving && t != 0 && c->oval)
         u += (int) lroundf(sinf((float) t / 700.0f + i * 1.9f));
-      car(p, *c, u, rgb_of(s.car[i]), i == 0, blink && ((s.follow >> i) & 1) != 0);
+      car(p, *c, u, rgb_of(s.car[k]), i == 0, blink && ((s.follow >> k) & 1) != 0);
     }
     // A caution: the stripe at the line blinks yellow
     if (state == kTrackYellow && (t / 500) % 2 == 0)
       for (int i = 0; i < 2; i++)
         p.put((c->sx[i] + 8) >> 4, (c->sy[i] + 8) >> 4, 0xFFD000);
   }
-  delete own;
   return stale;
 }
 

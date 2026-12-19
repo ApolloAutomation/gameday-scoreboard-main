@@ -111,18 +111,18 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 The ticker has the race as on the [racing board](#during-a-session), then "Next race:" with the next one's days once known, and on Next and Last race "Last:" with the last winner. Before the panel has read anything the board says "NASCAR" and the ticker "Reading the NASCAR schedule".
 
 :::note[Coming in the next release]
-**The track beside the order.** During a race a drawing of the race's track sits beside the running order: its banked asphalt, the outside wall, the apron, a checkered start line, and on bigger layouts pit road and the stands. The leading ten cars go round it in order, each colored by its maker: Chevrolet gold, Ford blue, Toyota red. The leader is outlined white, and a driver you follow in gold, blinking. The cars show the order, not where each car really is: ESPN sends no gaps for NASCAR, so the leader runs a little clear, then a pack, then the rest. In the night hours and while the panel is off or dim they hold still behind the start line, and after the race they park there in finishing order.
+**The track beside the order.** During a race a drawing of the race's track sits beside the running order: its banked asphalt, the outside wall, the apron, a checkered start line, and on bigger layouts pit road and the stands. The leading ten cars go round it in order, each colored by its maker: Chevrolet gold, Ford blue, Toyota red. The leader is outlined white, and a driver you follow in gold, blinking. A followed driver outside the top ten takes the last car on the track, as they take the last row. The cars show the order, not where each car really is: ESPN sends no gaps for NASCAR, so the leader runs a little clear, then a pack, then the rest. In the night hours and while the panel is off or dim they hold still behind the start line, and after the race they park there in finishing order. On a small track only as many cars as fit in half a lap are drawn.
 
 The track is a drawing of the venue's shape, not a map: a paperclip for Martinsville and Bristol, a tri-oval for Daytona, Talladega, Kansas and Las Vegas, a D shape for Michigan and Richmond, a triangle for Pocono, and so on. Road and street courses are drawn as a course, COTA with the Formula 1 layout. A track the panel doesn't know is drawn as a plain oval.
 
 - **The top row** is a green band that lights up from the left as the laps go by, with the lap on the right and, 128 wide and up, the race's name on the left. Once the race is over it shows a checkered flag.
 - **Each row** has a short bar at the left in its car's maker color.
-- **128x64:** the track on the left and six rows on the right with the place, the name up to 7 letters and the car number.
+- **128x64:** the track on the left and six rows on the right with the place, the name and the car number. A name too long to fit beside the number is shown whole and the number left out.
 - **128x128:** the track across the top, seven rows under it.
-- **192 and 256 wide:** the full table on the left and the track on the right.
+- **192 and 256 wide:** the full table on the left and the track on the right, kept inside one panel. On 256 wide each car's laps led is also a bar in its maker's color.
 - **One 64x64 panel:** the order as before, and the track fills the panel for 6 seconds of every 20.
 
-The other cards keep the free room for the track: the next race's venue with a gold marker lapping it, and the final's cars parked in order.
+The other cards keep the free room for the track: the next race's venue with a gold marker lapping it, and the final's cars parked in order. On the **Following** card the followed driver's car is outlined in gold too.
 
 **Animations** in the NASCAR card turns the track off as well and brings back the full table on every size.
 

@@ -422,13 +422,14 @@ MEDIA = [
       "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip. The oval beside the strip.",
       N + "#What it shows", "lb"),
     R("nascar_live_128x64.gif", "nascar-track-128x64", "NASCAR running order beside Martinsville with the cars going round",
-      "Martinsville over a green band lit 143 laps of 500, a banked paperclip track with ten cars in maker colors "
-      "on the left, the order with maker bars on the right.", N + "#What it shows", "lb"),
+      "Martinsville over a green band lit 143 laps of 500, a banked paperclip track with the leading cars in maker "
+      "colors on the left, the order with maker bars on the right.", N + "#What it shows", "lb"),
     R("nascar_live_128x128.png", "nascar-track-128x128", "NASCAR running order under the track on a 2x2 panel",
       "The track with its wall, apron, pit road, stands and the cars parked in order behind the line, "
       "seven rows under it.", N + "#What it shows", "lb"),
     R("nascar_live_256x64.png", "nascar-track-256x64", "NASCAR running order and a wide track across four panels",
-      "The full table with maker bars on the left, the track filling the right half.", N + "#What it shows", "lb"),
+      "The full table with maker bars on the left, laps led as bars, the track on the last panel.", N + "#What it shows",
+      "lb"),
     # Creator Stats: cards, turns and a key problem
     R("creators_0_128x64.png", "creator-stats-128x64", "Creator Stats: a YouTube channel's subscribers and views",
       "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",

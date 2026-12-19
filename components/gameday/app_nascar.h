@@ -54,6 +54,8 @@ class NascarApp final : public BoardApp {
   uint8_t scene_() const override;
   bool race_frame_(int w, int h, int64_t now, AppFrame &out) const override;
   void scene_fill_(LbCard c, AppSky &k) const override;
+  // The track's cars: makers, followed bits; their count
+  size_t track_cars_(uint32_t *colors, uint16_t &follow) const;
 
  private:
   bool race_window_(int64_t now) const;

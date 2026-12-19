@@ -48,6 +48,8 @@ constexpr int kTrackCars = (int) sizeof(AppSky::car) / sizeof(AppSky::car[0]);
 
 // Car i's distance behind the leader, in track pixels.
 int track_car_back(const AppSky &s, int i, int length);
+// Cars drawn: the queue never rings the track
+int track_cars_shown(const AppSky &s, int length);
 // A lap's time at a track's length in pixels.
 uint32_t track_lap_ms(const AppSky &s, int length);
 

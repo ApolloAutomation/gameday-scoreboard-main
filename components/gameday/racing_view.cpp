@@ -38,12 +38,12 @@ std::string cut(const std::string &s, int px) {
   return s.size() <= n ? s : s.substr(0, n);
 }
 
-// The band's fill a fifth toward the accent
-uint32_t mix_band(uint32_t fill, uint32_t accent) {
+// The band's fill fifths of the way toward the accent
+uint32_t mix_band(uint32_t fill, uint32_t accent, int fifths) {
   uint32_t out = 0;
   for (int sh = 0; sh <= 16; sh += 8) {
     const int a = (int) ((fill >> sh) & 255), b = (int) ((accent >> sh) & 255);
-    out |= (uint32_t) (a + (b - a) / 5) << sh;
+    out |= (uint32_t) (a + (b - a) * fifths / 5) << sh;
   }
   return out;
 }
@@ -75,9 +75,10 @@ void race_band(AppFrame &out, int w, const std::string &title, const std::string
   const bool done = race && st == kTrackDone, flag = race && (st == kTrackYellow || st == kTrackRed);
   const int aw = done ? 8 : flag ? 6 : 2;
   fill(out, 0, 0, w, 8, look.fill);
-  // The laps run: the band lit that far
+  // The laps run: the band lit that far; green brighter
   if (race && !done && laps > 0 && lap > 0)
-    fill(out, aw, 0, (w - aw) * (lap < laps ? lap : laps) / laps, 8, mix_band(look.fill, look.accent));
+    fill(out, aw, 0, (w - aw) * (lap < laps ? lap : laps) / laps, 8,
+         mix_band(look.fill, look.accent, st == kTrackGreen ? 2 : 1));
   if (done) {
     AppArt a;
     a.w = 4;
@@ -107,8 +108,12 @@ void race_rows(AppFrame &out, const std::vector<RaceLine> &rows, int x, int y0, 
     if (narrow) {
       if (r.bar != 0)
         fill(out, x, y + 1, 2, 7, r.bar);
-      text(out, x + 3, y, 10, AppAlign::RIGHT, 0xA0A0A0, r.pos);
-      const std::string v = cut(r.value, w - 19);
+      // The place 2 px clear of the name
+      text(out, x + 2, y, 10, AppAlign::RIGHT, 0xA0A0A0, r.pos);
+      std::string v = cut(r.value, w - 19);
+      // A whole name before the value beside it
+      if ((int) r.name.size() * 5 > w - 19 - (int) v.size() * 5 && (int) r.name.size() * 5 <= w - 15)
+        v.clear();
       const int vw = (int) v.size() * 5;
       text(out, x + w - 1 - vw, y, vw, AppAlign::LEFT, r.value_color, v);
       const int nw = w - 15 - (vw > 0 ? vw + 4 : 0);
@@ -124,7 +129,7 @@ void race_rows(AppFrame &out, const std::vector<RaceLine> &rows, int x, int y0, 
   }
 }
 
-RaceLayout race_layout(int w, int h, bool scene, bool f1) {
+RaceLayout race_layout(int w, int h, bool scene, bool /*f1*/) {
   RaceLayout l;
   const bool tall = esphome::gameday::tall_board(w, h);
   if (w < 128)
@@ -154,13 +159,28 @@ RaceLayout race_layout(int w, int h, bool scene, bool f1) {
   }
   if (!scene)
     return l;
-  if (w >= 256 && f1) {
+  // 256 wide: the track inside the last panel
+  if (w >= 256) {
     l.scene = AppBox{(int16_t) (w - 64), 10, 64, 45};
     l.bars_x = 131;
   } else {
     l.scene = AppBox{130, 10, (int16_t) std::min(w - 130, 128), 45};
   }
   return l;
+}
+
+void race_gap_bars(AppFrame &out, const RaceLayout &L, const int32_t *cs, const uint32_t *colors, size_t n) {
+  int32_t worst = 0;
+  for (size_t i = 0; i < n; i++)
+    worst = std::max(worst, cs[i]);
+  if (L.bars_x <= 0 || worst <= 0)
+    return;
+  for (size_t i = 0; i < n; i++) {
+    const int y = L.rows_y + L.pitch * (int) i + 2;
+    fill(out, L.bars_x, y, 58, 5, 0x141418);
+    if (cs[i] > 0)
+      fill(out, L.bars_x, y, (int) std::max<int64_t>(1, (int64_t) cs[i] * 58 / worst), 5, colors[i]);
+  }
 }
 
 bool race_track_turn(int64_t now) { return (now < 0 ? 0 : now) % 20 >= 14; }
@@ -198,19 +218,22 @@ int32_t race_gap_cs(const char *gap) {
   if (gap == nullptr || gap[0] != '+')
     return -1;
   const char *p = gap + 1;
-  long a = 0, b = -1;
-  bool digits = false;
-  for (; *p >= '0' && *p <= '9'; p++, digits = true)
-    a = a * 10 + (*p - '0');
+  // Six digits a part at most: no overflow
+  int32_t a = 0, b = -1;
+  int digits = 0;
+  for (; *p >= '0' && *p <= '9'; p++, digits++)
+    if (digits < 6)
+      a = a * 10 + (*p - '0');
   if (*p == ':') {
     b = 0;
-    for (p++; *p >= '0' && *p <= '9'; p++)
-      b = b * 10 + (*p - '0');
+    for (int k = 0; *++p >= '0' && *p <= '9'; k++)
+      if (k < 6)
+        b = b * 10 + (*p - '0');
   }
-  if (!digits)
+  if (digits == 0)
     return -1;
-  long sec = b >= 0 ? a * 60 + b : a;
-  long cs = 0;
+  const int64_t sec = b >= 0 ? (int64_t) a * 60 + b : a;
+  int32_t cs = 0;
   if (*p == '.') {
     int k = 0;
     for (p++; *p >= '0' && *p <= '9' && k < 2; p++, k++)
@@ -218,7 +241,7 @@ int32_t race_gap_cs(const char *gap) {
     if (k == 1)
       cs *= 10;
   }
-  const long v = sec * 100 + cs;
+  const int64_t v = sec * 100 + cs;
   return v > INT32_MAX / 2 ? INT32_MAX / 2 : (int32_t) v;
 }
 

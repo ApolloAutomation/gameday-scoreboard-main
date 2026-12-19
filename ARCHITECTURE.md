@@ -496,13 +496,17 @@ redraw only when the card does.
 F1's and NASCAR's LIVE cards place their own boxes instead (`race_layout`
 in `racing_view.cpp`): a band whose fill lights up with the laps run, rows
 with a 2 px team or maker bar, and a `kSkyTrack` scene beside or over them
-(58 by 45 at 128x64, 128 by 48 at 128x128, the right side at 192 and 256
-wide; a 64x64 panel shows it 6 s of every 20). `track.cpp` draws it: an F1
+(58 by 45 at 128x64, 128 by 48 at 128x128, the right side at 192 wide and
+the last panel at 256, with gap or laps-led bars beside it; a 64x64 panel
+shows it 6 s of every 20). `track.cpp` draws it: an F1
 layout from `circuits.h`, or a NASCAR venue by ESPN's location from a short
 hand-written table of stylized shapes (paperclip, tri-oval, D, triangle and
 so on, road courses as circuits), built once into a PSRAM still layer that
 shares Weather's cache block (`AppSky key` first in both, so each sees the
-other as stale), with only the cars copied over it each frame. Cars are
+other as stale), with only the cars copied over it each frame. Tangents are worked out once
+per build. Without that block the track draws black rather than taking
+heap each frame, and the view tries the block again at each new box. Cars
+are drawn up to half a lap long, so a small track never rings. Cars are
 placed by order: F1's from ESPN's gaps in 1/256 lap, NASCAR's by position,
 since its gaps are always zero. `AppFrame::fills` are boxes painted into
 one canvas under everything (`put_back`), so bands and bars cost one LVGL

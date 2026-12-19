@@ -424,8 +424,11 @@ void put_back(BoardView &v, const UpdateFields &f) {
   const int bw = x1 - x0, bh = y1 - y0;
   const size_t n = (size_t) bw * bh;
   if (n > v.back_px) {
-    if (v.back != nullptr)
-      lv_canvas_set_buffer(v.back, nullptr, 0, 0, LV_COLOR_FORMAT_RGB565);
+    // The canvas goes with its old buffer
+    if (v.back != nullptr) {
+      lv_obj_delete(v.back);
+      v.back = nullptr;
+    }
     heap_caps_free(v.back_buf);
     v.back_buf = static_cast<uint16_t *>(heap_caps_malloc(n * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     v.back_px = v.back_buf != nullptr ? n : 0;
@@ -725,15 +728,17 @@ void sky_draw(BoardView &v, bool fresh) {
   if (::espn::app_env().still)
     s.flags |= ::espn::kSkyStill;
   const bool wx = s.scene == ::espn::kSkyWeather || s.scene == ::espn::kSkyTrack;
-  if (wx && v.sky_cache == nullptr && !v.sky_cache_tried) {
-    v.sky_cache_tried = true;
+  // The track needs it: tried again at each new box
+  const bool track = s.scene == ::espn::kSkyTrack;
+  if (wx && v.sky_cache == nullptr && (!v.sky_cache_tried || (track && fresh))) {
     const size_t bytes = ::espn::wx_cache_size();
     v.sky_cache = static_cast<::espn::WxCache *>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
     if (v.sky_cache != nullptr)
       ::espn::wx_cache_clear(v.sky_cache);
-    else
-      ESP_LOGW("gameday.sky", "No memory for the scene's still layer: %u bytes; painting each frame whole",
+    else if (!v.sky_cache_tried)
+      ESP_LOGW("gameday.sky", "No memory for the scene's still layer: %u bytes; Weather paints whole, the track black",
                (unsigned) bytes);
+    v.sky_cache_tried = true;
   }
   ::espn::Px565 p;
   p.px = v.sky_next;

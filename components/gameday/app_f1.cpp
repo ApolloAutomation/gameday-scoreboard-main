@@ -886,7 +886,7 @@ void F1App::live_frame_(int w, int h, int64_t now, AppFrame &out) const {
     colors[i] = car_color(this->live_.cars[i]);
     const int32_t cs = i == 0 ? 0 : race_gap_cs(g.race.rows[i].gap);
     if (race && cs >= prev && i > 0)
-      gaps[i] = (uint8_t) std::min<int32_t>(255, (cs - prev) * 256 / 9000);
+      gaps[i] = (uint8_t) std::min<int64_t>(255, (int64_t) (cs - prev) * 256 / 9000);
     if (cs >= 0)
       prev = cs;
   }
@@ -898,7 +898,7 @@ void F1App::live_frame_(int w, int h, int64_t now, AppFrame &out) const {
   if (turn)
     return;
   std::vector<RaceLine> rows;
-  int32_t worst = 0;
+  int32_t gap_cs[kRaceRows] = {};
   for (size_t i = 0; i < n && i < L.rows; i++) {
     const RaceRow &rr = g.race.rows[i];
     const F1Car &car = this->live_.cars[i];
@@ -919,19 +919,13 @@ void F1App::live_frame_(int w, int h, int64_t now, AppFrame &out) const {
       l.value_color = kGray;
       l.detail = f1_fit(detail, kDetail);
     }
-    worst = std::max(worst, race_gap_cs(rr.gap));
+    gap_cs[i] = i == 0 ? 0 : race_gap_cs(rr.gap);
     rows.push_back(std::move(l));
   }
   race_rows(out, rows, L.rows_x, L.rows_y, L.pitch, L.rows_w, L.narrow);
   // 256 wide: each gap to the leader as a bar
-  if (L.bars_x > 0 && race && worst > 0)
-    for (size_t i = 0; i < rows.size(); i++) {
-      const int y = L.rows_y + L.pitch * (int) i + 2;
-      const int32_t cs = i == 0 ? 0 : race_gap_cs(g.race.rows[i].gap);
-      out.fills.push_back(AppFill{L.bars_x, (int16_t) y, 58, 5, 0x141418});
-      if (cs > 0)
-        out.fills.push_back(AppFill{L.bars_x, (int16_t) y, (int16_t) std::max<int32_t>(1, cs * 58 / worst), 5, colors[i]});
-    }
+  if (race)
+    race_gap_bars(out, L, gap_cs, colors, rows.size());
 }
 
 static std::string session_tag(const F1Session &s, bool shortest) {

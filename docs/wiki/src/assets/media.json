@@ -2073,7 +2073,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 53848,
+  "bytes": 45096,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2091,7 +2091,7 @@
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 4115,
+  "bytes": 4091,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2109,7 +2109,7 @@
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 4201,
+  "bytes": 4167,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2127,7 +2127,7 @@
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 1415,
+  "bytes": 1387,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2410,12 +2410,12 @@
  {
   "file": "panel/nascar-track-128x64.gif",
   "alt": "NASCAR running order beside Martinsville with the cars going round",
-  "shows": "Martinsville over a green band lit 143 laps of 500, a banked paperclip track with ten cars in maker colors on the left, the order with maker bars on the right.",
+  "shows": "Martinsville over a green band lit 143 laps of 500, a banked paperclip track with the leading cars in maker colors on the left, the order with maker bars on the right.",
   "kind": "animation",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 73880,
+  "bytes": 55508,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2433,7 +2433,7 @@
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 5212,
+  "bytes": 5044,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2446,12 +2446,12 @@
  {
   "file": "panel/nascar-track-256x64.png",
   "alt": "NASCAR running order and a wide track across four panels",
-  "shows": "The full table with maker bars on the left, the track filling the right half.",
+  "shows": "The full table with maker bars on the left, laps led as bars, the track on the last panel.",
   "kind": "still",
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 5313,
+  "bytes": 4207,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [

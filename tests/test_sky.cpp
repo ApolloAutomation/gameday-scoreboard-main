@@ -1188,9 +1188,13 @@ void test_track() {
   SCHECK(track_is_road(track_of_venue("Watkins Glen International")) &&
              !track_is_road(track_of_venue("Daytona International Speedway")),
          "road and oval");
-  // Every venue and box: inside it, cached or not
-  std::vector<uint64_t> mem((wx_cache_size() + 7) / 8);
-  void *cache = mem.data();
+  // Every venue and box: inside it, kept or built afresh
+  std::vector<uint64_t> mem((wx_cache_size() + 7) / 8), mem2(mem.size());
+  void *cache = mem.data(), *fresh_cache = mem2.data();
+  auto afresh = [&]() {
+    wx_cache_clear(reinterpret_cast<WxCache *>(fresh_cache));
+    return fresh_cache;
+  };
   wx_cache_clear(reinterpret_cast<WxCache *>(cache));
   static const int kBoxes[][2] = {{58, 45}, {62, 45}, {64, 45}, {126, 45}, {128, 48}, {128, 76}, {24, 16}};
   int bad = 0, spilled = 0;
@@ -1201,7 +1205,7 @@ void test_track() {
       std::vector<uint16_t> a, c;
       for (uint32_t t : {0u, 1300u, 5100u}) {
         spilled += track_spill(s, t, cache, a);
-        track_spill(s, t, nullptr, c);
+        track_spill(s, t, afresh(), c);
         bad += a != c;
       }
     }
@@ -1215,7 +1219,7 @@ void test_track() {
       s.track = (uint8_t) (kTrackF1 + i);
       std::vector<uint16_t> a, c, p;
       spilled += track_spill(s, 2000, cache, a);
-      track_spill(s, 2000, nullptr, c);
+      track_spill(s, 2000, afresh(), c);
       bad += a != c;
       s.race = (uint8_t) (rev | kTrackPace);
       s.cars = 0;
@@ -1223,6 +1227,26 @@ void test_track() {
       bad += p == a;
     }
   SCHECK(spilled == 0 && bad == 0, "F1's layouts: %d spilled, %d wrong", spilled, bad);
+  // No still layer: black, nothing taken from the heap
+  {
+    std::vector<uint16_t> none;
+    track_spill(track_sky("Daytona International Speedway", 58, 45, kTrackByPos, 10), 2000, nullptr, none);
+    SCHECK(std::all_of(none.begin(), none.end(), [](uint16_t v) { return v == 0; }), "no still layer: black");
+  }
+  // No ring of cars; a followed car stays
+  for (int len : {40, 60, 90, 150, 300}) {
+    AppSky k = track_sky("Martinsville Speedway", 58, 45, kTrackDone | kTrackByPos, 10);
+    const int shown = track_cars_shown(k, len);
+    SCHECK(shown >= 1 && track_car_back(k, shown - 1, len) <= len / 2, "length %d: %d cars, half a lap", len, shown);
+  }
+  {
+    AppSky k = track_sky("Martinsville Speedway", 28, 20, kTrackDone | kTrackByPos, 10);
+    std::vector<uint16_t> plain, ring;
+    track_spill(k, 1600, afresh(), plain);
+    k.follow = 1u << 9;
+    track_spill(k, 1600, afresh(), ring);
+    SCHECK(plain != ring, "a followed tenth car shows on a small track");
+  }
   // It moves green, holds still when still, parked when done
   AppSky s = track_sky("Martinsville Speedway", 58, 45, kTrackByPos, 10);
   std::vector<uint16_t> f0, f1, g0, g1;

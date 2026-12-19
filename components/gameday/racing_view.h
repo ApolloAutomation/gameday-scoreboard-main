@@ -37,9 +37,11 @@ struct RaceLayout {
   bool narrow{true};
   int16_t bars_x{0};  // gap bars' column (256 wide F1); 0 none
 };
-// scene: the track wanted; f1: its 256 wide layout
+// scene: the track wanted; f1 kept for its callers
 RaceLayout race_layout(int w, int h, bool scene, bool f1);
-// One panel's LIVE turn at the track: 6 of 20 s
+// Bars at L.bars_x, each against the largest value
+void race_gap_bars(AppFrame &out, const RaceLayout &L, const int32_t *v, const uint32_t *colors, size_t n);
+// One panel's LIVE track turn: 6 of 20 s
 bool race_track_turn(int64_t now);
 // Seconds until that turn changes
 uint32_t race_turn_left(int64_t now);

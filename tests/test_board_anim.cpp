@@ -394,7 +394,7 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
     }
     // NASCAR's LIVE has fixed boxes, not the free one
     if (rows && !(a.id() == Display::NASCAR && d.card == LbCard::LIVE)) {
-      const AppBox b = lb_free_box(again, d.w, d.h);
+      const AppBox b = lb_free_box(again, d.w, d.h, k.scene == kSkyTrack ? kAppSkyMaxH : kLbSceneMaxH);
       ACHECK(b.x == k.x && b.y == k.y && b.w == k.w && b.h == k.h, "%s %s %dx%d: box moved with text", what,
              lb_card_key(d.card), d.w, d.h);
     }
@@ -410,6 +410,9 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
              "%s: art under the scene", what);
     // It paints, moving, and holds still when asked
     std::vector<uint16_t> a0((size_t) k.w * k.h), a1(a0.size()), s0(a0.size()), s1(a0.size());
+    // The track draws from its still layer
+    std::vector<uint64_t> mem((wx_cache_size() + 7) / 8);
+    wx_cache_clear(reinterpret_cast<WxCache *>(mem.data()));
     auto paint = [&](std::vector<uint16_t> &buf, uint32_t ms, bool still) {
       AppSky s = k;
       if (still)
@@ -419,7 +422,7 @@ void check_boxes(const BoardApp &a, int64_t now, const char *what, int &boxes) {
       p.w = p.stride = k.w;
       p.h = k.h;
       p.clip = PxBox{0, 0, (int16_t) k.w, (int16_t) k.h};
-      sky_paint(p, s, ms);
+      sky_paint(p, s, ms, k.scene == kSkyTrack ? reinterpret_cast<WxCache *>(mem.data()) : nullptr);
     };
     paint(a0, 0, false);
     paint(a1, 600, false);

@@ -59,8 +59,9 @@ struct LbWin {
 
 void lb_next_frame(const LbNext &n, int w, int h, AppFrame &out);
 // The biggest box clear of the frame's words and art.
-AppBox lb_free_box(const AppFrame &f, int w, int h);
 constexpr int kLbSceneMinW = 24, kLbSceneMinH = 16, kLbSceneMaxH = 48;
+// max_h: Golf's 48; the racing track may take more
+AppBox lb_free_box(const AppFrame &f, int w, int h, int max_h = kLbSceneMaxH);
 
 // One read's sole leader, winner and followed, for cues.
 struct CueRow {
