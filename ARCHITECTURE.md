@@ -147,7 +147,7 @@ caches. CI builds with the ESPHome version pinned as `ESPHOME_VERSION` in
   `app_markets.cpp/.h` (the Stocks & Crypto display),
   `creators.cpp/.h` and `app_creators.cpp/.h` (the Creator Stats display),
   `leagues.h`, `poll_timing.h`, `offseason.h`, `recap.h`, `favorites.h`, `follow.h`, `idle.h`,
-  `bets.h`, `players.h`, `props.h`, `split.h`, `apps.h`, `app_list.cpp`, `f1.cpp/.h`, `f1_parse.cpp`, `circuits.h`, `app_f1.cpp/.h` (the F1 display),
+  `bets.h`, `players.h`, `props.h`, `split.h`, `apps.h`, `turns.h` (Rotate displays), `app_list.cpp`, `f1.cpp/.h`, `f1_parse.cpp`, `circuits.h`, `app_f1.cpp/.h` (the F1 display),
   `app_board.cpp/.h`, `app_golf.h` and `app_nascar.h` (the Golf and NASCAR displays, one `.cpp` so shared template copies stay single), `course_scene.cpp/.h` (their celebrations), `anim_kind.h` (the play animations' kinds),
   `flights.cpp/.h`, `flight_airlines.h`, `plane_art.cpp/.h`, `sky.cpp/.h` and `app_flights.cpp/.h` (the Flight Tracker),
   `weather.cpp/.h`, `weather_art.cpp`, `map_canvas.h` and `app_weather.cpp/.h` (Weather), `startup.h`, `panel_text.h`, `badge.h`, `board_layout.h`, `set_request.h`, `captive.h`,
@@ -373,6 +373,47 @@ settings in their own blob, its state under its key, its host's status in
 the health block. The scoreboard's own reads, splashes and Home Assistant's
 sensors carry on whatever the areas show; its splash shows only where the
 scoreboard is on screen.
+
+**Rotate displays.** `turns.h` moves the main area from display to
+display by itself. It's saved in `SplitPrefs`' spare bytes (still 16, so
+older blobs read off, unticked, 30 s each): `turns` (`kTurnsOn`, and
+`kTurnsChosen` once the owner ticked anything or turned it on), `turn_mask`
+(a bit per `Display`) and `turn_secs` (2 bits each, `turn_code`: 30, 15, 60
+or 300 s). The first on ticks every display the firmware has. In memory,
+`Turns` holds the display up (`cur`), the one a live game interrupted
+(`back`), the one reading ahead (`warm`) and a pick's hold. `turns_tick_`
+runs first in `idle_tick_`, each second, and only moves `cur`;
+`main_display_()` returns it while the rotation is on, so every reader of
+"what the main board shows" (`idle_update_`, `a2_compute_`, the state
+document's `display`) follows, and the saved pick stays `display_pick`.
+Each second `turns_step` gets the eligible displays (`turn_eligible`: ticked,
+in the firmware, not the second area's own, and no Scoreboard under Full
+screen beside an area, since each Scoreboard turn would relayout and
+reset the area's reads), which have something to show (`App::content`:
+`READY`, `UNREAD` when it can't tell until it reads, `NONE`), and, under the
+night hours or Off or dim, which are `busy` or `lit`. In priority order:
+parked (the demo, no clock, the boot hold, a relayout due, the Clock page:
+nothing moves); a pick's 5-minute hold (`turns_hold`, from `set_display` and
+the remote's numbered buttons, which hold the Scoreboard; `turns=1` while on
+ends it); a live game (`idle_busy_` or the board's splash, unless the
+second area shows the Scoreboard: the Scoreboard, resuming after `back`);
+nothing to show (the night clock or the dim panel as before, else the
+Scoreboard while one unread display at a time reads ahead); else the next
+ready display in `Display` order once the turn's time is up, or after 3 s
+when the one up has nothing any more. A scene or splash on the board defers
+any move. Reads stay on each display's own timestamps, so a display seen
+part of the time never reads more than one always up: in the last 20 s of
+a turn (`kTurnWarmMs`), the next display counts as on screen
+(`app_reading_`: `shown(true)`, `start_app_job_` tries it first, and
+`board_share_`), so its turn starts fresh, and the host tests run each
+display 30 s in every 120 s against always on (`test_rotation`). Set keys
+`turnshow`, `turnsec` and `turns` come before `display` in `kSetKeys`, so
+a request with all of them holds the pick. The state document adds
+`turns`, `turns_now` (`why`: run, live, hold, night, dim, page or none;
+`next`; a hold's `until`) and each display's `turn`, `secs` and `has`. Home
+Assistant gets a template switch, **Rotate Displays**, and a `gameday`
+select of type `showing` (`DISPLAY_OPTIONS` in `select.py`, `display_name`
+order) published whenever `main_display_()` changes.
 
 **The F1 display.** `F1App` (`app_f1.h`) reads ESPN's F1 header (the running
 order, and the weekend's sessions as a backup schedule), Jolpica's next race,

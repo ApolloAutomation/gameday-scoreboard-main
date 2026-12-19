@@ -17,6 +17,10 @@ The device page has a **Weather** card. Weather and the Flight Tracker share one
 2. For a town or a code, your browser looks it up and lists what it found, like **Brooklyn, New York, United States** and **Brooklyn, Iowa, United States**. Tap the right one. When there's only one, it's picked for you.
 3. Choose **Weather** under **Showing** in the Panel card, or under **Shows** for the second area.
 
+:::note[Coming in the next release]
+With [Rotate displays](/using/device-page/#rotate-displays) on, Weather is skipped with no home location and while its forecast reads fail. A short turn starts at its first screen each time, so give it **1 minute** or more to reach the radar.
+:::
+
 **Home** shows the spot the panel has, with **Clear** to remove it (from the Flight Tracker too). The line at the bottom of the card says what the panel has, like **31°F, Cloudy, from Open-Meteo. 1 alert: Winter Storm Warning. Air quality 41.**
 
 <figure class="page-shot">

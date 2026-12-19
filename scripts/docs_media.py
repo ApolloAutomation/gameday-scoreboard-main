@@ -494,10 +494,15 @@ MEDIA = [
     S("page-team-picker-search-phone.png", "page-team-picker-search-phone", "Searching for a team",
       "Search teams with eagles typed and the matches.", [DP + "#Choosing a team", "get-started/pick-your-team.md#From the device page"]),
     S("page-quick-settings-desktop.png", "page-quick-settings", "Quick settings",
-      "On the panel with a button for each display, Panel on, Brightness and Idle display.", [DP + "#Settings", "using/brightness-and-clock.md#Brightness"]),
+      "On the panel with a button for each display and Rotate displays, Panel on, Brightness and Idle display.", [DP + "#Settings", "using/brightness-and-clock.md#Brightness"]),
     S("page-on-the-panel-desktop.png", "page-on-the-panel", "The On the panel row in Quick settings",
-      "A button for each display with Golf lit, and the links to the Golf and NASCAR cards.",
+      "A button for each display with Golf lit, the links to the Golf, NASCAR and Creator Stats cards, and Rotate"
+      " displays off.",
       [DP + "#On the panel", G + "#Turning it on"]),
+    S("page-rotate-displays-desktop.png", "page-rotate-displays", "Rotate displays in Quick settings",
+      "Rotate displays on under the On the panel row: a tick and a time for each display, NASCAR left out, notes on the"
+      " Flight Tracker, Golf and Creator Stats, and the line saying Weather is up and Golf next.",
+      DP + "#Rotate displays"),
     S("page-golf-desktop.png", "page-golf", "The Golf card",
       "On the panel now, Back to Scoreboard, the LPGA Tour picked, two golfers followed and the search.",
       [DP + "#The Golf and NASCAR cards", G + "#Turning it on"]),

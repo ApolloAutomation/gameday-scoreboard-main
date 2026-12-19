@@ -2920,12 +2920,12 @@
  {
   "file": "page/page-quick-settings.png",
   "alt": "Quick settings",
-  "shows": "On the panel with a button for each display, Panel on, Brightness and Idle display.",
+  "shows": "On the panel with a button for each display and Rotate displays, Panel on, Brightness and Idle display.",
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 888,
-  "bytes": 35138,
+  "height": 1046,
+  "bytes": 44808,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -2942,12 +2942,12 @@
  {
   "file": "page/page-on-the-panel.png",
   "alt": "The On the panel row in Quick settings",
-  "shows": "A button for each display with Golf lit, and the links to the Golf and NASCAR cards.",
+  "shows": "A button for each display with Golf lit, the links to the Golf, NASCAR and Creator Stats cards, and Rotate displays off.",
   "kind": "screenshot",
   "panel": null,
   "width": 998,
-  "height": 371,
-  "bytes": 21242,
+  "height": 530,
+  "bytes": 29875,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -2958,6 +2958,24 @@
    {
     "page": "using/golf.md",
     "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-rotate-displays.png",
+  "alt": "Rotate displays in Quick settings",
+  "shows": "Rotate displays on under the On the panel row: a tick and a time for each display, NASCAR left out, notes on the Flight Tracker, Golf and Creator Stats, and the line saying Weather is up and Golf next.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 998,
+  "height": 1291,
+  "bytes": 58578,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Rotate displays"
    }
   ]
  },
@@ -3092,8 +3110,8 @@
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 1604,
-  "bytes": 70719,
+  "height": 1762,
+  "bytes": 80262,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
