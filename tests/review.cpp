@@ -107,6 +107,18 @@ int main(int argc, char **argv) {
     if (only == "weather")
       return 0;
   }
+  if (only.empty() || only == "wxscene") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d weather scenes\n", render_weather_scenes(dir, "fixtures", review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "wxscene")
+      return 0;
+  }
+  if (only.empty() || only == "wxpages") {
+    const char *fonts = getenv("REVIEW_FONTS");
+    printf("%d weather page variants\n", render_weather_pages(dir, "fixtures", review_fonts(fonts != nullptr ? fonts : "")));
+    if (only == "wxpages")
+      return 0;
+  }
   if (only.empty() || only == "f1") {
     const char *fonts = getenv("REVIEW_FONTS");
     printf("%d F1 cards\n", render_f1_views(dir, review_fonts(fonts != nullptr ? fonts : "")));

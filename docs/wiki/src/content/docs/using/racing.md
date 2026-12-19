@@ -46,7 +46,18 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 | Up to 2 days after the race | **Final** for 15 seconds, then the order for 10 and Following for 8. |
 | Before the race and between races | **Next** for 15 seconds, then **Last race** for 10 seconds once the panel has seen a race end. |
 
-**Running order.** A gray band along the top with the lap, like "Lap 143/500", "White flag" with one lap to go and "Checkered" once the race is over, and on 128 wide the race's name on the left of it, like "Martinsville". Under it six rows with the place and the last name, and on 128 wide the car number and the laps down, like "+2L". A driver you follow is in gold. When some are further back, the first of them takes the last row, with their own place, like "22". The NASCAR display leaves out caution and red-flag colors.
+**Running order.** The top row is a green band that lights up from the left as the laps go by, with the lap on the right, like "Lap 143/500", "White flag" with one lap to go, and, 128 wide and up, the race's name on the left, like "Martinsville". Once the race is over it shows a checkered flag. Each row has a short bar at the left in its car's maker color (Chevrolet gold, Ford blue, Toyota red), then the place and the last name, and where there's room the car number and the laps down, like "+2L". A driver you follow is in gold. When some are further back, the first of them takes the last row, with their own place, like "22". ESPN doesn't say when NASCAR is under caution, so the band has no caution color.
+
+**The track beside the order.** During a race a drawing of the race's track sits beside the running order: its banked asphalt, the outside wall, the apron, a checkered start line, and on bigger layouts pit road and the stands. The leading ten cars go round it in order, each colored by its maker. The leader is outlined white, and a driver you follow in gold, blinking. A followed driver outside the top ten takes the last car on the track, as they take the last row. The cars show the order, not where each car really is: ESPN sends no gaps for NASCAR, so the leader runs a little clear, then a pack, then the rest. In the night hours and while the panel is off or dim they hold still behind the start line, and after the race they park there in finishing order. On a small track only as many cars as fit in half a lap are drawn.
+
+The track is a drawing of the venue's shape, not a map: a paperclip for Martinsville and Bristol, a tri-oval for Daytona, Talladega, Kansas and Las Vegas, a D shape for Michigan and Richmond, a triangle for Pocono, and so on. Road and street courses are drawn as a course, COTA with the Formula 1 layout. A track the panel doesn't know is drawn as a plain oval.
+
+- **128x64:** the track on the left and six rows on the right with the place, the name and the car number. A name too long to fit beside the number is shown whole and the number left out.
+- **128x128:** the track across the top, seven rows under it.
+- **192 and 256 wide:** the full table on the left and the track on the right, kept inside one panel. On 256 wide each car's laps led is also a bar in its maker's color.
+- **One 64x64 panel:** six rows with the place and the last name, and the track fills the panel for 6 seconds of every 20.
+
+**Animations** in the NASCAR card turns the track off and brings back the full table on every size.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="64x64">
@@ -57,20 +68,27 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 </figure>
 <figure class="panel-shot" data-panel="128x64">
 
-![NASCAR display running order with a followed driver in the last row](../../../assets/panel/nascar-live-128x64.png)
+![NASCAR running order beside Martinsville with the cars going round](../../../assets/panel/nascar-track-128x64.gif)
 
 <figcaption>128x64</figcaption>
 </figure>
 <figure class="panel-shot" data-panel="128x128">
 
-![NASCAR display running order filling a 2x2 panel](../../../assets/panel/nascar-live-128x128.png)
+![NASCAR running order under the track on a 2x2 panel](../../../assets/panel/nascar-track-128x128.png)
 
 <figcaption>Full screen, 128x128</figcaption>
 </figure>
-<figcaption>The running order during a race, the followed driver in gold. Drawn by the panel's software.</figcaption>
+<figcaption>The running order during a race at Martinsville, the followed driver in gold. Drawn by the panel's software.</figcaption>
 </figure>
 
-**Following.** Only the drivers you follow who are in the race, in gold, with "Following" on the left on 128 wide. The ticker has each one in full, like "#10 Dillon P22, +2 laps, started 28th", with the laps they've led.
+<figure class="panel-shot" data-panel="256x64">
+
+![NASCAR running order and a wide track across four panels](../../../assets/panel/nascar-track-256x64.png)
+
+<figcaption>Four panels, 256x64. Drawn by the panel's software.</figcaption>
+</figure>
+
+**Following.** Only the drivers you follow who are in the race, in gold, with "Following" on the left on 128 wide, over the track with the followed driver's car outlined in gold. On 128 wide and up the card shows the car number badge of each driver you follow beside the track, in the same order as their rows. On 64-row panels with four drivers followed their rows fill the card, so the badges are left out. The ticker has each one in full, like "#10 Dillon P22, +2 laps, started 28th", with the laps they've led.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -79,7 +97,7 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 <figcaption>Following, 128x64</figcaption>
 </figure>
 
-**Next.** "NEXT" and a countdown to the green flag, like "30:00", in amber in the last hour, then the race's name, like "Miami", its day and time, like "Today 8:00p", and the track. Between races, before ESPN lists the next one, the card comes from the series' schedule: the race's day, like "Sun", in place of the countdown, and its date in place of the time.
+**Next.** "NEXT" and a countdown to the green flag, like "30:00", in amber in the last hour, then the race's name, like "Miami", its day and time, like "Today 8:00p", and the track, with a drawing of the venue and a gold marker lapping it in the free room. Between races, before ESPN lists the next one, the card comes from the series' schedule: the race's day, like "Sun", in place of the countdown, and its date in place of the time.
 
 <figure class="panel-row">
 <figure class="panel-shot" data-panel="128x64">
@@ -97,27 +115,31 @@ The panel reads NASCAR only while the NASCAR display is on the board or in the s
 <figcaption>The next race</figcaption>
 </figure>
 
-**Final** and **Last race.** The winner's name in big letters, like "BYRON", their car number and the laps they led, like "#24, led 362 laps", places 2 to 5 with their car numbers, and on 128 wide a checkered strip. **Last race** is the same card after the 2 days. The panel keeps the last winner until it restarts, so after a restart Last race waits for the next race to end.
+**Final** and **Last race.** The winner's name in big letters, like "BYRON", with their car number badge beside it and the laps they led under it, like "Led 362 laps", then places 2 and on, each with a bar in its car's maker color and the car number, and the final's cars parked in order on the track where there's room. **Last race** is the same card after the 2 days. The panel keeps the last winner until it restarts, so after a restart Last race waits for the next race to end.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![NASCAR display: the final](../../../assets/panel/nascar-final-128x64.png)
+![NASCAR final with the winner's car number](../../../assets/panel/nascar-final-badge-128x64.png)
 
-<figcaption>Final, 128x64</figcaption>
+<figcaption>The final before the badge arrives, 128x64. Drawn by the panel's software.</figcaption>
 </figure>
 
-**Full screen on two rows of two.** With **Full screen** on, the NASCAR display fills all four panels, 128x128. The order has 10 rows, or 8 and a gold line under them for each driver you follow, like "22 Dillon #10 +2L". Following spaces its rows out, and Next and Final use bigger letters. On three and four panels in a row, the rows stay 128 wide in the middle.
+**Car numbers.** The badges are the ones NASCAR shows for each car, downloaded from NASCAR's own website when the panel can reach it, one at a time and only for the cars on screen, and kept until the panel restarts. Until a badge arrives, or for a number NASCAR has no badge for, the panel shows the number itself, like "#24", in the car's maker color. NASCAR doesn't offer its team or maker logos for the panel to download, so the panel shows the makers' colors instead. Nothing has to be set up.
+
+**Full screen on two rows of two.** With **Full screen** on, the NASCAR display fills all four panels, 128x128: the track across the top of the order, with seven rows under it, and Next and Final in bigger letters. On three and four panels in a row, the full table sits on the left with the track on the right.
 
 The ticker has the race as on the [racing board](#during-a-session), then "Next race:" with the next one's days once known, and on Next and Last race "Last:" with the last winner. Before the panel has read anything the board says "NASCAR" and the ticker "Reading the NASCAR schedule".
 
 ### Animations
 
-While NASCAR is on the main board during a race, two moments play a short pixel-art scene across the whole panel, with a caption across the top:
+While NASCAR is on the main board during a race, these moments play a short pixel-art scene across the whole panel, with a caption across the top:
 
+- **The start.** A green flag waves as the race starts, under **GREEN FLAG** and the leader's name.
+- **A red flag.** A red flag waves when ESPN says the race is stopped after it started, under **RED FLAG** and the lap, then the green flag again with the lap when it restarts. A rain delay before the start plays no red flag; the green flag waits for the start.
 - **A new leader.** Two cars run down the straightaway, the second drafting on the first's bumper, then it pulls out and slingshots past, under **NEW LEADER** and the driver's name.
 - **The winner.** The winning car does a burnout in a cloud of smoke beside a waving checkered flag, then confetti falls, under **WINNER!** and the driver's name.
 
-A new leader plays at most once every 90 seconds after the last one that played; the winner always plays. Each lasts 3 to just over 4 seconds, then the card comes back. The cars carry no numbers or paint schemes.
+A new leader plays at most once every 90 seconds after the last one that played, and a green flag at most once every 90 seconds; a red flag and the winner always play. Each lasts 3 to just over 4 seconds, then the card comes back. The new leader's car and the winner's car are drawn in their maker's color: Chevrolet gold, Ford blue, Toyota red. They carry no numbers or paint schemes. ESPN doesn't say when NASCAR is under caution, so there's no caution scene during a race.
 
 <figure class="panel-shot" data-panel="128x64">
 
@@ -133,18 +155,18 @@ A new leader plays at most once every 90 seconds after the last one that played;
 <figcaption>The winner, 128x64</figcaption>
 </figure>
 
-Between them, where a card leaves room, a small oval fills it with six cars drafting round, a lap every 6 seconds. It never covers words, so on a card with no room there is none.
+Between them, where a card leaves room, the race's track fills it, with the cars going round during a race, the next race's venue with a gold marker lapping it, or the final's cars parked in order. It never covers words, so on a card with no room there is none.
 
 <figure class="panel-shot" data-panel="128x64">
 
-![NASCAR display Following card with the oval under it](../../../assets/panel/nascar-scene-128x64.gif)
+![NASCAR display Following card with the track under it](../../../assets/panel/nascar-scene-128x64.gif)
 
-<figcaption>The oval under the Following card, 128x64</figcaption>
+<figcaption>The track under the Following card, 128x64</figcaption>
 </figure>
 
-Nothing plays on the first read after the panel starts, after you change who you follow, after NASCAR has been off the panel, or when a read comes long after the last one. Nothing plays when NASCAR is only in the second area, in the [night hours](/using/brightness-and-clock/#night-hours) unless a race keeps NASCAR on the panel, while the panel is off or dim, or while the second area shows a live game or another display that's busy. In the night hours and while the panel is off or dim the oval holds still.
+Nothing plays on the first read after the panel starts, after you change who you follow, after NASCAR has been off the panel, or when a read comes long after the last one. Nothing plays when NASCAR is only in the second area, in the [night hours](/using/brightness-and-clock/#night-hours) unless a race keeps NASCAR on the panel, while the panel is off or dim, or while the second area shows a live game or another display that's busy. In the night hours and while the panel is off or dim the cars on the track hold still.
 
-**Animations** in the NASCAR card turns them all off, the oval too. It starts on. **Try it** under it plays each one now as a sample, its name line marked **SAMPLE**: **New leader** and **Winner**. See [The Golf and NASCAR cards](/using/device-page/#the-golf-and-nascar-cards).
+**Animations** in the NASCAR card turns them all off, the track too, and brings back the full table. It starts on. **Try it** under it plays each one now as a sample, its name line marked **SAMPLE**: **New leader**, **Winner**, **Green flag** and **Red flag**. See [The Golf and NASCAR cards](/using/device-page/#the-golf-and-nascar-cards).
 
 ### Following drivers
 
@@ -159,6 +181,8 @@ On two rows of two, and three or four panels in a row, pick **NASCAR** under **S
 ### Night hours and Off or dim
 
 In the [night hours](/using/brightness-and-clock/#night-hours) the clock takes the NASCAR display's place, unless a race is on: then NASCAR stays up while the panel keeps reading it, through five hours from the start even when ESPN's answers are slow to come. With the **Idle display** on **Off or dim** and NASCAR on the board, the panel goes dark or dim and lights up while a race is on.
+
+With [Rotate displays](/using/device-page/#rotate-displays) on, NASCAR is skipped until it has read a race, the next one or the last winner, and at night it gets a turn only while a race is on.
 
 ### How often it reads
 

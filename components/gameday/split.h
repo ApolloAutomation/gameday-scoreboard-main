@@ -41,6 +41,22 @@ inline const char *split_at_key(SplitAt a) {
 // A saved choice this firmware reads; else defaults.
 inline bool split_saved_ok(uint8_t show) { return show < kSplitCount; }
 
+// gameday_split_v1; fixed size: resizing it resets every setting.
+struct SplitPrefs {
+  uint8_t show;
+  uint8_t team_league;
+  uint32_t team_id;     // 0 means no team
+  uint8_t display;      // the main area's Display, 0 on older panels
+  uint8_t full;         // 1: that display fills the panel
+  uint8_t game_board;   // 1 Field view; 0, older panels too, Scoreboard
+  uint8_t area_detail;  // Game details in the area; 0 off
+  uint8_t turns;        // kTurnsOn, kTurnsChosen; 0 on older panels
+  uint16_t turn_mask;   // bit per Display in the rotation
+  uint16_t turn_secs;   // 2 bits per Display, turn_code
+  uint8_t spare[1];
+} __attribute__((packed));
+static_assert(sizeof(SplitPrefs) == 16, "SplitPrefs keeps its size, or every setting in it resets");
+
 // 2x2's bottom half has nothing else: OFF is the clock.
 inline SplitShow split_effective(uint8_t show, SplitAt at) {
   if (at == SplitAt::NONE)
@@ -192,6 +208,23 @@ inline AreaView area_view(const AreaInputs &in) {
 
 // The display drawn in the area for show, if any.
 inline bool area_app(SplitShow show, Display &d) { return split_display(show, d) && d != Display::GAMEDAY; }
+
+// Rotate displays' choices: never the area's own display.
+inline uint16_t turn_eligible(uint16_t ticked, uint16_t have, SplitShow area, bool full, SplitAt at) {
+  uint16_t m = ticked & have;
+  Display d;
+  if (split_display(area, d))
+    m &= (uint16_t) ~(1u << (int) d);
+  // Full screen: each Scoreboard turn would relayout
+  if (full && at != SplitAt::NONE)
+    m &= (uint16_t) ~1u;
+  return m;
+}
+
+// The area's Scoreboard already shows a live game.
+inline bool turn_area_board(uint8_t show, bool full, SplitAt at) {
+  return !(full && at != SplitAt::NONE) && split_effective(show, at) == SplitShow::GAMEDAY;
+}
 
 // The clock, or the date under the board's clock.
 inline bool area_clock(AreaView v) { return v == AreaView::CLOCK || v == AreaView::DATE; }

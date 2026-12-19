@@ -273,7 +273,11 @@ void GamedaySelect::control(const std::string &value) {
     this->parent_->select_mode(value);
   else if (this->type_ == SelectType::FAVORITE)
     this->parent_->select_favorite(this->slot_, value);
-  else
+  else if (this->type_ == SelectType::SHOWING) {
+    for (int i = 0; i < ::espn::kDisplayCount; i++)
+      if (value == ::espn::display_name((::espn::Display) i))
+        this->parent_->set_display(i);
+  } else
     this->parent_->select_timezone(value);
 }
 
@@ -427,6 +431,7 @@ void GamedayComponent::setup() {
     this->split_prefs_ = SplitPrefs{};
   this->a2_set_team_();
   this->apps_setup_();
+  this->turns_start_();
   // Own blob, so no other setting moves.
   this->bets_pref_ = global_preferences->make_preference<::espn::BetBlob>(fnv1_hash("gameday_bets_v1"));
   if (!this->bets_pref_.load(&this->bets_.blob))
@@ -630,6 +635,11 @@ void GamedayComponent::press_favorite(uint8_t slot) {
     return;
   }
   ESP_LOGI(TAG, "Remote button %u: %s", (unsigned) slot, option.c_str());
+  // Its team on the scoreboard, for a while
+  if (this->turns_on()) {
+    ::espn::turns_hold(this->turn_, 0, millis());
+    this->publish_showing_();
+  }
   if (this->favorites_mode_()) {
     // Pinning a favorite overrides Follow and ends any visit.
     this->drop_visit_();
@@ -685,6 +695,16 @@ void GamedayComponent::publish_selects_() {
   for (uint8_t slot = 1; slot <= 4; slot++)
     if (this->favorite_selects_[slot - 1] != nullptr)
       this->favorite_selects_[slot - 1]->publish_state(this->favorite_option_(slot));
+  this->showing_pub_ = 0xFF;
+  this->publish_showing_();
+}
+
+void GamedayComponent::publish_showing_() {
+  const ::espn::Display d = this->main_display_();
+  if (this->showing_select_ == nullptr || this->showing_pub_ == (uint8_t) d)
+    return;
+  this->showing_pub_ = (uint8_t) d;
+  this->showing_select_->publish_state(::espn::display_name(d));
 }
 
 void GamedayComponent::select_mode(const std::string &option) {
@@ -2119,8 +2139,9 @@ void GamedayComponent::try_anim_(const std::string &play) {
   }
   const UpdateFields &f = this->last_fields_;
   const ::espn::AnimSample a = ::espn::anim_sample(play);
-  if (!scene_play(v->splash, a.args, f.team_color, f.opponent_color, millis(), nullptr, a.say.c_str(),
-                  a.score.c_str()))
+  const bool own = ::espn::course_kind(a.args.kind);
+  if (!scene_play(v->splash, a.args, own ? a.color : f.team_color, own ? a.other : f.opponent_color, millis(), nullptr,
+                  a.say.c_str(), a.score.c_str()))
     ESP_LOGI(TAG, "Play animation: shows on the Scoreboard page only");
 #endif
 }
@@ -2142,7 +2163,7 @@ void GamedayComponent::app_cue_(::espn::Display d) {
     ESP_LOGD(TAG, "%s: %s not played", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
     return;
   }
-  if (!scene_play(bv->splash, c.args, 0xFFD000, 0, millis(), nullptr, c.say.c_str(), c.score.c_str()))
+  if (!scene_play(bv->splash, c.args, c.color, c.other, millis(), nullptr, c.say.c_str(), c.score.c_str()))
     return;
   a->cue_played(c.args.kind);
   ESP_LOGI(TAG, "%s: %s", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
@@ -2714,10 +2735,13 @@ bool GamedayComponent::idle_update_() {
 
 void GamedayComponent::idle_tick_() {
   const ::espn::IdleState before = this->idle_;
-  bool redraw = this->idle_update_();
+  const ::espn::Turns was = this->turn_;
+  bool redraw = this->turns_tick_();
+  redraw = this->idle_update_() || redraw;
   this->a2_tick_();
   this->apps_tick_();
-  if (!redraw && before != this->idle_)
+  const bool turned = was.why != this->turn_.why || was.next != this->turn_.next || was.hold != this->turn_.hold;
+  if (!redraw && (before != this->idle_ || turned))
     this->rebuild_state_(&this->last_fields_);  // the page's night_now and dark
   // Their countdowns tick each minute.
   const bool ticks = this->idle_view_ == ::espn::IdleView::TODAY || this->idle_view_ == ::espn::IdleView::LOGO;
@@ -4839,7 +4863,7 @@ void GamedayComponent::board_share_(Job &j) {
   const ::espn::AppSlots &slots = ::espn::app_slots();
   for (int i = 1; i < ::espn::kDisplayCount; i++) {
     ::espn::App *a = slots.app[i];
-    if (a == nullptr || !this->app_on_screen_((::espn::Display) i) || !a->share(j.team->league))
+    if (a == nullptr || !this->app_reading_((::espn::Display) i) || !a->share(j.team->league))
       continue;
     j.share = (uint8_t) i;
     j.share_gen = this->app_gen_[i];
@@ -5393,14 +5417,133 @@ void GamedayComponent::set_display(int display) {
     ESP_LOGW(TAG, "No display %d in this firmware", display);
     return;
   }
-  if (display == this->split_prefs_.display)
+  // Rotating: a pick holds the board a while
+  const bool turns = this->turns_on();
+  if (display == this->split_prefs_.display && !turns)
     return;
-  this->split_prefs_.display = (uint8_t) display;
-  this->split_pref_.save(&this->split_prefs_);
-  ESP_LOGI(TAG, "Main area: %s", ::espn::display_name((::espn::Display) display));
+  if (display != this->split_prefs_.display) {
+    this->split_prefs_.display = (uint8_t) display;
+    this->split_pref_.save(&this->split_prefs_);
+  }
+  ESP_LOGI(TAG, "Main area: %s%s", ::espn::display_name((::espn::Display) display), turns ? ", held 5 min" : "");
+  if (turns)
+    ::espn::turns_hold(this->turn_, display, millis());
   this->idle_update_();
   this->emit_({});
   this->emit_a2_({});
+  this->publish_showing_();
+}
+
+void GamedayComponent::turns_start_() {
+  this->turn_ = ::espn::Turns{};
+  this->turn_.cur = (int8_t) ::espn::display_effective(this->split_prefs_.display, ::espn::app_slots().mask());
+  this->turn_.since_ms = millis();
+}
+
+void GamedayComponent::set_turns(bool on) {
+  if (on && this->turns_on()) {
+    // On again: a hold ends now
+    if (this->turn_.hold) {
+      ::espn::turns_resume(this->turn_, millis());
+      ESP_LOGI(TAG, "Rotate displays: resumed");
+      this->rebuild_state_(&this->last_fields_);
+    }
+    return;
+  }
+  if (on == this->turns_on())
+    return;
+  uint8_t &f = this->split_prefs_.turns;
+  // First on: every display, so no setup
+  if (on && (f & ::espn::kTurnsChosen) == 0) {
+    this->split_prefs_.turn_mask = ::espn::app_slots().mask();
+    f |= ::espn::kTurnsChosen;
+  }
+  f = on ? (uint8_t) (f | ::espn::kTurnsOn) : (uint8_t) (f & ~::espn::kTurnsOn);
+  this->split_pref_.save(&this->split_prefs_);
+  ESP_LOGI(TAG, "Rotate displays: %s", on ? "on" : "off");
+  this->turns_start_();
+  this->idle_update_();
+  this->emit_({});
+  this->emit_a2_({});
+  this->publish_showing_();
+}
+
+void GamedayComponent::set_turn_show(int display, bool on) {
+  if (!::espn::display_has(::espn::app_slots().mask(), display))
+    return;
+  const uint16_t bit = (uint16_t) (1u << display);
+  const uint16_t m = on ? (uint16_t) (this->split_prefs_.turn_mask | bit) : (uint16_t) (this->split_prefs_.turn_mask & ~bit);
+  this->split_prefs_.turns |= ::espn::kTurnsChosen;
+  this->split_prefs_.turn_mask = m;
+  this->split_pref_.save(&this->split_prefs_);
+  this->rebuild_state_(&this->last_fields_);
+}
+
+void GamedayComponent::set_turn_secs(int display, int code) {
+  if (!::espn::display_has(::espn::app_slots().mask(), display))
+    return;
+  this->split_prefs_.turn_secs = ::espn::turn_secs_with(this->split_prefs_.turn_secs, display, code);
+  this->split_pref_.save(&this->split_prefs_);
+  this->rebuild_state_(&this->last_fields_);
+}
+
+bool GamedayComponent::board_page_up_() const {
+#ifdef USE_LVGL
+  BoardView *v = board_view();
+  return v == nullptr || v->board == nullptr || lv_obj_get_screen(v->board) == lv_screen_active();
+#else
+  return true;
+#endif
+}
+
+bool GamedayComponent::turns_tick_() {
+  ::espn::Turns &t = this->turn_;
+  if (!this->turns_on()) {
+    t.why = ::espn::TurnWhy::OFF;
+    t.warm = t.probe = -1;
+    return false;
+  }
+  const ::espn::AppSlots &slots = ::espn::app_slots();
+  const uint32_t now = millis();
+  ::espn::TurnIn in;
+  in.now = now;
+  // The board's first read, but not a long outage
+  const bool board_wait = !this->board_ready_ && now - this->board_pending_ms_ < ::espn::kTurnBoardMs;
+  in.parked = this->demo_playing_() || !this->clock_set_() || board_wait || this->relayout_due_() ||
+              !this->board_page_up_();
+  const ::espn::SplitAt at =
+      this->panels_ != nullptr ? ::espn::split_at(this->panels_->cols(), this->panels_->rows()) : ::espn::SplitAt::NONE;
+  const bool full = this->split_prefs_.full != 0;
+  in.elig = ::espn::turn_eligible(this->split_prefs_.turn_mask, slots.mask(), this->a2_show_(), full, at);
+  const bool area_board = ::espn::turn_area_board(this->split_prefs_.show, full, at);
+  const bool splash = ::espn::splash_up(now, this->splash_ms_, this->splash_stay_ms_);
+  in.live = !area_board && (this->idle_busy_() || splash);
+  in.night = this->idle_.night;
+  in.dim = this->idle_prefs_.idle == (uint8_t) ::espn::IdleShow::OFF;
+  in.anim = splash;
+#ifdef USE_LVGL
+  in.anim = in.anim || scene_playing();
+#endif
+  in.ready = 1;
+  const int64_t tnow = this->clock_set_() ? (int64_t) this->time_->timestamp_now() : 0;
+  for (int i = 1; i < ::espn::kDisplayCount && !in.parked; i++) {
+    const ::espn::App *a = slots.app[i];
+    if (a == nullptr || ((in.elig >> i) & 1) == 0)
+      continue;
+    const uint16_t bit = (uint16_t) (1u << i);
+    const ::espn::AppContent c = a->content(tnow);
+    if (c == ::espn::AppContent::READY)
+      in.ready |= bit;
+    else if (c == ::espn::AppContent::UNREAD)
+      in.unread |= bit;
+    if (in.night ? a->busy(tnow) : a->lit(tnow))
+      in.active |= bit;
+  }
+  if (!::espn::turns_step(t, in, this->split_prefs_.turn_secs))
+    return false;
+  ESP_LOGI(TAG, "Rotate displays: %s", ::espn::display_name(this->main_display_()));
+  this->publish_showing_();
+  return true;
 }
 
 void GamedayComponent::set_split_team(uint8_t league, uint32_t id) {
@@ -6300,6 +6443,8 @@ __attribute__((noinline)) bool GamedayComponent::app_on_screen_(::espn::Display 
 bool GamedayComponent::app_night_(::espn::Display d) const {
   if (d == ::espn::Display::GAMEDAY)
     return false;
+  if (this->probing_(d, true))
+    return true;
   if (this->main_view_ == ::espn::MainView::CLOCK && this->main_display_() == d)
     return true;
   ::espn::Display a;
@@ -6313,7 +6458,7 @@ void GamedayComponent::apps_tick_() {
     if (a == nullptr)
       continue;
     const ::espn::Display d = (::espn::Display) i;
-    const bool on = this->app_on_screen_(d);
+    const bool on = this->app_reading_(d);
     if (on != this->app_shown_[i]) {
       this->app_shown_[i] = on;
       a->shown(on);
@@ -6388,9 +6533,11 @@ void GamedayComponent::app_fields_(::espn::Display d, int w, int h, UpdateFields
   AreaView *av = pin == LogoCache::MAIN ? nullptr : area_view();
   BoardView *bv = pin == LogoCache::MAIN ? board_view() : av != nullptr ? &av->game : nullptr;
   AppPics *pics = bv != nullptr ? view_pics(*bv) : nullptr;
-  if (bv != nullptr && pics == nullptr && (fr.map.w > 0 || fr.sky.w > 0)) {
+  if (bv != nullptr && pics == nullptr && (fr.map.w > 0 || fr.sky.w > 0 || !fr.fills.empty())) {
     void *at = psram_alloc(sizeof(AppPics));
     pics = view_pics(*bv) = at != nullptr ? new (at) AppPics() : nullptr;
+    if (pics == nullptr)
+      ESP_LOGW(TAG, "No memory for the display's map and sky");
   }
   if (pics != nullptr) {
     pics->map = ::espn::AppMap();
@@ -6400,6 +6547,8 @@ void GamedayComponent::app_fields_(::espn::Display d, int w, int h, UpdateFields
       pics->map.set_id = this->land_.id;
     }
     pics->sky = fr.sky;
+    pics->n_fills = (uint8_t) std::min(fr.fills.size(), ::espn::kAppFills);
+    std::copy(fr.fills.begin(), fr.fills.begin() + pics->n_fills, pics->fills);
   }
   // A loaded source, else the first unfailed; one download each.
   uint32_t shown[::espn::kAppIcons + 2];
@@ -6501,12 +6650,17 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
   const uint32_t espn_wait = this->espn_wait_left_();
   ::espn::app_env().espn_wait_ms = espn_wait;
   int held = 0;
-  for (int i = 1; i < ::espn::kDisplayCount; i++) {
+  // The display up next, its retry, then in order
+  const int first[2] = {this->turns_on() ? this->turn_.warm : -1, this->turns_on() ? this->turn_.probe : -1};
+  for (int k = 0; k < 2 + ::espn::kDisplayCount; k++) {
+    const int i = k < 2 ? first[k] : k - 2;
+    if (i <= 0 || (k >= 2 && (i == first[0] || i == first[1])))
+      continue;
     ::espn::App *a = slots.app[i];
     const ::espn::Display d = (::espn::Display) i;
     if (a == nullptr)
       continue;
-    const bool on = this->app_on_screen_(d);
+    const bool on = this->app_reading_(d);
     if (!::espn::app_read_due(*a, on, !on && this->app_night_(d), this->host_wait_[(size_t) ::espn::display_source(d)],
                               espn_wait, this->app_last_ms_[i], now, tnow))
       continue;
@@ -7831,6 +7985,18 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
   // The main area's display and those this firmware has.
   const ::espn::AppSlots &slots = ::espn::app_slots();
   doc["display"] = (int) this->main_display_();
+  doc["display_pick"] = this->split_prefs_.display;
+  doc["turns"] = this->turns_on();
+  const int64_t doc_now = this->clock_set_() ? (int64_t) this->time_->timestamp_now() : 0;
+  if (this->turns_on()) {
+    const ::espn::Turns &t = this->turn_;
+    JsonObject tn = doc["turns_now"].to<JsonObject>();
+    tn["why"] = t.why == ::espn::TurnWhy::PARKED && this->board_page_up_() ? "wait" : ::espn::turn_why_key(t.why);
+    if (t.next >= 0)
+      tn["next"] = ::espn::display_key((::espn::Display) t.next);
+    if (t.hold && doc_now != 0)
+      tn["until"] = doc_now + (int64_t) ((::espn::kTurnHoldMs - std::min(::espn::kTurnHoldMs, millis() - t.hold_ms)) / 1000);
+  }
   doc["display_now"] = this->main_view_ == ::espn::MainView::CLOCK ? "clock"
                        : this->main_view_ == ::espn::MainView::APP ? ::espn::display_key(this->main_display_())
                                                                    : "gameday";
@@ -7844,6 +8010,9 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
     o["key"] = ::espn::display_key(d);
     o["name"] = ::espn::display_name(d);
     o["split"] = (int) ::espn::split_of_display(d);
+    o["turn"] = ((this->split_prefs_.turn_mask >> i) & 1) != 0;
+    o["secs"] = ::espn::turn_secs(this->split_prefs_.turn_secs, i);
+    o["has"] = slots.app[i] != nullptr ? (int) slots.app[i]->content(doc_now) : (int) ::espn::AppContent::READY;
     if (slots.app[i] != nullptr)
       slots.app[i]->state(doc[::espn::display_key(d)].to<JsonObject>(),
                           this->clock_set_() ? (int64_t) this->time_->timestamp_now() : 0);
@@ -8614,6 +8783,15 @@ void GamedayComponent::apply_set_(const std::vector<std::pair<std::string, std::
         break;
       case ::espn::SetKind::MAIN_DISPLAY:
         this->set_display(op.value);
+        break;
+      case ::espn::SetKind::TURNS:
+        this->set_turns(op.on);
+        break;
+      case ::espn::SetKind::TURN_SHOW:
+        this->set_turn_show(op.value, op.on);
+        break;
+      case ::espn::SetKind::TURN_SECS:
+        this->set_turn_secs(op.value, op.slot);
         break;
       case ::espn::SetKind::FULL:
         this->set_full(op.on);

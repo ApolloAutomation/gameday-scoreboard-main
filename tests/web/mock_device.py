@@ -14,7 +14,8 @@ components/gameday/gameday.cpp:
                          and prop= and propdel= the player props in theirs, as props.h does)
   POST /gameday/action   400 without do=, 404 for a name the firmware does not know
                          (anim takes play=pass|run|ret|fg|pat|two|tworun|hr|soccer|hockey, and
-                         golflead|golfbirdie|golfwin|nascarpass|nascarwin;
+                         golflead|golfbirdie|golfwin|nascarpass|nascarwin, and
+                         f1start|f1pass|f1win|flagyellow|flagred|flaggreen;
                          field shows the live game's Field view or a sample);
                          power_ok sets health.power back to "ok"
   GET  /gameday/wifi     the saved networks (components/saved_networks), names only
@@ -144,6 +145,8 @@ BOARD_CPP = (REPO / "components/gameday/app_board.cpp").read_text(encoding="utf-
 BOARD_H = (REPO / "components/gameday/app_board.h").read_text(encoding="utf-8")
 GOLF_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kGolfSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
 NASCAR_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kNascarSetKeys\[\] = \{(.*?)\};", BOARD_CPP, re.S).group(1)))
+F1_SET_KEYS = tuple(re.findall(r'"(\w+)"', re.search(r"kF1SetKeys\[\] = \{(.*?)\};", (REPO / "components/gameday/app_f1.cpp").read_text(encoding="utf-8"), re.S).group(1)))
+F1_ID = int(DISPLAY_IDS["F1"])
 GOLF_ID = int(DISPLAY_IDS["GOLF"])
 NASCAR_ID = int(DISPLAY_IDS["NASCAR"])
 FOLLOW_MAX = int(re.search(r"kFollowMax = (\d+);", (REPO / "components/gameday/espn_parse.h").read_text(encoding="utf-8"))[1])
@@ -279,7 +282,7 @@ def flights_set_one(f, k, v):
 def set_keys():
     """handle_set_()'s keys: kSetKeys, then each display's the firmware has."""
     ids = display_ids()
-    return SET_KEYS + (MARKET_KEYS if MARKETS in ids else ()) + (FLIGHT_SET_KEYS if FLIGHTS_ID in ids else ()) + \
+    return SET_KEYS + (F1_SET_KEYS if F1_ID in ids else ()) + (MARKET_KEYS if MARKETS in ids else ()) + (FLIGHT_SET_KEYS if FLIGHTS_ID in ids else ()) + \
         (WEATHER_SET_KEYS if WEATHER_ID in ids else ()) + (GOLF_SET_KEYS if GOLF_ID in ids else ()) + \
         (NASCAR_SET_KEYS if NASCAR_ID in ids else ()) + (CREATOR_SET_KEYS if CREATORS_ID in ids else ())
 
@@ -287,8 +290,9 @@ def set_keys():
 def display_doc(d):
     """rebuild_state_()'s entry in displays for Display d."""
     name = next(n for n, i in DISPLAY_IDS.items() if int(i) == d)
+    # turn and secs: Rotate displays; has 2 something to show
     return {"id": d, "key": DISPLAY_KEYS.get(name, "gameday"), "name": DISPLAY_NAMES.get(name, "Scoreboard"),
-            "split": SPLIT_GAMEDAY + d}
+            "split": SPLIT_GAMEDAY + d, "turn": False, "secs": 30, "has": 2}
 
 
 def display_ids():
@@ -666,7 +670,9 @@ INITIAL = {
     # Full screen: a main board display fills the panel
     "full": False, "full_now": False,
     # The main area's display and those the firmware has
-    "display": 0, "display_now": "gameday",
+    "display": 0, "display_now": "gameday", "display_pick": 0,
+    # Rotate displays (turns.h); turns_now while on
+    "turns": False,
     "espn_kb": 412, "espn_reads": 23,
     # Manual bets (bets.h): filled slots only, and capacity
     "bets": [], "betmax": LIMITS["kBetSlots"],
@@ -728,6 +734,8 @@ INITIAL["weather"] = weather_doc()
 # Golf and NASCAR; resets add the event, field and follows
 INITIAL["golf"] = board_doc("golf")
 INITIAL["nascar"] = board_doc("nascar")
+# F1App::state(): its track scene's switch
+INITIAL["f1"] = {"anim": True, "schedule": "jolpica", "weather": "open-meteo"}
 
 
 def web_server_option(key):
@@ -754,6 +762,9 @@ FAIL = set()
 LOG = []
 # The panel's map landmarks, or None
 LAND = {"set": None}
+# Rotate displays' saved flag: the ticks were chosen
+TURNS_CHOSEN = [False]
+TURN_SECS = {"0": 30, "1": 15, "2": 60, "3": 300}
 # The saved Wi-Fi networks as GET /gameday/wifi lists them, the one tried first
 # first. None: firmware without the list.
 WIFI_INITIAL = [{"ssid": "Home", "connected": True}, {"ssid": "iPhone", "connected": False}]
@@ -857,6 +868,17 @@ def reset_state(overrides):
     saved = STATE.pop("creators", None) or {}
     CREATORS["list"] = [dict(a) for a in saved.get("list", [])]
     CREATORS["key"] = saved.get("key", "")
+    # Rotate displays from the saved blob: ticks, times, chosen
+    TURNS_CHOSEN[0] = bool(STATE.pop("turnchosen", False))
+    mask, secs = STATE.pop("turnmask", None), STATE.pop("turnsecs", None)
+    for d in STATE.get("displays") or []:
+        d.setdefault("turn", False)
+        d.setdefault("secs", 30)
+        d.setdefault("has", 2)
+        if mask is not None:
+            d["turn"] = bool(mask >> d["id"] & 1)
+        if secs is not None:
+            d["secs"] = TURN_SECS[str(secs >> 2 * d["id"] & 3)]
     players = STATE.get("players") or []
     PLAYER_SLOTS[:] = [players[i] if i < len(players) else None for i in range(LIMITS["kPlayerSlots"])]
 
@@ -962,6 +984,14 @@ def state_doc():
     """rebuild_state_() works the auto leagues out each time from the team and favorites."""
     if STATE.get("live_auto"):
         STATE["live"] = live_auto_leagues()
+    if "turns" in STATE:
+        # Off: the saved pick shows; on: turns_now says why
+        if not STATE["turns"]:
+            STATE["display_pick"] = STATE.get("display", 0)
+            STATE.pop("turns_now", None)
+        else:
+            STATE.setdefault("turns_now", {"why": "run"})
+            STATE.setdefault("display_pick", STATE.get("display", 0))
     split_doc()
     if "display" in STATE:
         STATE["display_now"] = next((x["key"] for x in STATE.get("displays") or [] if x["id"] == STATE["display"]),
@@ -1357,9 +1387,37 @@ def apply_set(kv):
                     (int(v) < SPLIT_GAMEDAY or int(v) - SPLIT_GAMEDAY in display_ids()):
                 STATE["split"] = int(v)
         elif k == "display":
-            # As for split, a display the firmware has.
+            # As for split; rotating, a pick holds
             if re.fullmatch(r"0|[1-9][0-9]?", v, re.ASCII) and int(v) < LIMITS["kDisplayCount"] and int(v) in display_ids():
-                STATE["display"] = int(v)
+                STATE["display"] = STATE["display_pick"] = int(v)
+                if STATE.get("turns"):
+                    STATE["turns_now"] = {"why": "hold", "until": int(time.time()) + 300}
+        elif k in ("turnshow", "turnsec"):
+            # <display>,<0|1> or <display>,<15|30|60|300>
+            m = re.fullmatch(r"(0|[1-9][0-9]?),(0|1)" if k == "turnshow" else r"(0|[1-9][0-9]?),(15|30|60|300)", v,
+                             re.ASCII)
+            if m and int(m[1]) in display_ids():
+                d = next(x for x in STATE["displays"] if x["id"] == int(m[1]))
+                if k == "turnshow":
+                    d["turn"] = m[2] == "1"
+                    TURNS_CHOSEN[0] = True
+                else:
+                    d["secs"] = int(m[2])
+        elif k == "turns":
+            if v == "1" and not STATE.get("turns") and not TURNS_CHOSEN[0]:
+                # The first on: every display
+                for d in STATE.get("displays") or []:
+                    d["turn"] = True
+                TURNS_CHOSEN[0] = True
+            if v == "1" and STATE.get("turns"):
+                STATE["turns_now"] = {"why": "run"}
+            elif v == "1":
+                STATE["turns"] = True
+                STATE["display"] = STATE.get("display_pick", STATE.get("display", 0))
+                STATE["turns_now"] = {"why": "run"}
+            else:
+                STATE["turns"] = False
+                STATE["display"] = STATE.get("display_pick", STATE.get("display", 0))
         elif k == "splitteam":
             # Never a golf tour, racing series or own team
             ref = parse_team_ref(v)
@@ -1400,6 +1458,9 @@ def apply_set(kv):
             board_set("golf", k, v)
         elif k in NASCAR_SET_KEYS:
             board_set("nascar", k, v)
+        elif k in F1_SET_KEYS:
+            if v in ("0", "1"):
+                STATE.setdefault("f1", {})["anim"] = v == "1"
         elif k in WEATHER_SET_KEYS:
             if v in ("0", "1"):
                 STATE.setdefault("weather", weather_doc())["ticker"] = int(v)
@@ -1427,6 +1488,8 @@ def selftest():
             return [{k: m[k] for k in ("slot", "sym", "kind")} for m in (value or {}).get("syms", [])]
         if key == "creators":
             return [{k: a[k] for k in ("slot", "svc", "handle")} for a in (value or {}).get("list", [])]
+        if key == "turnlist":
+            return [[d["id"], int(d.get("turn", False)), d.get("secs", 30)] for d in got.get("displays") or []]
         return value
 
     bad = 0
@@ -1484,6 +1547,8 @@ def component_selects():
     options = {
         "team": [f"{prefix[lg]}: {name}" for lg, _tid, _abbr, name, _ in TEAM_RE.findall(teams_h) if lg not in skip],
         "mode": re.findall(r'"([^"]+)"', re.search(r"MODE_OPTIONS = \[(.*?)\]", (
+            REPO / "components/gameday/select.py").read_text(encoding="utf-8"), re.S)[1]),
+        "showing": re.findall(r'"([^"]+)"', re.search(r"DISPLAY_OPTIONS = \[(.*?)\]", (
             REPO / "components/gameday/select.py").read_text(encoding="utf-8"), re.S)[1]),
     }
     out = []

@@ -7,7 +7,9 @@
 #include <vector>
 
 #include "flights.h"
+#include "racing_view.h"
 #include "sky.h"
+#include "track.h"
 
 using namespace espn;
 using flights::PlaneKind;
@@ -805,6 +807,166 @@ void test_weather() {
   app_env().local = local;
 }
 
+// Weather's own scene in one weather
+AppSky wx_of(int w, int h, int land, int elev, uint8_t cover, uint8_t fall, uint8_t rate, uint8_t storm, uint8_t fog,
+             uint8_t ground, int calm_w) {
+  AppSky s;
+  s.w = (uint8_t) w;
+  s.h = (uint8_t) h;
+  s.scene = kSkyWeather;
+  s.elev = (int8_t) elev;
+  s.flags = (uint8_t) ((elev > 0 ? kSkyDay : 0) | kSkyWx | land << kSkyLandShift);
+  s.cover = cover;
+  s.fall = fall;
+  s.rate = rate;
+  s.storm = storm;
+  s.fog = fog;
+  s.ground = ground;
+  s.moon = 3;
+  s.seed = kSeed * 7 + (uint32_t) land;
+  s.home = 0xBEEF01u + (uint32_t) land * 7919u;
+  s.tail = sky_calm(0, 0, calm_w, h);
+  return s;
+}
+
+void test_wx_scene() {
+  char what[96];
+  const int kBox[][3] = {{64, 30, 41}, {128, 36, 56}, {128, 48, 72}};
+  struct W {
+    const char *name;
+    int elev;
+    uint8_t cover, fall, rate, storm, fog, ground;
+  };
+  const W kWx[] = {{"clear", 40, 0, 0, 1, 0, 0, 0},     {"partly", 30, 2, 0, 1, 0, 0, 0},   {"overcast", 20, 3, 0, 1, 0, 0, 0},
+                   {"rain", 20, 3, 1, 2, 0, 0, 1},      {"sleet", 10, 3, 3, 0, 0, 0, 1},    {"storm", 15, 3, 1, 2, 1, 0, 1},
+                   {"snow", -20, 3, 2, 1, 0, 0, 2},     {"snow day", 20, 3, 2, 2, 0, 0, 2}, {"fog", 8, 2, 0, 1, 0, 1, 0},
+                   {"night", -30, 0, 0, 1, 0, 0, 0},    {"dusk", 2, 1, 0, 1, 0, 0, 0}};
+  for (const auto &b : kBox)
+    for (const W &k : kWx)
+      for (int land = 0; land < 5; land++) {
+        AppSky s = wx_of(b[0], b[1], land, k.elev, k.cover, k.fall, k.rate, k.storm, k.fog,
+                         (uint8_t) (k.ground | (land % 4) << 6), b[2]);
+        snprintf(what, sizeof what, "%dx%d %s land %d", b[0], b[1], k.name, land);
+        const int cw = b[2];
+        // Still is the first frame, unlit
+        AppSky held = s;
+        held.flags |= kSkyStill;
+        const std::vector<uint16_t> first = paint(s, 0), frozen = paint(held, 7300);
+        SCHECK(first == frozen, "%s: still is t 0", what);
+        long in = 0, out = 0;
+        int n_in = 0, n_out = 0, hot = 0;
+        for (int y = 0; y < s.h; y++)
+          for (int x = 0; x < s.w; x++) {
+            const int l = luma(first[(size_t) y * s.w + x]);
+            if (x < cw) {
+              in += l, n_in++;
+              hot += x < cw - 4 && l > 170;
+            } else {
+              out += l, n_out++;
+            }
+          }
+        SCHECK(in * n_out <= out * n_in, "%s: the calm box no brighter than the rest: %ld/%d against %ld/%d", what, in,
+               n_in, out, n_out);
+        SCHECK(hot == 0, "%s: nothing bright under the number: %d pixels", what, hot);
+        // Rain and snow bright enough to see on a panel
+        if (k.fall != 0) {
+          int bright = 0;
+          for (uint32_t t : {1000u, 2000u}) {
+            const std::vector<uint16_t> px = paint(s, t);
+            for (int y = 0; y < s.h * 2 / 3; y++)
+              for (int x = cw; x < s.w; x++)
+                bright += luma(px[(size_t) y * s.w + x]) >= 150 && luma(first[(size_t) y * s.w + x]) < 150;
+          }
+          SCHECK(bright >= (k.rate == 0 ? 1 : (s.w - cw) / 8), "%s: %d bright drops or flakes", what, bright);
+        }
+        // Moving, unless nothing in it moves
+        if (k.fall != 0 || k.cover >= 2 || k.storm)
+          SCHECK(paint(s, 3000) != first, "%s: it moves", what);
+      }
+  // Strikes 6 to 14 s apart, clear of the number
+  for (const auto &b : kBox)
+    for (uint32_t seed : {1u, 2u, 3u, 4u, 5u, 6u}) {
+      AppSky s = wx_of(b[0], b[1], 2, 15, 3, 1, 2, 1, 0, 1, b[2]);
+      s.seed = seed * 2654435761u;
+      std::vector<uint32_t> strikes;
+      bool was = false;
+      for (uint32_t t = 0; t < 120000; t += 50) {
+        const std::vector<uint16_t> px = paint(s, t);
+        int bolt = 0, near = 0;
+        for (int y = 0; y < s.h; y++)
+          for (int x = 0; x < s.w; x++)
+            if (px[(size_t) y * s.w + x] == lit565(0xFFFFEB)) {
+              bolt++;
+              near += x < b[2] + 3;
+            }
+        SCHECK(near == 0, "%dx%d seed %u: the bolt clear of the number at %u ms", b[0], b[1], (unsigned) seed,
+               (unsigned) t);
+        if (bolt > 4 && !was)
+          strikes.push_back(t);
+        was = bolt > 4;
+      }
+      SCHECK(strikes.size() >= 8 && strikes[0] >= 500, "%dx%d seed %u: %d strikes, the first at %u ms", b[0], b[1],
+             (unsigned) seed, (int) strikes.size(), strikes.empty() ? 0u : (unsigned) strikes[0]);
+      // Bolt and glow: two strikes differ only there
+      AppSky still_air = wx_of(b[0], b[1], 0, 15, 3, 0, 0, 1, 0, 0, b[2]);
+      still_air.seed = s.seed;
+      const int y0 = b[1] * 26 / 100 + 7, y1 = b[1] * 2 / 3;
+      for (size_t i = 1; i < strikes.size(); i++) {
+        const std::vector<uint16_t> p0 = paint(still_air, strikes[i - 1]), p1 = paint(still_air, strikes[i]);
+        int lit = 0, close = 0;
+        for (int y = y0; y < y1; y++)
+          for (int x = 0; x < s.w; x++)
+            if (p0[(size_t) y * s.w + x] != p1[(size_t) y * s.w + x]) {
+              lit++;
+              close += x < b[2] + 3;
+            }
+        SCHECK(lit > 0 && close == 0, "%dx%d seed %u: %d bolt pixels by the number of %d", b[0], b[1],
+               (unsigned) seed, close, lit);
+      }
+      for (size_t i = 1; i < strikes.size(); i++)
+        SCHECK(strikes[i] - strikes[i - 1] >= 5950 && strikes[i] - strikes[i - 1] <= 14050,
+               "%dx%d seed %u: %u ms between strikes", b[0], b[1], (unsigned) seed,
+               (unsigned) (strikes[i] - strikes[i - 1]));
+    }
+  // A wide panel's edge fades to black
+  AppSky e = wx_of(128, 36, 0, 40, 0, 0, 1, 0, 0, 0, 56);
+  const std::vector<uint16_t> plain = paint(e, 0);
+  e.flags |= kSkyFade;
+  const std::vector<uint16_t> faded = paint(e, 0);
+  int over = 0;
+  for (int y = 0; y < 36; y++) {
+    over += luma(faded[(size_t) y * 128 + 127]) > 40;
+    for (int x = 0; x < 120; x++)
+      over += faded[(size_t) y * 128 + x] != plain[(size_t) y * 128 + x];
+  }
+  SCHECK(over == 0, "the last columns fade, the rest the same: %d off", over);
+  // Seasons by month and hemisphere; the tropics summer
+  SCHECK(sky_season(400000, 0) == 3 && sky_season(400000, 3) == 0 && sky_season(400000, 6) == 1 &&
+             sky_season(400000, 9) == 2 && sky_season(400000, 11) == 3,
+         "northern seasons");
+  SCHECK(sky_season(-340000, 0) == 1 && sky_season(-340000, 6) == 3 && sky_season(-340000, 9) == 0 &&
+             sky_season(100000, 0) == 1 && sky_season(INT32_MIN, 0) == 1,
+         "southern seasons, the tropics");
+  // Weather's sky into the scene, its seed steady
+  SkyNow n;
+  n.cover = 3;
+  n.fall = 3;
+  n.storm = 1;
+  n.rate = 2;
+  n.ground = 1;
+  AppSky a, b2;
+  const int32_t lat = 488049, lon = 21204;
+  sky_weather(a, n, lat, lon, 1782042000);
+  sky_weather(b2, n, lat, lon, 1782042000 + 3600);
+  SCHECK(a.scene == kSkyWeather && (a.flags & kSkyWx) && a.storm == 1 && a.rate == 2 && (a.ground & 3) == 1 &&
+             (a.ground >> 6) == 1 && a.fall == 3 && a.seed == b2.seed && a.home == sky_home(lat, lon),
+         "sky_weather: scene %d storm %d ground %d", a.scene, a.storm, a.ground);
+  // The plane's sky draws sleet as rain
+  AppSky r1 = sky_of(PlaneKind::NONE, 128, 28, false, 40, 3, 1), r3 = r1;
+  r3.fall = 3;
+  SCHECK(paint(r1, 900) == paint(r3, 900), "the plane's sky: sleet as rain");
+}
+
 // The sun's disc stays clear of the plane.
 void test_sun_clear() {
   const uint16_t sun[2] = {lit565(0xFFD66E), lit565(0xFFECAA)};
@@ -891,6 +1053,318 @@ void test_wave() {
   SCHECK(paint(s, 0) == paint(s, 1500), "holds level when still");
 }
 
+// Weather's kept still layer paints as the direct path
+// Smog warms and greys the sky; 48 rows paint whole
+void test_wx_haze() {
+  auto mean = [](const AppSky &s, int &r, int &g, int &b) {
+    std::vector<uint16_t> px((size_t) s.w * s.h);
+    Px565 p;
+    p.px = px.data();
+    p.w = p.stride = s.w;
+    p.h = s.h;
+    p.clip = PxBox{0, 0, s.w, s.h};
+    sky_paint(p, s, 0);
+    r = g = b = 0;
+    int dark = 0;
+    for (uint16_t c : px) {
+      r += c >> 11;
+      g += (c >> 5) & 63;
+      b += c & 31;
+      dark += c == 0;
+    }
+    return dark;
+  };
+  for (int h : {18, 40, 48})
+    for (int land = 0; land < 5; land++) {
+      AppSky s = wx_of(128, h, land, 35, 0, 0, 1, 0, 0, 1 << 6, 0);
+      s.tail = 0;
+      int r0, g0, b0, r1, g1, b1;
+      const int dark = mean(s, r0, g0, b0);
+      int last = b0 - r0;
+      SCHECK(dark < 128 * h / 20, "128x%d land %d: %d black pixels", h, land, dark);
+      for (uint8_t hz = 1; hz <= 5; hz++) {
+        s.haze = hz;
+        mean(s, r1, g1, b1);
+        SCHECK(b1 - r1 < last, "128x%d land %d haze %d: warmer, %d after %d", h, land, hz, b1 - r1, last);
+        last = b1 - r1;
+      }
+      // Heat: a warm orange cast
+      s.haze = 6;
+      mean(s, r1, g1, b1);
+      SCHECK(b1 - r1 < b0 - r0 && r1 > b1, "128x%d land %d heat: %d %d %d", h, land, r1, g1, b1);
+    }
+  // Past Weather's 48 rows: black, not a scene
+  AppSky tall = wx_of(128, 49, 0, 35, 0, 0, 1, 0, 0, 0, 0);
+  int r, g, b;
+  SCHECK(mean(tall, r, g, b) == 128 * 49, "a 49-row scene is black");
+}
+
+void test_wx_cache() {
+  std::vector<uint64_t> mem((wx_cache_size() + 7) / 8);
+  WxCache *c = reinterpret_cast<WxCache *>(mem.data());
+  wx_cache_clear(c);
+  uint32_t r = 12345;
+  auto rnd = [&r](uint32_t n) {
+    r = r * 1664525u + 1013904223u;
+    return (r >> 8) % n;
+  };
+  const int kWxBox[][2] = {{128, 48}, {128, 36}, {64, 30}, {96, 40}, {45, 21}, {128, 28}, {128, 40}, {128, 18}, {64, 14}};
+  const int kWxElevs[] = {-30, -20, -12, -7, -5, -4, -3, -2, 0, 2, 5, 8, 11, 20, 40, 60};
+  int bad = 0, rebuilt = 0, kept = 0;
+  for (int run = 0; run < 900; run++) {
+    const auto &b = kWxBox[rnd(9)];
+    const int w = b[0], h = b[1], land = (int) rnd(5);
+    AppSky s = wx_of(w, h, land, kWxElevs[rnd(16)], (uint8_t) rnd(4), (uint8_t) (rnd(3) ? 0 : rnd(4)),
+                     (uint8_t) rnd(3), (uint8_t) (rnd(4) == 0), (uint8_t) (rnd(5) == 0),
+                     (uint8_t) (rnd(3) | rnd(4) << 6), rnd(4) == 0 ? 0 : (int) rnd((uint32_t) w));
+    s.wind = (uint8_t) (rnd(3) == 0 ? 1 + rnd(2) : 0);
+    s.haze = (uint8_t) (rnd(4) == 0 ? rnd(6) : 0);
+    s.moon = (uint8_t) rnd(8);
+    s.flags |= (uint8_t) ((rnd(2) ? kSkyFade : 0) | (rnd(9) == 0 ? kSkyStill : 0) | (rnd(2) ? kSkyAm : 0));
+    s.seed = rnd(1u << 24) * 977u + rnd(1000);
+    s.home = rnd(1u << 24) | 1u;
+    if (rnd(3) == 0)
+      s.tail = sky_calm((int) rnd(6), (int) rnd((uint32_t) h / 2), (int) rnd((uint32_t) w), 1 + (int) rnd((uint32_t) h));
+    // Runs of frames, at times strikes land
+    uint32_t t = rnd(4) == 0 ? 0 : rnd(600000);
+    for (int f = 0, n = 10 + (int) rnd(50); f < n; f++, t += 50 + rnd(3) * 50) {
+      std::vector<uint16_t> want((size_t) w * h, 0xFFFF), got((size_t) w * h, 0x1234);
+      Px565 p;
+      p.w = p.stride = (int16_t) w;
+      p.h = (int16_t) h;
+      p.clip = PxBox{0, 0, (int16_t) w, (int16_t) h};
+      p.px = want.data();
+      sky_paint(p, s, t);
+      p.px = got.data();
+      const bool fresh = sky_paint(p, s, t, c);
+      rebuilt += fresh;
+      kept += !fresh;
+      SCHECK(fresh == (f == 0), "run %d frame %d: still layer redrawn %d", run, f, (int) fresh);
+      if (want != got && bad++ < 8) {
+        int n_off = 0, fx = -1, fy = -1;
+        for (int i = 0; i < w * h; i++)
+          if (want[(size_t) i] != got[(size_t) i] && n_off++ == 0)
+            fx = i % w, fy = i / w;
+        SCHECK(false,
+               "run %d %dx%d land %d elev %d cover %d fall %d storm %d fog %d wind %d moon %d t %u: %d pixels off, "
+               "first at %d,%d",
+               run, w, h, land, s.elev, s.cover, s.fall, s.storm, s.fog, s.wind, s.moon, (unsigned) t, n_off, fx, fy);
+      }
+    }
+  }
+  // Twinkles by the moon, the low sun, or each other
+  for (uint32_t seed = 0; seed < 400; seed++) {
+    AppSky s = wx_of(seed % 2 ? 128 : 64, seed % 3 ? 48 : 30, (int) (seed % 5), seed % 4 ? -3 : -20, 0, 0, 0, 0, 0, 0,
+                     seed % 7 == 0 ? 0 : 30);
+    s.seed = seed * 2654435761u;
+    s.moon = (uint8_t) (1 + seed % 7);
+    for (uint32_t t : {0u, 400u, 1100u}) {
+      std::vector<uint16_t> want((size_t) s.w * s.h), got((size_t) s.w * s.h);
+      Px565 p;
+      p.w = p.stride = s.w;
+      p.h = s.h;
+      p.clip = PxBox{0, 0, s.w, s.h};
+      p.px = want.data();
+      sky_paint(p, s, t);
+      p.px = got.data();
+      sky_paint(p, s, t, c);
+      bad += want != got;
+    }
+  }
+  SCHECK(bad == 0, "the kept layer: %d frames differ", bad);
+  SCHECK(rebuilt == 900 && kept > 20000, "the kept layer: %d redrawn, %d kept", rebuilt, kept);
+}
+
+
+// A track scene's sky: venue, cars, state
+AppSky track_sky(const char *where, int w, int h, uint8_t race, int cars) {
+  AppSky s;
+  s.w = (uint8_t) w;
+  s.h = (uint8_t) h;
+  s.scene = kSkyTrack;
+  s.flags = kSkyDay;
+  s.track = track_of_venue(where);
+  s.race = race;
+  s.cars = (uint8_t) cars;
+  for (int i = 0; i < cars; i++)
+    s.car[i] = rgb565(i % 2 ? 0x3A8CFF : 0xF03030);
+  return s;
+}
+
+// Paints into a wider canvas: what lands outside the box
+int track_spill(const AppSky &s, uint32_t t, void *cache, std::vector<uint16_t> &box) {
+  const int W = s.w, H = s.h, pad = 4, stride = W + 2 * pad;
+  std::vector<uint16_t> big((size_t) stride * (H + 2 * pad), 0xABCD);
+  Px565 p;
+  p.px = big.data() + pad * stride + pad;
+  p.w = W;
+  p.h = H;
+  p.stride = stride;
+  p.clip = PxBox{0, 0, (int16_t) W, (int16_t) H};
+  sky_paint(p, s, t, reinterpret_cast<WxCache *>(cache));
+  int spill = 0;
+  box.assign((size_t) W * H, 0);
+  for (int y = 0; y < H + 2 * pad; y++)
+    for (int x = 0; x < stride; x++) {
+      const bool in = x >= pad && x < pad + W && y >= pad && y < pad + H;
+      if (in)
+        box[(size_t) (y - pad) * W + (x - pad)] = big[(size_t) y * stride + x];
+      else
+        spill += big[(size_t) y * stride + x] != 0xABCD;
+    }
+  return spill;
+}
+
+void test_track() {
+  // Venues by ESPN's location; F1's layout for COTA
+  SCHECK(track_of_venue("Martinsville Speedway") >= kTrackVenue &&
+             kTrackVenues[track_of_venue("Martinsville Speedway") - kTrackVenue].shape == TrackShape::PAPERCLIP,
+         "Martinsville's paperclip");
+  SCHECK(kTrackVenues[track_of_venue("Homestead-Miami Speedway") - kTrackVenue].shape == TrackShape::OVAL,
+         "Homestead, not Miami's street circuit");
+  SCHECK(kTrackVenues[track_of_venue("Chicagoland Speedway") - kTrackVenue].shape == TrackShape::TRI &&
+             kTrackVenues[track_of_venue("Chicago Street Course") - kTrackVenue].shape == TrackShape::STREET,
+         "Chicagoland apart from Chicago's streets");
+  const uint8_t cota = track_of_venue("Circuit of the Americas");
+  SCHECK(cota >= kTrackF1 && cota < kTrackVenue && std::string(kCircuits[cota - kTrackF1].key) == "austin" &&
+             track_is_road(cota),
+         "COTA by F1's layout");
+  SCHECK(track_of_venue("Somewhere Raceway") == kTrackGenericOval && !track_is_road(kTrackGenericOval),
+         "an unknown venue: a plain oval");
+  SCHECK(track_is_road(track_of_venue("Watkins Glen International")) &&
+             !track_is_road(track_of_venue("Daytona International Speedway")),
+         "road and oval");
+  // Every venue and box: inside it, kept or built afresh
+  std::vector<uint64_t> mem((wx_cache_size() + 7) / 8), mem2(mem.size());
+  void *cache = mem.data(), *fresh_cache = mem2.data();
+  auto afresh = [&]() {
+    wx_cache_clear(reinterpret_cast<WxCache *>(fresh_cache));
+    return fresh_cache;
+  };
+  wx_cache_clear(reinterpret_cast<WxCache *>(cache));
+  static const int kBoxes[][2] = {{58, 45}, {62, 45}, {64, 45}, {126, 45}, {128, 48}, {128, 76}, {24, 16}};
+  int bad = 0, spilled = 0;
+  for (size_t v = 0; v <= kTrackVenueCount; v++)
+    for (const auto &b : kBoxes) {
+      AppSky s = track_sky("", b[0], b[1], kTrackByPos, 10);
+      s.track = v < kTrackVenueCount ? (uint8_t) (kTrackVenue + v) : kTrackGenericOval;
+      std::vector<uint16_t> a, c;
+      for (uint32_t t : {0u, 1300u, 5100u}) {
+        spilled += track_spill(s, t, cache, a);
+        track_spill(s, t, afresh(), c);
+        bad += a != c;
+      }
+    }
+  SCHECK(spilled == 0, "the track stays in its box: %d", spilled);
+  SCHECK(bad == 0, "kept or not, the same frames: %d differ", bad);
+  // Every F1 layout, both ways, with a pace marker
+  bad = spilled = 0;
+  for (size_t i = 0; i < sizeof(kCircuits) / sizeof(kCircuits[0]); i++)
+    for (uint8_t rev : {(uint8_t) 0, (uint8_t) kTrackRev}) {
+      AppSky s = track_sky("", 58, 45, rev, 10);
+      s.track = (uint8_t) (kTrackF1 + i);
+      std::vector<uint16_t> a, c, p;
+      spilled += track_spill(s, 2000, cache, a);
+      track_spill(s, 2000, afresh(), c);
+      bad += a != c;
+      s.race = (uint8_t) (rev | kTrackPace);
+      s.cars = 0;
+      spilled += track_spill(s, 2000, cache, p);
+      bad += p == a;
+    }
+  SCHECK(spilled == 0 && bad == 0, "F1's layouts: %d spilled, %d wrong", spilled, bad);
+  // No still layer: black, nothing taken from the heap
+  {
+    std::vector<uint16_t> none;
+    track_spill(track_sky("Daytona International Speedway", 58, 45, kTrackByPos, 10), 2000, nullptr, none);
+    SCHECK(std::all_of(none.begin(), none.end(), [](uint16_t v) { return v == 0; }), "no still layer: black");
+  }
+  // No ring of cars; a followed car stays
+  for (int len : {40, 60, 90, 150, 300}) {
+    AppSky k = track_sky("Martinsville Speedway", 58, 45, kTrackDone | kTrackByPos, 10);
+    const int shown = track_cars_shown(k, len);
+    SCHECK(shown >= 1 && track_car_back(k, shown - 1, len) <= len / 2, "length %d: %d cars, half a lap", len, shown);
+  }
+  {
+    AppSky k = track_sky("Martinsville Speedway", 28, 20, kTrackDone | kTrackByPos, 10);
+    std::vector<uint16_t> plain, ring;
+    track_spill(k, 1600, afresh(), plain);
+    k.follow = 1u << 9;
+    track_spill(k, 1600, afresh(), ring);
+    SCHECK(plain != ring, "a followed tenth car shows on a small track");
+  }
+  // It moves green, holds still when still, parked when done
+  AppSky s = track_sky("Martinsville Speedway", 58, 45, kTrackByPos, 10);
+  std::vector<uint16_t> f0, f1, g0, g1;
+  track_spill(s, 1000, cache, f0);
+  track_spill(s, 1600, cache, f1);
+  SCHECK(f0 != f1, "green: the cars go round");
+  s.flags |= kSkyStill;
+  track_spill(s, 1000, cache, g0);
+  track_spill(s, 1600, cache, g1);
+  SCHECK(g0 == g1, "still: one frame");
+  s.flags = kSkyDay;
+  s.race = kTrackDone | kTrackByPos;
+  track_spill(s, 1000, cache, g0);
+  track_spill(s, 9000, cache, g1);
+  SCHECK(g0 == g1, "done: parked in order");
+  // Order: each car further back, at least a car's length
+  for (uint8_t race : {(uint8_t) kTrackByPos, (uint8_t) 0, (uint8_t) kTrackYellow}) {
+    AppSky k = track_sky("Martinsville Speedway", 58, 45, race, 10);
+    for (int i = 1; i < 10; i++)
+      k.gap[i] = (uint8_t) (i * 7);
+    int prev = 0, worst = 1000;
+    for (int i = 1; i < 10; i++) {
+      const int b = track_car_back(k, i, 160);
+      worst = std::min(worst, b - prev);
+      prev = b;
+    }
+    SCHECK(worst >= 7 && prev < 160, "race %d: cars in order, apart: %d, last %d", race, worst, prev);
+  }
+  SCHECK(track_lap_ms(track_sky("", 58, 45, kTrackYellow, 1), 150) ==
+             2 * track_lap_ms(track_sky("", 58, 45, kTrackGreen, 1), 150),
+         "a caution laps at half speed");
+  // Weather after the track in one cache: as if fresh
+  AppSky wx;
+  wx.w = 128;
+  wx.h = 48;
+  wx.scene = kSkyWeather;
+  wx.flags = kSkyDay;
+  wx.elev = 30;
+  wx.cover = 2;
+  std::vector<uint16_t> w0, w1, tr;
+  std::vector<uint64_t> fresh((wx_cache_size() + 7) / 8);
+  wx_cache_clear(reinterpret_cast<WxCache *>(fresh.data()));
+  track_spill(wx, 2000, fresh.data(), w0);
+  track_spill(track_sky("Daytona International Speedway", 128, 48, kTrackByPos, 8), 2000, cache, tr);
+  track_spill(wx, 2000, cache, w1);
+  SCHECK(w0 == w1, "weather after the track: its own frame");
+  // The racing helpers
+  SCHECK(race_gap_cs("+13.078") == 1307 && race_gap_cs("+1:20.588") == 8058 && race_gap_cs(".000") == -1 &&
+             race_gap_cs("") == -1 && race_gap_cs("+2") == 200,
+         "gaps in hundredths");
+  SCHECK(nascar_make_of("Chevrolet") == 1 && nascar_make_of("Ford") == 2 && nascar_make_of("Toyota") == 3 &&
+             nascar_make_of("Dodge") == 0 && nascar_make_color(0) == 0xA0A0A0,
+         "makers");
+  for (int w : {64, 128, 192, 256})
+    for (int h : {64, 128}) {
+      if (h == 128 && w != 128)
+        continue;
+      for (bool f1 : {true, false}) {
+        const RaceLayout l = race_layout(w, h, true, f1);
+        const int rows_end = l.rows_x + l.rows_w, rows_bottom = l.rows_y + l.pitch * l.rows;
+        const bool apart = l.scene.w == 0 || l.scene.x >= rows_end || l.scene.x + l.scene.w <= l.rows_x ||
+                           l.scene.y + l.scene.h <= l.rows_y || l.scene.y >= rows_bottom;
+        SCHECK(apart && l.scene.x + l.scene.w <= w && l.scene.y + l.scene.h <= h - 8 && l.scene.h <= kAppSkyMaxH &&
+                   rows_end <= w && rows_bottom <= h - 8,
+               "%dx%d: track and rows apart", w, h);
+        SCHECK((l.scene.w > 0) == (w >= 128), "%dx%d: a track beside the rows", w, h);
+      }
+    }
+  SCHECK(race_track_turn(14) && !race_track_turn(13) && race_turn_left(13) == 1 && race_turn_left(19) == 1,
+         "one panel's turn: 6 s of 20");
+}
+
 }  // namespace
 
 int run_sky_tests(int &total_checks) {
@@ -907,8 +1381,12 @@ int run_sky_tests(int &total_checks) {
   test_flip();
   test_variety();
   test_weather();
+  test_wx_scene();
+  test_wx_cache();
+  test_wx_haze();
   test_scale();
   test_sun_clear();
+  test_track();
   total_checks += checks;
   printf("sky: %d checks, %d failures\n", checks, failures);
   return failures;

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -168,6 +169,12 @@ inline std::string plain_logo_url(const std::string &url) {
   std::string out = url;
   out.replace(pos, 10, "/500/");
   return out;
+}
+
+// NASCAR's badge host answers a missing number 403
+inline bool logo_403_missing(const char *url, int code) {
+  static const char kHost[] = "https://cf.nascar.com/";
+  return code == 403 && url != nullptr && strncmp(url, kHost, sizeof kHost - 1) == 0;
 }
 
 // Per logo URL: dark works, plain only, or none

@@ -120,6 +120,13 @@ inline std::vector<std::string> wrapped(const ReviewFonts &fonts, BoardFont bf, 
   }
 }
 
+// A loaded logo for an icon: px*px RGB565 then alpha
+using ReviewIcon = bool (*)(const AppIcon &ic, std::vector<uint8_t> &out);
+inline ReviewIcon &review_icon() {
+  static ReviewIcon fn = nullptr;
+  return fn;
+}
+
 // app_fields_ with no logo loaded: logo-only labels go
 inline void unloaded(AppFrame &f) {
   for (const AppIcon &ic : f.icons)
@@ -161,6 +168,11 @@ inline Canvas compose(const AppFrame &in, int w, int h, const LandSet *set, bool
   unloaded(f);
   for (AppText &t : f.texts)
     t.text = panel_text(t.text);
+  // The backdrop's boxes, under everything
+  for (const AppFill &b : f.fills)
+    for (int y = 0; y < b.h; y++)
+      for (int x = 0; x < b.w; x++)
+        cv.put(b.x + x, b.y + y, rgb565(b.color));
   const AppMap &m = f.map;
   if (m.w > 0) {
     std::vector<uint16_t> buf((size_t) m.w * m.h);
@@ -183,7 +195,14 @@ inline Canvas compose(const AppFrame &in, int w, int h, const LandSet *set, bool
     p.w = p.stride = sk.w;
     p.h = sk.h;
     p.clip = PxBox{0, 0, sk.w, sk.h};
-    sky_paint(p, sk, g_ms);
+    // Kept between frames, as the panel keeps it
+    static std::vector<uint64_t> kept((wx_cache_size() + 7) / 8);
+    static WxCache *cache = nullptr;
+    if (cache == nullptr) {
+      cache = reinterpret_cast<WxCache *>(kept.data());
+      wx_cache_clear(cache);
+    }
+    sky_paint(p, sk, g_ms, cache);
     for (int y = 0; y < sk.h; y++)
       for (int x = 0; x < sk.w; x++)
         cv.put(sk.x + x, sk.y + y, buf[(size_t) y * sk.w + x]);
@@ -226,6 +245,25 @@ inline Canvas compose(const AppFrame &in, int w, int h, const LandSet *set, bool
     for (int i = 0; i < aw * ah; i++)
       if (out[2 * aw * ah + i])
         cv.put(a.x + i % aw, a.y + i / aw, (uint16_t) (out[2 * i] | out[2 * i + 1] << 8));
+  }
+  // Logos, when a loader is set; else their alt words
+  for (const AppIcon &ic : f.icons) {
+    std::vector<uint8_t> img;
+    if (review_icon() == nullptr || !review_icon()(ic, img) || img.size() < (size_t) ic.px * ic.px * 3)
+      continue;
+    const int n = ic.px * ic.px;
+    for (int i = 0; i < n; i++) {
+      const int x = ic.x + i % ic.px, y = ic.y + i / ic.px;
+      if (x < 0 || y < 0 || x >= w || y >= h)
+        continue;
+      const uint16_t s = (uint16_t) (img[2 * i] | img[2 * i + 1] << 8), d = cv.px[(size_t) y * w + x];
+      const uint32_t a = img[2 * n + i];
+      auto mix = [a](int sv, int dv) { return (int) ((sv * a + dv * (255 - a)) / 255); };
+      cv.put(x, y,
+             (uint16_t) (mix(s >> 11, d >> 11) << 11 | mix((s >> 5) & 63, (d >> 5) & 63) << 5 | mix(s & 31, d & 31)));
+    }
+    if (ic.alt >= 0 && (size_t) ic.alt < f.texts.size())
+      f.texts[ic.alt].text.clear();
   }
   // The board's rows, as gd_board lays them out
   if (!f.rows.name.empty() || !f.rows.title.empty() || !f.rows.status.empty()) {

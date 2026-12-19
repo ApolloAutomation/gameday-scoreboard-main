@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "app_board.h"
 #include "apps.h"
 #include "f1.h"
 
@@ -61,6 +62,13 @@ struct F1Host {
   }
 };
 
+// The saved blob: the track scene's switch.
+struct F1Prefs {
+  uint8_t ver{1};
+  uint8_t anim_off{0};  // 1: the full table, no track
+  uint8_t pad[2]{};
+};
+
 class F1App final : public App {
  public:
   enum class Read : uint8_t { HEADER, NEXT, DRIVERS, CONSTRUCTORS, RESULTS, CIRCUIT, ATHLETE, WEATHER, CALENDAR, NONE };
@@ -70,9 +78,17 @@ class F1App final : public App {
   // Out of line, built for size: its members are large.
   F1App();
   Display id() const override { return Display::F1; }
+  void *prefs() override { return &this->prefs_; }
+  size_t prefs_size() const override { return sizeof(F1Prefs); }
+  void setup() override;
+  const char *const *set_keys() const override;
+  // key: f1anim, "1" the track scene, "0" the full table
+  AppSet set(const std::string &key, const std::string &value) override;
+  bool anim_on() const { return this->prefs_.anim_off == 0; }
   const char *const *hosts() const override;
   void state(JsonObject out, int64_t now) const override;
   bool busy(int64_t now) const override;
+  AppContent content(int64_t now) const override;
   uint32_t poll_ms(int64_t now) const override;
   bool request(int64_t now, AppRequest &out) override;
   bool filter(JsonDocument &f) override;
@@ -82,6 +98,14 @@ class F1App final : public App {
   void apply(bool ok, int64_t now) override;
   void frame(int w, int h, int64_t now, AppFrame &out) const override;
   uint32_t redraw_ms() const override { return this->redraw_; }
+  bool cue(AppCue &out) override { return this->cues_.take(out); }
+  void cue_played(AnimKind k) override { this->cues_.played(k); }
+  void shown(bool on) override {
+    if (!on)
+      this->cues_.armed = false;
+  }
+  // The live read as cues see it
+  CueView cue_view() const;
 
   // The screens to rotate now, in order.
   size_t rotation(int64_t now, F1Screen *out, size_t cap) const;
@@ -103,17 +127,23 @@ class F1App final : public App {
   bool live_card_(int64_t now) const;
   int64_t due_(Read r, int64_t now) const;
   void fail_(Host h, int64_t now);
-  void live_frame_(int w, int64_t now, AppFrame &out) const;
+  void live_frame_(int w, int h, int64_t now, AppFrame &out) const;
+  // The track's id and its laps' direction, for the scene
+  uint8_t track_(int64_t now, uint8_t &race, bool live) const;
   void next_frame_(int w, int64_t now, AppFrame &out) const;
   void circuit_frame_(int w, int h, int64_t now, AppFrame &out) const;
   void weather_frame_(int w, int64_t now, AppFrame &out) const;
-  void standings_frame_(const F1Standings &s, int w, int64_t now, AppFrame &out) const;
-  void results_frame_(int w, AppFrame &out) const;
+  void weather_sky_(int w, int h, int64_t now, AppFrame &out) const;
+  // left: the card's seconds to go, for its pages
+  void standings_frame_(const F1Standings &s, int w, int64_t now, uint32_t left, AppFrame &out) const;
+  void results_frame_(int w, int64_t now, AppFrame &out) const;
   // Full screen: the rows spread, the next session big.
   void tall_(F1Screen s, int w, int64_t now, AppFrame &out) const;
   std::string ticker_(int64_t now, std::vector<esphome::gameday::TickerSpan> &spans) const;
   std::string place_(int64_t now) const;
 
+  F1Prefs prefs_;
+  CueTrack cues_;
   F1Live live_;
   F1Schedule sched_, head_sched_, cal_sched_;
   F1Standings drivers_, teams_;
@@ -150,6 +180,7 @@ class F1App final : public App {
   mutable uint32_t redraw_{1000};
   // Rows a card lists: more at full screen
   mutable size_t rows_{kF1Rows};
+  mutable bool tall_now_{false};
 };
 
 }

@@ -153,6 +153,16 @@ St CreatorsApp::status(int i, int64_t now) const {
   return this->stat_[i].st;
 }
 
+espn::AppContent CreatorsApp::content(int64_t now) const {
+  bool wait = false;
+  for (int i = 0; i < this->count_(); i++) {
+    if (this->fresh(i, now))
+      return espn::AppContent::READY;
+    wait = wait || this->stat_[i].st == St::WAIT;
+  }
+  return wait ? espn::AppContent::UNREAD : espn::AppContent::NONE;
+}
+
 bool CreatorsApp::fresh(int i, int64_t now) const {
   const Stat &s = this->stat_[i];
   if (s.n == 0 || s.st == St::NOTFOUND || s.st == St::BAD || s.st == St::NOKEY)
