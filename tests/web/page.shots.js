@@ -336,6 +336,18 @@ test("on the panel row", async ({ page, request }, testInfo) => {
   await shot(page, testInfo, "on-the-panel", page.locator("#onPanel"));
 });
 
+test("rotate displays", async ({ page, request }, testInfo) => {
+  const has = { 3: 0, 5: 1 };
+  await reset(request, { displays: DISPLAYS.map((d) => ({ ...d, has: has[d.id] ?? 2 })), display: 4, display_now: "weather",
+                         flights: HOME, golf: GOLF, nascar: NASCAR, turns: true, turnchosen: true, turnmask: 191, turnsecs: 516,
+                         turns_now: { why: "run", next: "golf" } });
+  await narrow(page, testInfo);
+  await open(page);
+  await expect(page.locator("#turnList")).toBeVisible();
+  await expect(page.locator("#onPanelNow")).toHaveText("Rotating: Weather now, Golf next. Tap one to hold it for 5 minutes.");
+  await shot(page, testInfo, "rotate-displays", page.locator("#onPanel"));
+});
+
 test("golf and nascar cards", async ({ page, request }, testInfo) => {
   await reset(request, { displays: DISPLAYS, display: 5, display_now: "golf", golf: GOLF, nascar: NASCAR });
   await open(page);

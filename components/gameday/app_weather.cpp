@@ -280,6 +280,13 @@ void WeatherApp::state(JsonObject out, int64_t now) const {
     put_s(out, "radar", this->rv_(now) ? "rainviewer" : "iem");
 }
 
+espn::AppContent WeatherApp::content(int64_t now) const {
+  int32_t lat, lon;
+  if (this->fresh_(Read::FORECAST, now))
+    return espn::AppContent::READY;
+  return this->home_(lat, lon) && this->fails_ < kNoDataFails ? espn::AppContent::UNREAD : espn::AppContent::NONE;
+}
+
 bool WeatherApp::lit(int64_t now) const {
   const Alert *a[kAlerts];
   return this->live_alerts_(now, a, kAlerts) > 0 && a[0]->level >= Level::WATCH;

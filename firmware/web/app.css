@@ -431,6 +431,13 @@ details.card[open] > summary .peek:not(.sum) { visibility: hidden; }
 .dbtn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; color: var(--text); }
 .dbtn:hover { border-color: #3a4556; }
 .dbtn.on { background: var(--accent); border-color: var(--accent); color: #041022; font-weight: 700; }
+.onpanel #turnRow { margin-top: 4px; }
+.turnlist { display: grid; gap: 2px; }
+.trow { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 5px 0; }
+.trow label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; }
+.trow input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.trow select { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; font-size: 13px; }
+.trow .tnote { grid-column: 1 / -1; color: var(--muted); font-size: 12px; line-height: 1.35; padding-left: 22px; }
 .card #onPanelNow { margin: 8px 0 0; }
 .card #onPanelMore { margin: 4px 0 0; }
 /* Golf and NASCAR cards */

@@ -142,7 +142,7 @@ The settings, in the order the page shows them:
 
 | Setting | What it does |
 | --- | --- |
-| **On the panel** (Quick settings) | A button for each display: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf**, **NASCAR** and **Creator Stats**. A tap puts it on the panel, from the Clock page too. See [On the panel](#on-the-panel). |
+| **On the panel** (Quick settings) | A button for each display: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf**, **NASCAR** and **Creator Stats**. A tap puts it on the panel, from the Clock page too. Coming in the next release: **Rotate displays** under it moves the board from one display to the next by itself. See [On the panel](#on-the-panel). |
 | **Panel on** (Quick settings) | Turns the panel's lights on or off. |
 | **Brightness** (Quick settings) | Panel brightness, 1 to 255. |
 | **Follow this game** (Quick settings) | Keeps the game on the board instead of moving on. Shown while there's a game to follow. See [Follow this game](#follow-this-game). |
@@ -223,6 +223,31 @@ Under it, **Golf card**, **NASCAR card** and **Creator Stats card** open those c
 
 <figcaption>The On the panel row, with Golf on the panel</figcaption>
 </figure>
+
+#### Rotate displays
+
+:::note[Coming in the next release]
+**Rotate displays**, under the row, moves the main board from one display to the next by itself, like Weather, then F1, then the Scoreboard. The first time you turn it on, every display is ticked, so there's nothing to set up: a display with nothing to show is skipped, like the Flight Tracker before you set a home or with no planes near, Weather with no home, Creator Stats with no accounts or only errors, or F1, Stocks & Crypto, Golf and NASCAR before their first read. A skipped display is read again every few minutes, no more often than it reads on its own, and rejoins once it has something, like planes back overhead or the internet back after an outage. If none of them has anything, the Scoreboard stays up.
+
+With the switch on, a list shows each display with a tick and a time: **15 seconds**, **30 seconds** (where each starts), **1 minute** or **5 minutes**. Untick one to leave it out of the rotation. A note under a display says why it's left out now, like **Skipped: set your home on the Flight Tracker card.**, **Skipped: nothing to show right now.** or **Already in the second area.**, or **Read just before its turn.** for one the panel hasn't read yet. An unticked display has no note.
+
+- **A game you follow comes first.** While it's on, and through its final and anything else that keeps the scoreboard up today, like **Follow this game** or a big play in another game, rotation stops on the Scoreboard. It picks up after the game with the display after the one it left. With the second area showing the **Scoreboard**, the game is already on the panel, so the main board keeps rotating.
+- **Fresh figures without extra reads.** Each display reads only as often as it does when it's up on its own, starting about 20 seconds before its turn (from the start of a 15-second turn), so its turn starts with fresh figures. One that hasn't read in time waits for the next lap, and displays not read yet take turns reading, so one that can't be reached doesn't hold up the rest.
+- **A tap holds a display.** Tapping a display in the row, or picking one under **Showing** or in Home Assistant, puts it up for 5 minutes, then rotation goes on. The line under the row says **Holding Weather until 3:42 PM, then rotating again.**, with **Resume now** to go on at once. A hold doesn't light a dark panel or beat the night hours' clock, and the line says so, like **Weather is picked until 3:42 PM, but the panel stays dark: Off or dim is on.**
+- **Celebrations finish.** The next display waits for a celebration or a splash on the panel to end.
+- **Night hours and Off or dim work as before.** At night only a display with something on, like an F1 session or a NASCAR race, gets a turn, and with none the clock shows. With **Off or dim**, only a display that lights the panel, like planes overhead or a weather warning, gets a turn, and with none the panel goes dark or dims as it does now. The panel keeps checking the others in turn, so planes coming near still light it. **Panel on** off keeps the panel dark either way.
+- **The Scoreboard page only.** Rotation waits while the panel shows its Clock page, and for up to 30 seconds after a restart or a team change while the scoreboard reads; the line says **Rotation starts in a moment, once the scoreboard has read.**
+- Weather starts at its first screen each turn, so a short time may not reach them all; F1 carries on through its cards by the clock. Give either **1 minute** or **5 minutes** to see more of them.
+
+The line under the row says what the rotation does now, like **Rotating: Weather now, F1 next. Tap one to hold it for 5 minutes.**, **A game you follow is on, so the scoreboard stays up. Rotation picks up after it.**, **Night hours: the clock is up, and rotation picks up after them.** **Nothing to show on the ticked displays, so the scoreboard is up.** or, with none ticked, **No display is ticked, so the scoreboard is up.** Home Assistant has the switch as **Rotate Displays**, and what the main board shows as **Showing**. See [What you get in Home Assistant](/using/home-assistant/#what-you-get-in-home-assistant).
+
+<figure class="page-shot">
+
+![Rotate displays in Quick settings](../../../assets/page/page-rotate-displays.png)
+
+<figcaption>Rotate displays on, with NASCAR left out and Weather up</figcaption>
+</figure>
+:::
 
 ### The second area
 

@@ -58,7 +58,13 @@
     "come after kSetKeys and only when displays has 3; flyhome=none clears the place too.",
     "weather (Weather, display 4) holds its settings: ticker, 1 when the National Weather Service's",
     "warnings lead every display's ticker (wxticker=0 or 1, only when displays has 4), and units,",
-    "imperial in the US time zones alone. Its home is the Flight Tracker's, set with flyhome."
+    "imperial in the US time zones alone. Its home is the Flight Tracker's, set with flyhome.",
+    "turns is Rotate displays (turns=1 on, anything else off). turnlist lists each display the",
+    "firmware has as [id, 1 when in the rotation, its seconds], from the displays list's turn and",
+    "secs. The first turns=1 ticks every display unless a turnshow=<id>,<0|1> came first; turnsec=",
+    "<id>,<15|30|60|300> sets one's time. turnchosen, turnmask and turnsecs (start only) are the",
+    "saved flag, the mask and the 2-bit codes (0 30 s, 1 15 s, 2 1 min, 3 5 min). display_pick is",
+    "the saved display; a pick while rotating holds it, so display is the pick too."
   ],
   "base": {
     "team": "nfl:6", "team_league": "nfl", "mode": 0, "rotate": 1, "lockon": 15, "release": 30, "collide": 0,
@@ -69,7 +75,7 @@
     "visit": false, "standing": 0,
     "idle": 0, "idledim": 0, "night": false, "nightstart": "22:00", "nightend": "07:00", "nightbri": 20,
     "bets": [], "props": [], "players": [], "split": 0, "splitteam": "", "clocksize": 0, "textsize": 0,
-    "display": 0, "full": false, "sportview": 0, "areadetail": false
+    "display": 0, "full": false, "sportview": 0, "areadetail": false, "turns": false
   },
   "cases": [
     {"name": "mode 5 is Live games", "set": [["mode", "5"]], "expect": {"mode": 5}},
@@ -414,6 +420,24 @@
     {"name": "the main display refuses one the firmware lacks", "set": [["display", "1"]], "expect": {"display": 0}},
     {"name": "the main display takes one the firmware has", "start": {"displays": [0, 1]}, "set": [["display", "1"]], "expect": {"display": 1}},
     {"name": "the main display goes back to Game Day", "start": {"displays": [0, 3], "display": 3}, "set": [["display", "0"]], "expect": {"display": 0}},
+    {"name": "Rotate displays starts off, each display at 30 seconds", "start": {"displays": [0, 1, 4]}, "set": [["full", "0"]], "expect": {"turns": false, "turnlist": [[0, 0, 30], [1, 0, 30], [4, 0, 30]]}},
+    {"name": "the first Rotate displays on ticks every display", "start": {"displays": [0, 1, 4, 7]}, "set": [["turns", "1"]], "expect": {"turns": true, "turnlist": [[0, 1, 30], [1, 1, 30], [4, 1, 30], [7, 1, 30]]}},
+    {"name": "Rotate displays on again keeps the owner's ticks", "start": {"displays": [0, 1, 4], "turnchosen": true, "turnmask": 2}, "set": [["turns", "1"]], "expect": {"turns": true, "turnlist": [[0, 0, 30], [1, 1, 30], [4, 0, 30]]}},
+    {"name": "Rotate displays off keeps the ticks", "start": {"displays": [0, 1], "turns": true, "turnchosen": true, "turnmask": 3}, "set": [["turns", "0"]], "expect": {"turns": false, "turnlist": [[0, 1, 30], [1, 1, 30]]}},
+    {"name": "Rotate displays is on for 1 alone", "set": [["turns", "yes"]], "expect": {"turns": false}},
+    {"name": "a tick takes a display out of the rotation", "start": {"displays": [0, 1, 4], "turns": true, "turnchosen": true, "turnmask": 19}, "set": [["turnshow", "4,0"]], "expect": {"turnlist": [[0, 1, 30], [1, 1, 30], [4, 0, 30]]}},
+    {"name": "a tick before the first on counts as chosen", "start": {"displays": [0, 1, 4]}, "set": [["turnshow", "1,1"], ["turns", "1"]], "expect": {"turns": true, "turnlist": [[0, 0, 30], [1, 1, 30], [4, 0, 30]]}},
+    {"name": "a tick refuses a display the firmware lacks", "start": {"displays": [0, 1]}, "set": [["turnshow", "3,1"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 30]]}},
+    {"name": "a tick refuses anything but 0 or 1", "start": {"displays": [0, 1]}, "set": [["turnshow", "1,2"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 30]]}},
+    {"name": "a tick refuses a display past the count", "start": {"displays": [0, 1]}, "set": [["turnshow", "9,1"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 30]]}},
+    {"name": "a tick refuses a leading zero", "start": {"displays": [0, 1]}, "set": [["turnshow", "01,1"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 30]]}},
+    {"name": "each display keeps its own time", "start": {"displays": [0, 1, 4]}, "set": [["turnsec", "4,15"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 30], [4, 0, 15]]}},
+    {"name": "a display's time can be 5 minutes", "start": {"displays": [0, 1]}, "set": [["turnsec", "1,300"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 300]]}},
+    {"name": "a display's time refuses 45 seconds", "start": {"displays": [0, 1], "turnsecs": 8}, "set": [["turnsec", "1,45"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 60]]}},
+    {"name": "a display's time refuses a display the firmware lacks", "start": {"displays": [0, 1]}, "set": [["turnsec", "2,60"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 30]]}},
+    {"name": "a display's time refuses text after the number", "start": {"displays": [0, 1]}, "set": [["turnsec", "1,60s"]], "expect": {"turnlist": [[0, 0, 30], [1, 0, 30]]}},
+    {"name": "a pick while rotating holds it and is saved", "start": {"displays": [0, 1, 4], "turns": true, "turnchosen": true, "turnmask": 19}, "set": [["display", "4"]], "expect": {"display": 4, "display_pick": 4, "turns": true}},
+    {"name": "Rotate displays applies before a pick in the same request", "start": {"displays": [0, 4]}, "set": [["display", "4"], ["turns", "1"]], "expect": {"display": 4, "display_pick": 4, "turns": true, "turnlist": [[0, 1, 30], [4, 1, 30]]}},
     {"name": "the main display refuses 4", "start": {"displays": [0, 1, 2, 3]}, "set": [["display", "4"]], "expect": {"display": 0}},
     {"name": "the main display refuses a word", "start": {"displays": [0, 1], "display": 1}, "set": [["display", "abc"]], "expect": {"display": 1}},
     {"name": "the main display refuses nothing", "start": {"displays": [0, 1], "display": 1}, "set": [["display", ""]], "expect": {"display": 1}},

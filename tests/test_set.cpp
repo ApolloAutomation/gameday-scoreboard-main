@@ -59,6 +59,9 @@ struct Settings {
   // The main area's display, and the ones the firmware has
   int display{0};
   uint16_t displays{kGameDayOnly};
+  // Rotate displays: SplitPrefs' turns, turn_mask, turn_secs
+  bool turns{false}, turnchosen{false};
+  int turnmask{0}, turnsecs{0};
   int clocksize{0}, textsize{0}, sportview{0};
   bool areadetail{false};
   uint8_t team_league{0};
@@ -150,6 +153,10 @@ void load(Settings &s, JsonObjectConst o) {
   num("watchstay", s.watchstay);
   num("split", s.split);
   num("display", s.display);
+  flag("turns", s.turns);
+  flag("turnchosen", s.turnchosen);
+  num("turnmask", s.turnmask);
+  num("turnsecs", s.turnsecs);
   if (o["displays"].is<JsonArrayConst>()) {
     s.displays = 0;
     for (auto d : o["displays"].as<JsonArrayConst>())
@@ -384,9 +391,26 @@ void apply(Settings &s, const SetOp &op) {
       if (split_allowed(op.value, s.displays))
         s.split = op.value;
       break;
-    case SetKind::MAIN_DISPLAY:  // set_display: the same
+    case SetKind::MAIN_DISPLAY:  // set_display: the same; rotating, it holds
       if (display_has(s.displays, op.value))
         s.display = op.value;
+      break;
+    case SetKind::TURNS:  // set_turns: the first on ticks every display
+      if (op.on && !s.turns && !s.turnchosen) {
+        s.turnmask = s.displays;
+        s.turnchosen = true;
+      }
+      s.turns = op.on;
+      break;
+    case SetKind::TURN_SHOW:  // set_turn_show: never a display it lacks
+      if (display_has(s.displays, op.value)) {
+        s.turnmask = op.on ? s.turnmask | (1 << op.value) : s.turnmask & ~(1 << op.value);
+        s.turnchosen = true;
+      }
+      break;
+    case SetKind::TURN_SECS:
+      if (display_has(s.displays, op.value))
+        s.turnsecs = turn_secs_with((uint16_t) s.turnsecs, op.value, op.slot);
       break;
     case SetKind::CLOCK_SIZE: s.clocksize = op.value; break;
     case SetKind::TEXT_SIZE: s.textsize = op.value; break;
@@ -492,6 +516,18 @@ void state_doc(const Settings &s, JsonDocument &doc) {
   doc["full"] = s.full;
   doc["split"] = s.split;
   doc["display"] = s.display;
+  doc["display_pick"] = s.display;
+  doc["turns"] = s.turns;
+  // Per display: id, ticked, seconds
+  JsonArray turnlist = doc["turnlist"].to<JsonArray>();
+  for (int d = 0; d < kDisplayCount; d++) {
+    if (!display_has(s.displays, d))
+      continue;
+    JsonArray e = turnlist.add<JsonArray>();
+    e.add(d);
+    e.add((s.turnmask >> d) & 1);
+    e.add(turn_secs((uint16_t) s.turnsecs, d));
+  }
   doc["clocksize"] = s.clocksize;
   doc["textsize"] = s.textsize;
   doc["sportview"] = s.sportview;
@@ -770,7 +806,8 @@ void test_parse_set() {
     bool known = parse_set(key, "1", op, kFavMax) || parse_set(key, "nfl:6", op, kFavMax) ||
                  parse_set(key, "", op, kFavMax) || parse_set(key, "07:00", op, kFavMax) ||
                  parse_set(key, "1,nfl,6,ml,", op, kFavMax) || parse_set(key, "nfl,3918298,2,ALLEN", op, kFavMax) ||
-                 parse_set(key, "nfl,3918298", op, kFavMax) ||
+                 parse_set(key, "nfl,3918298", op, kFavMax) || parse_set(key, "1,1", op, kFavMax) ||
+                 parse_set(key, "1,30", op, kFavMax) ||
                  parse_set(key, "0,nfl,3918298,2,ALLEN,td,yes,", op, kFavMax);
     SCHECK(known, "kSetKeys has %s but parse_set refuses every value", key);
   }

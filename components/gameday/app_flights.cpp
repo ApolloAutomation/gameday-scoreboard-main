@@ -410,6 +410,13 @@ bool FlightsApp::home(int32_t &lat_e4, int32_t &lon_e4, std::string *place) cons
   return true;
 }
 
+espn::AppContent FlightsApp::content(int64_t now) const {
+  if (this->lit(now))
+    return espn::AppContent::READY;
+  return prefs_home(this->prefs_).valid() && !this->capped_() && this->fails_ < kNoDataFails ? espn::AppContent::UNREAD
+                                                                                              : espn::AppContent::NONE;
+}
+
 bool FlightsApp::lit(int64_t now) const {
   return prefs_home(this->prefs_).valid() && this->got_s_ != 0 && now - this->got_s_ <= kOldS && this->near_.n > 0;
 }

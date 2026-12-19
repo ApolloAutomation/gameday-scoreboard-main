@@ -206,6 +206,8 @@
         <div class="dispbtns" id="dispBtns" role="group" aria-labelledby="onPanelTitle"></div>
         <p class="hint" id="onPanelNow" role="status"></p>
         <p class="hint" id="onPanelMore" hidden></p>
+        <div class="ctl" id="turnRow" hidden><label>Rotate displays<small>The panel moves from one display to the next by itself. A live game you follow takes the panel until it's over, and a display with nothing to show is skipped.</small></label><button class="sw" data-set="turns" aria-label="Rotate displays"></button></div>
+        <div class="turnlist" id="turnList" role="group" aria-label="Displays in the rotation" hidden></div>
       </div>
       <div class="qcols">
         <div class="qcol">
@@ -655,6 +657,7 @@
     nightstart: String, nightend: String,
     watch: (v) => v === "1", watchstay: Number, watchmine: (v) => v === "1",
     split: Number, splitteam: (v) => (v && v !== "none" ? ref(v) : {}), display: Number, full: (v) => v === "1",
+    turns: (v) => v === "1",
     flyhome: String, flyplace: String, flyradius: String, flyreceiver: String, wxticker: (v) => v === "1", golftour: String,
     golfanim: (v) => v === "1", nascaranim: (v) => v === "1",
     live: (v) => v.split(",").filter(Boolean),
@@ -1608,7 +1611,8 @@
       toScoreboardPage();
       return;
     }
-    if (v === "Scoreboard" && mainDisplay() !== 0) setGD({ display: "0" });
+    // Rotating, a Scoreboard tap holds it too
+    if (v === "Scoreboard" && (mainDisplay() !== 0 || (S && S.turns))) setGD({ display: "0" });
     if (showing && v !== page) post(showing.ent.id, "set", { option: v });
   };
   const renderShowing = () => {
@@ -3430,6 +3434,81 @@
     [CREATORS_ID, "crCard", "Creator Stats", "your accounts"]];
   // "A, B and C"
   const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a.join(""));
+  // Rotate displays: what the rotation does now
+  const turnsLine = (tn, cur) => {
+    const name = displayName(cur) || "The scoreboard";
+    const next = (((S && S.displays) || []).find((d) => d.key === tn.next) || {}).name;
+    if (tn.why === "hold") {
+      const at = tn.until ? new Date(tn.until * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+      const held = name + (at ? " is picked until " + at : " is picked for a few minutes");
+      if (S.dark) return held + ", but the panel stays dark: Off or dim is on.";
+      if (S.display_now === "clock") return held + ", but the clock is up for the night hours.";
+      return "Holding " + name + (at ? " until " + at : " for a few minutes") + ", then rotating again.";
+    }
+    if (tn.why === "live") return "A game you follow is on, so the scoreboard stays up. Rotation picks up after it.";
+    if (S.dark) return "The panel is dark: Off or dim is on, and nothing in the rotation has something happening now. It lights up when one does.";
+    if (tn.why === "night") return "Night hours: the clock is up, and rotation picks up after them.";
+    if (tn.why === "dim") return "Off or dim is on, so the panel rotates only through displays with something happening now.";
+    if (tn.why === "wait") return "Rotation starts in a moment, once the scoreboard has read.";
+    if (tn.why === "none") return (((S && S.displays) || []).some((d) => d.turn) ? "Nothing to show on the ticked displays" : "No display is ticked") + ", so the scoreboard is up. Tap one to hold it for 5 minutes.";
+    return "Rotating: " + name + " now" + (next && next !== name ? ", " + next + " next" : "") + ". Tap one to hold it for 5 minutes.";
+  };
+  const TURN_SECS = [[15, "15 seconds"], [30, "30 seconds"], [60, "1 minute"], [300, "5 minutes"]];
+  // Why a display is skipped or read early; "" none
+  const turnNote = (d) => {
+    if (splitShows() === 5 + d.id) return "Already in the second area.";
+    if (!d.turn) return "";
+    if (d.id === 0) return S.full && S.split_at ? "Left out while Full screen is on; a live game still takes the panel." : "";
+    if (d.id === FLIGHTS_ID && S.flights && !S.flights.home) return "Skipped: set your home on the Flight Tracker card.";
+    if (d.id === WX_ID && S.weather && !S.weather.home) return "Skipped: set your home on the Weather card.";
+    if (d.id === CREATORS_ID && S.creators && !(S.creators.list || []).length) return "Skipped: add accounts on the Creator Stats card.";
+    return d.has === 0 ? "Skipped: nothing to show right now." : d.has === 1 ? "Read just before its turn." : "";
+  };
+  // A tick or time shows before the next read
+  const patchTurn = (id, v) => {
+    for (const doc of [D, S]) {
+      const d = ((doc && doc.displays) || []).find((x) => x.id === id);
+      if (d) Object.assign(d, v);
+    }
+    renderTurns();
+  };
+  let turnKey = "";
+  const renderTurns = () => {
+    const list = (S && S.displays) || [];
+    const box = $("#turnList");
+    $("#turnRow").hidden = !S || S.turns === undefined || list.length < 2;
+    box.hidden = $("#turnRow").hidden || !S.turns;
+    if (box.hidden) return;
+    const key = list.map((d) => d.id + ":" + d.name).join("|");
+    if (turnKey !== key) {
+      turnKey = key;
+      box.innerHTML = "";
+      for (const d of list) {
+        const r = el("div", "trow");
+        r.dataset.id = d.id;
+        const lab = el("label");
+        const cb = el("input");
+        cb.type = "checkbox";
+        lab.append(cb, " " + d.name);
+        const sel = el("select");
+        sel.setAttribute("aria-label", d.name + ": time on the panel");
+        for (const [v, t] of TURN_SECS) sel.add(new Option(t, String(v)));
+        cb.onchange = () => { patchTurn(d.id, { turn: cb.checked }); setGD({ turnshow: d.id + "," + (cb.checked ? 1 : 0) }); };
+        sel.onchange = () => { patchTurn(d.id, { secs: Number(sel.value) }); setGD({ turnsec: d.id + "," + sel.value }); };
+        r.append(lab, sel, el("small", "tnote"));
+        box.appendChild(r);
+      }
+    }
+    for (const r of box.children) {
+      const d = list.find((x) => x.id === Number(r.dataset.id)) || {};
+      r.querySelector("input").checked = !!d.turn;
+      const sel = r.querySelector("select");
+      if (document.activeElement !== sel) sel.value = String(d.secs || 30);
+      const note = r.querySelector(".tnote");
+      note.textContent = turnNote(d);
+      note.hidden = !note.textContent;
+    }
+  };
   let dispKey = "";
   const renderOnPanel = () => {
     const list = (S && S.displays) || [];
@@ -3451,10 +3530,20 @@
     const onPage = !page || page === "Scoreboard";
     const cur = mainDisplay();
     row.querySelectorAll("button").forEach((b) => setOn(b, onPage && Number(b.dataset.id) === cur, "aria-pressed"));
-    $("#onPanelNow").textContent = !onPage ? "The panel shows its " + page + " page now. Tap one to put it on the panel instead."
+    const now = $("#onPanelNow");
+    const tn = S.turns ? S.turns_now || {} : null;
+    now.textContent = !onPage ? "The panel shows its " + page + " page now. Tap one to put it on the panel instead."
+      : tn ? turnsLine(tn, cur)
       : S.dark ? darkLine((list.find((d) => d.id === cur) || {}).key) + " Tap one to switch the panel to it."
       : cur !== 0 && S.display_now === "clock" ? "The clock is up for the night hours, and " + displayName(cur) + " comes back after them."
         : "What the main board shows. Tap one to switch the panel to it.";
+    if (onPage && tn && tn.why === "hold") {
+      const a = el("a", null, "Resume now");
+      a.href = "#";
+      a.onclick = (ev) => { ev.preventDefault(); setGD({ turns: 1 }); toast("Rotating again"); };
+      now.append(" ", a);
+    }
+    renderTurns();
     const more = $("#onPanelMore");
     const links = CARD_LINKS.filter((c) => hasDisplay(c[0]));
     const mk = links.map((c) => c[1]).join("|");

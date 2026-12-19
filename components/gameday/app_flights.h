@@ -83,6 +83,7 @@ class FlightsApp final : public espn::App {
   bool home(int32_t &lat_e4, int32_t &lon_e4, std::string *place) const override;
   // Planes on screen keep Off or dim lit.
   bool lit(int64_t now) const override;
+  espn::AppContent content(int64_t now) const override;
   bool own_backoff() const override { return true; }
   void ended(const espn::AppResult &r) override {
     this->status_ = r.status;

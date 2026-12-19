@@ -35,6 +35,7 @@ constexpr const char *kSetKeys[] = {"follow",    "team",       "mode",      "rot
                                     "anim",      "watch",     "watchstay",  "watchmine", "standing", "clocksize",  "textsize",
                                     "sportview", "idle",      "idledim",    "night",     "nightstart", "nightend", "nightbri",
                                     "betdel",    "bet",        "propdel",   "prop",     "playerdel",  "player",
+                                    "turnshow",  "turnsec",    "turns",
                                     "display",   "splitteam",  "split",     "full",     "areadetail"};
 
 // LIVE (5) follows live games in the leagues of the live mask; modes 1-3 are
@@ -310,6 +311,9 @@ enum class SetKind : uint8_t {
   LEAD,         // on, game leaders during play
   LIVE_ODDS,    // on, chance to win or live line
   OTHERS,       // on, other live scores in the league
+  TURNS,        // on: Rotate displays
+  TURN_SHOW,    // value a Display, on: in the rotation
+  TURN_SECS,    // value a Display, slot its turn_code
 };
 
 struct TeamRef {
@@ -725,6 +729,25 @@ inline bool parse_set(const std::string &k, const std::string &v, SetOp &op, siz
     op.kind = SetKind::MAIN_DISPLAY;
     op.value = read_choice(v, kDisplayCount);
     return op.value >= 0;
+  }
+  if (k == "turns")
+    return on(SetKind::TURNS);
+  if (k == "turnshow" || k == "turnsec") {
+    // "<display>,<0|1>" or "<display>,<15|30|60|300>"
+    const size_t comma = v.find(',');
+    if (comma == std::string::npos)
+      return false;
+    const std::string what = v.substr(comma + 1);
+    op.value = read_choice(v.substr(0, comma), kDisplayCount);
+    if (k == "turnshow") {
+      op.kind = SetKind::TURN_SHOW;
+      op.on = what == "1";
+      return op.value >= 0 && (what == "0" || what == "1");
+    }
+    op.kind = SetKind::TURN_SECS;
+    const int code = what == "15" ? 1 : what == "30" ? 0 : what == "60" ? 2 : what == "300" ? 3 : -1;
+    op.slot = (uint8_t) code;
+    return op.value >= 0 && code >= 0;
   }
   if (k == "clocksize" || k == "textsize") {
     op.kind = k == "clocksize" ? SetKind::CLOCK_SIZE : SetKind::TEXT_SIZE;

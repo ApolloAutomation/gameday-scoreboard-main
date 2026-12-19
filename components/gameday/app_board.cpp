@@ -442,6 +442,19 @@ void BoardApp::reset_reads_() {
   this->disarm_();
 }
 
+AppContent BoardApp::content(int64_t now) const {
+  LbCard c[5];
+  if (this->rotation(now, c, 5) > 0)
+    return AppContent::READY;
+  if (this->fails_ >= 3)
+    return AppContent::NONE;
+  // The calendar's next event, before calling it empty
+  const bool cal = this->ok_[(int) Read::HEADER] != 0 && this->needs_calendar_() &&
+                   (this->ok_[(int) Read::CALENDAR] == 0 ||
+                    (this->cal_pass_ == 1 && this->ok_[(int) Read::CALENDAR] >= this->last_[(int) Read::CALENDAR]));
+  return this->ok_[(int) Read::HEADER] == 0 || cal ? AppContent::UNREAD : AppContent::NONE;
+}
+
 void BoardApp::shown(bool on) {
   if (!on)
     this->disarm_();

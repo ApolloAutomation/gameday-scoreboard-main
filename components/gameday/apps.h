@@ -28,6 +28,7 @@
 #include "source_hockeytech.h"
 #include "source_mlbstats.h"
 #include "timezones.h"
+#include "turns.h"
 
 namespace espn {
 
@@ -36,6 +37,7 @@ enum class Display : uint8_t { GAMEDAY = 0, F1 = 1, MARKETS = 2, FLIGHTS = 3, WE
 constexpr int kDisplayCount = 8;
 static_assert(kGameSourceCount + kDisplayCount - 1 == kSourceCount, "a Source per display but Game Day");
 static_assert(kHealthApps == kDisplayCount - 1, "the health block has a slot per display but Game Day");
+static_assert(kDisplayCount <= kTurnSlots, "the saved turn times hold 8");
 
 // The state document's and the set keys' names.
 inline const char *display_key(Display d) {
@@ -657,6 +659,8 @@ class App {
   virtual bool busy(int64_t /*now*/) const { return false; }
   // Off or dim alone; busy unless overridden.
   virtual bool lit(int64_t now) const { return this->busy(now); }
+  // Rotate displays skips one with nothing to show.
+  virtual AppContent content(int64_t /*now*/) const { return AppContent::READY; }
 
   // From one read's start to the next; 0 is now.
   virtual uint32_t poll_ms(int64_t now) const = 0;

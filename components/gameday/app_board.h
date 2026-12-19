@@ -113,6 +113,7 @@ class BoardApp : public App {
   void frame(int w, int h, int64_t now, AppFrame &out) const override;
   uint32_t redraw_ms() const override { return this->redraw_; }
   void shown(bool on) override;
+  AppContent content(int64_t now) const override;
   bool cue(AppCue &out) override;
   void cue_played(AnimKind k) override;
   bool anim_on() const { return this->prefs_.anim_off == 0; }

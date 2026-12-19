@@ -160,6 +160,10 @@ On two rows of two, and three or four panels in a row, pick **NASCAR** under **S
 
 In the [night hours](/using/brightness-and-clock/#night-hours) the clock takes the NASCAR display's place, unless a race is on: then NASCAR stays up while the panel keeps reading it, through five hours from the start even when ESPN's answers are slow to come. With the **Idle display** on **Off or dim** and NASCAR on the board, the panel goes dark or dim and lights up while a race is on.
 
+:::note[Coming in the next release]
+With [Rotate displays](/using/device-page/#rotate-displays) on, NASCAR is skipped until it has read a race, the next one or the last winner, and at night it gets a turn only while a race is on.
+:::
+
 ### How often it reads
 
 The race as often as the [racing board](#how-often-it-updates): every 30 seconds during the race and less often between races. The series' schedule only after a race or with no race listed, then every 6 hours, or 15 minutes after a failed read. Both come from ESPN, and wait while ESPN turns the panel away. After three failed reads the ticker starts with "Can't reach ESPN right now". When your team is the NASCAR Cup Series too, one read serves both.
