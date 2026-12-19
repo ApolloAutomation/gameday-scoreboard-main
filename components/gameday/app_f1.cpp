@@ -671,6 +671,14 @@ void F1App::apply(bool ok, int64_t now) {
   }
 }
 
+AppContent F1App::content(int64_t now) const {
+  F1Screen s[8];
+  if (this->rotation(now, s, 8) > 0)
+    return AppContent::READY;
+  return this->ok_[(int) Read::HEADER] == 0 && this->ok_[(int) Read::NEXT] == 0 ? AppContent::UNREAD
+                                                                                 : AppContent::NONE;
+}
+
 bool F1App::busy(int64_t now) const {
   const int64_t heard = this->ok_[(int) Read::HEADER];
   const bool fresh = heard != 0 && now - heard < 15 * 60;

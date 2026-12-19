@@ -73,6 +73,7 @@ class F1App final : public App {
   const char *const *hosts() const override;
   void state(JsonObject out, int64_t now) const override;
   bool busy(int64_t now) const override;
+  AppContent content(int64_t now) const override;
   uint32_t poll_ms(int64_t now) const override;
   bool request(int64_t now, AppRequest &out) override;
   bool filter(JsonDocument &f) override;

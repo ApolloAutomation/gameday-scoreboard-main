@@ -57,6 +57,7 @@ class CreatorsApp final : public espn::App {
   bool secret(const std::string &key) const override { return key == "crytkey"; }
   void state(JsonObject out, int64_t now) const override;
   void shown(bool on) override { this->on_ = on; }
+  espn::AppContent content(int64_t now) const override;
   uint32_t poll_ms(int64_t now) const override;
   uint32_t night_poll_ms(int64_t now) const override { return this->off_poll_ms_(now); }
   uint32_t idle_poll_ms(int64_t now) const override { return this->off_poll_ms_(now); }

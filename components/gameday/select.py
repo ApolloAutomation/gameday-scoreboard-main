@@ -10,10 +10,11 @@ CONF_GAMEDAY_ID = "gameday_id"
 GamedaySelect = gameday_ns.class_("GamedaySelect", select.Select, cg.Component)
 SelectType = gameday_ns.enum("SelectType", is_class=True)
 # Favorites and the timezone are set from the device page (/gameday/set) and
-# have no entity; only the two selects worth having in Home Assistant remain.
+# have no entity; Home Assistant keeps these selects.
 SELECT_TYPES = {
     "team": SelectType.TEAM,
     "mode": SelectType.MODE,
+    "showing": SelectType.SHOWING,
 }
 MODE_OPTIONS = [
     "My team",
@@ -23,6 +24,17 @@ MODE_OPTIONS = [
     "Favorite teams",
     "Live games",
 ]  # must match gameday.cpp
+# The main board's display: display_name in apps.h, in Display order
+DISPLAY_OPTIONS = [
+    "Scoreboard",
+    "F1",
+    "Stocks & Crypto",
+    "Flight Tracker",
+    "Weather",
+    "Golf",
+    "NASCAR",
+    "Creator Stats",
+]
 
 CONFIG_SCHEMA = (
     select.select_schema(GamedaySelect)
@@ -43,11 +55,13 @@ async def to_code(config):
     # Compare the plain string: codegen enum members are MockObj placeholders
     # and comparing them with == is always truthy.
     kind = config[CONF_TYPE]
-    options = team_options() if kind == "team" else MODE_OPTIONS
+    options = team_options() if kind == "team" else DISPLAY_OPTIONS if kind == "showing" else MODE_OPTIONS
     await select.register_select(var, config, options=options)
     cg.add(var.set_type(SELECT_TYPES[kind]))
     cg.add(var.set_parent(parent))
     if kind == "team":
         cg.add(parent.set_team_select(var))
+    elif kind == "showing":
+        cg.add(parent.set_showing_select(var))
     else:
         cg.add(parent.set_mode_select(var))
