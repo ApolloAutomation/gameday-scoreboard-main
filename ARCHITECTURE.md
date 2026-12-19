@@ -381,7 +381,8 @@ older blobs read off, unticked, 30 s each): `turns` (`kTurnsOn`, and
 (a bit per `Display`) and `turn_secs` (2 bits each, `turn_code`: 30, 15, 60
 or 300 s). The first on ticks every display the firmware has. In memory,
 `Turns` holds the display up (`cur`), the one a live game interrupted
-(`back`), the one reading ahead (`warm`) and a pick's hold. `turns_tick_`
+(`back`), the one up next reading ahead (`warm`), the one reading to
+join or rejoin (`probe`) and a pick's hold. `turns_tick_`
 runs first in `idle_tick_`, each second, and only moves `cur`;
 `main_display_()` returns it while the rotation is on, so every reader of
 "what the main board shows" (`idle_update_`, `a2_compute_`, the state
@@ -392,24 +393,33 @@ screen beside an area, since each Scoreboard turn would relayout and
 reset the area's reads), which have something to show (`App::content`:
 `READY`, `UNREAD` when it can't tell until it reads, `NONE`), and, under the
 night hours or Off or dim, which are `busy` or `lit`. In priority order:
-parked (the demo, no clock, the boot hold, a relayout due, the Clock page:
-nothing moves); a pick's 5-minute hold (`turns_hold`, from `set_display` and
+parked (the demo, no clock, the board's first read for at most
+`kTurnBoardMs`, a relayout due, the Clock page: nothing moves); a pick's 5-minute hold (`turns_hold`, from `set_display` and
 the remote's numbered buttons, which hold the Scoreboard; `turns=1` while on
 ends it); a live game (`idle_busy_` or the board's splash, unless the
 second area shows the Scoreboard: the Scoreboard, resuming after `back`);
 nothing to show (the night clock or the dim panel as before, else the
-Scoreboard while one unread display at a time reads ahead); else the next
+Scoreboard); else the next
 ready display in `Display` order once the turn's time is up, or after 3 s
 when the one up has nothing any more. A scene or splash on the board defers
 any move. Reads stay on each display's own timestamps, so a display seen
 part of the time never reads more than one always up: in the last 20 s of
 a turn (`kTurnWarmMs`), the next display counts as on screen
 (`app_reading_`: `shown(true)`, `start_app_job_` tries it first, and
-`board_share_`), so its turn starts fresh, and the host tests run each
+`board_share_`), so its turn starts fresh. Outside a live game, `turns_probe`
+gives one more display a 20 s window the same way: unread ones back to
+back in turn, so one that never answers can't starve the rest; under the
+night hours or Off or dim every display not lit or busy back to back, so
+planes can light the panel; otherwise a `NONE` display (failing, capped, empty)
+one window every `kTurnProbeMs`, so it rejoins when it has something. At
+night the probe reads on `night_poll_ms` (`app_night_`), as a display behind
+the clock does. F1 and Golf/NASCAR stay `UNREAD` until their follow-up read
+(Jolpica's next race, the calendar) has been tried, and the host tests run each
 display 30 s in every 120 s against always on (`test_rotation`). Set keys
 `turnshow`, `turnsec` and `turns` come before `display` in `kSetKeys`, so
 a request with all of them holds the pick. The state document adds
-`turns`, `turns_now` (`why`: run, live, hold, night, dim, page or none;
+`turns`, `turns_now` (`why`: run, live, hold, night, dim, page, wait or none,
+wait being parked with the Scoreboard page up;
 `next`; a hold's `until`) and each display's `turn`, `secs` and `has`. Home
 Assistant gets a template switch, **Rotate Displays**, and a `gameday`
 select of type `showing` (`DISPLAY_OPTIONS` in `select.py`, `display_name`
