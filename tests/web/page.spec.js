@@ -6484,6 +6484,22 @@ test("the arcade starts once, says so, and the page comes back with Pulse", asyn
   await expect(page.locator("#conn")).toHaveClass(/\bon\b/);
 });
 
+test("a start already running elsewhere keeps the button waiting", async ({ page, request }) => {
+  await reset(request);
+  await page.goto("/");
+  await expect(page.locator("#arcadeGo")).toBeEnabled();
+  // Home Assistant pressed it; the page hasn't seen it yet
+  await reset(request, { arcade: 1 });
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#arcadeGo").click();
+  await expect(page.locator("#toast")).toHaveText("The arcade is already starting");
+  await expect(page.locator("#arcadeGo")).toBeDisabled();
+  await expect(page.locator("#arcadeGo")).toHaveText("Starting");
+  await expect(page.locator("#gone")).toContainText("Starting the arcade");
+  await reset(request, { arcade: 1 }, ["down"]);
+  await expect(page.locator("#gone")).toContainText("The panel is running the arcade", { timeout: 10000 });
+});
+
 test("an arcade download that fails leaves the page on Pulse", async ({ page, request }) => {
   await reset(request);
   await page.goto("/");

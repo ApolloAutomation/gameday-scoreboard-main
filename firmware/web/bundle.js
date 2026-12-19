@@ -1458,10 +1458,11 @@ renderArcade();
 let r = null;
 try { r = await fetch("/gameday/action?do=arcade", { method: "POST" }); } catch (_) {}
 if (r && r.ok) { arcadeWatch(ip); return; }
-arcadeGoing = false;
-renderArcade();
 let why = "";
 try { if (r && r.status === 409) why = (await r.json()).error; } catch (_) {}
+if (why === "busy") { toast(ARCADE_NO.busy); arcadeWatch(ip); return; }
+arcadeGoing = false;
+renderArcade();
 toast(ARCADE_NO[why] || "Device did not respond (" + (r ? "HTTP " + r.status : "network") + ")");
 };
 const controlDefs = [

@@ -11,12 +11,12 @@ Yes, it can. Pulse Arcade is a separate, open-source firmware that runs the Doom
 
 - An Apollo M-1, or another controller with the MoonHub75 pinout. See [Other boards](#other-boards).
 - The panel on your Wi-Fi and added to Home Assistant. See [Home Assistant](/using/home-assistant/).
+- The panel's IP address, like `192.168.1.50`. The panel shows it each time Pulse starts, and your router and Home Assistant's **IP** entity list it. Note it before you start: the panel's `.local` name doesn't work while the arcade runs. See [The panel's address](/using/wifi/#the-panels-address).
+- An Xbox Wireless Controller, if you want to play. See [Which controllers](#which-controllers). Without one, the arcade plays the game's title screen and demo.
 
 :::note[Coming in the next release]
 Home Assistant becomes optional: you can start the arcade from the panel's own device page too. See [From the device page](#from-the-device-page).
 :::
-- The panel's IP address, like `192.168.1.50`. The panel shows it each time Pulse starts, and your router and Home Assistant's **IP** entity list it. Note it before you start: the panel's `.local` name doesn't work while the arcade runs. See [The panel's address](/using/wifi/#the-panels-address).
-- An Xbox Wireless Controller, if you want to play. See [Which controllers](#which-controllers). Without one, the arcade plays the game's title screen and demo.
 
 ## Start the arcade
 
@@ -38,7 +38,7 @@ You can start the arcade from the panel's own [device page](/using/device-page/)
 
 The button then says **Starting** and can't be pressed again, and the top of the page says the arcade is starting. Once the panel restarts into the arcade, the page tells you how to go back, with the panel's `/arcade/back` address, and it comes back by itself when Pulse does.
 
-It's the same start as the button in Home Assistant: the same download and check, and only one at a time. If a Pulse update is installing or has just installed, the page says so and doesn't start the arcade. If the download fails, the page says the arcade didn't start, and Pulse keeps running.
+It's the same start as the button in Home Assistant: the same download and check, and only one at a time. If Home Assistant has already started it, the page says so and follows that start. If a Pulse update is installing or has just installed, the page says so and doesn't start the arcade. If the download fails, the page says the arcade didn't start, and Pulse keeps running.
 
 <figure class="page-shot">
 
