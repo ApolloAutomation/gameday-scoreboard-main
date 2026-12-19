@@ -87,4 +87,9 @@ inline int arcade_start_reason(int reason, bool returned) {
   }
 }
 
+// Back from the arcade lights the panel
+inline bool arcade_panel_off(const BootLog &log, int reason, bool returned) {
+  return !returned && boot_log_panel_off(log, reason);
+}
+
 }  // namespace espn

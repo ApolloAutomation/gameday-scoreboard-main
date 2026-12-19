@@ -6482,6 +6482,80 @@ static bool panel_drawable(const std::string &s) {
   return true;
 }
 
+static void test_boot_log_panel() {
+  BootLog log{};
+  const uint32_t build_a = 100, build_b = 200;
+  boot_log_panel(log, false);  // no effect on an invalid log
+  CHECK(!boot_log_valid(log));
+  CHECK(!boot_log_panel_off(log, kResetSoftware));
+  CHECK(boot_log_start(log, kResetPowerOn, build_a, 0) == Restart::POWER);
+  CHECK(!boot_log_panel_off(log, kResetSoftware));
+  // Off, then an update: stays off.
+  boot_log_panel(log, false);
+  CHECK(boot_log_valid(log));
+  CHECK_EQ((int) log.panel_off, 1);
+  boot_log_planned(log);
+  CHECK(boot_log_panel_off(log, kResetSoftware));
+  CHECK(boot_log_start(log, kResetSoftware, build_b, 0) == Restart::UPDATE);
+  CHECK(boot_log_panel_off(log, kResetSoftware));
+  // The S3's watchdog restart, a crash and a brownout keep it too.
+  CHECK(boot_log_panel_off(log, kResetWdt));
+  CHECK(boot_log_panel_off(log, kResetPanic));
+  CHECK(boot_log_panel_off(log, kResetBrownout));
+  // Plugging in, a USB flash or an unknown start lights it.
+  CHECK(!boot_log_panel_off(log, kResetPowerOn));
+  CHECK(!boot_log_panel_off(log, kResetExternal));
+  CHECK(!boot_log_panel_off(log, kResetUsb));
+  CHECK(!boot_log_panel_off(log, kResetUnknown));
+  // On again: the next restart lights it.
+  boot_log_panel(log, true);
+  CHECK(boot_log_valid(log));
+  CHECK(!boot_log_panel_off(log, kResetSoftware));
+  // A power cut that left RTC memory clears it.
+  boot_log_panel(log, false);
+  CHECK(boot_log_start(log, kResetPowerOn, build_b, 0) == Restart::POWER);
+  CHECK_EQ((int) log.panel_off, 0);
+  // Older firmware left the byte 0: on.
+  BootLog old{};
+  CHECK(boot_log_start(old, kResetPowerOn, build_a, 0) == Restart::POWER);
+  CHECK(!boot_log_panel_off(old, kResetSoftware));
+  // Off here, then a start on older firmware: the byte is stale.
+  BootLog mixed{};
+  boot_log_start(mixed, kResetPowerOn, build_a, 0);
+  boot_log_panel(mixed, false);
+  mixed.boots++;  // what an older build's start does
+  mixed.build = build_b;
+  boot_log_seal(mixed);
+  CHECK(!boot_log_panel_off(mixed, kResetSoftware));
+  CHECK(boot_log_start(mixed, kResetSoftware, build_a, 0) == Restart::RESTART);
+  CHECK_EQ((int) mixed.panel_off, 0);
+  CHECK(!boot_log_panel_off(mixed, kResetSoftware));
+  // Every reason, against off, on and an invalid log
+  const struct {
+    int reason;
+    bool keeps;
+  } table[] = {
+      {kResetUnknown, false},   {kResetPowerOn, false},    {kResetExternal, false}, {kResetSoftware, true},
+      {kResetPanic, true},      {kResetIntWdt, true},      {kResetTaskWdt, true},   {kResetWdt, true},
+      {kResetDeepSleep, false}, {kResetBrownout, true},    {kResetSdio, false},     {kResetUsb, false},
+      {kResetJtag, false},      {kResetEfuse, false},      {kResetPowerGlitch, true}, {kResetCpuLockup, true},
+  };
+  for (const auto &t : table) {
+    BootLog l{};
+    CHECK(!boot_log_panel_off(l, t.reason));
+    boot_log_start(l, kResetPowerOn, build_a, 0);
+    CHECK(!boot_log_panel_off(l, t.reason));
+    boot_log_panel(l, false);
+    CHECK(boot_log_panel_off(l, t.reason) == t.keeps);
+    // The same answer once this start is recorded
+    BootLog after = l;
+    boot_log_start(after, t.reason, build_a, 0);
+    CHECK(boot_log_panel_off(after, t.reason) == t.keeps);
+    boot_log_panel(l, true);
+    CHECK(!boot_log_panel_off(l, t.reason));
+  }
+}
+
 static void test_boot_log() {
   const int64_t now = 1792000000;  // 2026-10-16
   const uint32_t build_a = 111, build_b = 222;
@@ -9796,6 +9870,7 @@ int main() {
   test_update_mirror();
   test_update_mark();
   test_boot_log();
+  test_boot_log_panel();
   test_restart_reasons();
   test_health_json();
   test_crash_capture();

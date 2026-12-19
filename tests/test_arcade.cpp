@@ -140,6 +140,15 @@ void test_start_reason() {
   BootLog log{};
   ACHECK(boot_log_start(log, arcade_start_reason(kResetPanic, true), 7, 0) == Restart::RESTART, "no fault kept");
   ACHECK(log.fault == 0, "fault stays empty");
+  // Switched off, then the arcade: back lit
+  BootLog off{};
+  boot_log_start(off, kResetPowerOn, 7, 0);
+  boot_log_panel(off, false);
+  for (int r : {kResetSoftware, kResetPanic, kResetTaskWdt, kResetWdt}) {
+    ACHECK(!arcade_panel_off(off, arcade_start_reason(r, true), true), "arcade back lit, reason %d", r);
+    ACHECK(arcade_panel_off(off, arcade_start_reason(r, false), false), "kept off, reason %d", r);
+  }
+  ACHECK(!arcade_panel_off(off, kResetPowerOn, false), "plugged in lit");
 }
 
 }  // namespace
