@@ -5730,13 +5730,27 @@ test("Rotate displays: what the page says for a live game, night hours, Off or d
   await expect(now).toHaveText("Night hours: the clock is up, and rotation picks up after them.");
   await reset(request, { ...on, idle: 4, display: 3, turns_now: { why: "dim" } });
   await page.reload();
-  await expect(now).toHaveText("Off or dim is on, so the panel rotates only through displays with something happening now. Tap one to hold it for 5 minutes.");
+  await expect(now).toHaveText("Off or dim is on, so the panel rotates only through displays with something happening now.");
   await reset(request, { ...on, idle: 4, idle_view: "clock", dark: true, display: 4, turns_now: { why: "dim" } });
   await page.reload();
-  await expect(now).toHaveText("The panel is dark: Off or dim is on, and nothing in the rotation has something happening now. Tap one to hold it for 5 minutes.");
+  await expect(now).toHaveText("The panel is dark: Off or dim is on, and nothing in the rotation has something happening now. It lights up when one does.");
+  // A hold neither lights the panel nor beats the clock
+  await reset(request, { ...on, idle: 4, dark: true, display: 4, turns_now: { why: "hold" } });
+  await page.reload();
+  await expect(now).toHaveText("Weather is picked for a few minutes, but the panel stays dark: Off or dim is on. Resume now");
+  await reset(request, { ...on, night: true, night_now: true, display: 4, turns_now: { why: "hold" } });
+  await page.reload();
+  await expect(now).toHaveText("Weather is picked for a few minutes, but the clock is up for the night hours. Resume now");
   await reset(request, { ...on, turnmask: 126, turns_now: { why: "none" } });
   await page.reload();
   await expect(now).toHaveText("Nothing to show on the ticked displays, so the scoreboard is up. Tap one to hold it for 5 minutes.");
+  await reset(request, { ...on, turnmask: 0, turns_now: { why: "none" } });
+  await page.reload();
+  await expect(now).toHaveText("No display is ticked, so the scoreboard is up. Tap one to hold it for 5 minutes.");
+  // Waiting on the scoreboard's first read
+  await reset(request, { ...on, turns_now: { why: "wait" } });
+  await page.reload();
+  await expect(now).toHaveText("Rotation starts in a moment, once the scoreboard has read.");
   // The Clock page: as without rotation
   await reset(request, on);
   await onClockPage(page);
@@ -5755,12 +5769,17 @@ test("Rotate displays: each row says why a display is left out or read early", a
   await expect(note(4)).toHaveText("Already in the second area.");
   await expect(note(3)).toBeHidden();
   await expect(note(0)).toBeHidden();
+  // Unticked: no turn, so no note
+  await reset(request, { ...on, turnmask: 127 & ~(1 << 5) & ~(1 << 4), displays: shown });
+  await page.reload();
+  await expect(note(5)).toBeHidden();
+  await expect(note(4)).toBeHidden();
   // Full screen beside an area: no idle Scoreboard turn
   await reset(request, { ...on, displays: shown, panels: 2, rows: 2, full: true, display: 2 });
   await page.reload();
   await expect(note(0)).toHaveText("Left out while Full screen is on; a live game still takes the panel.");
   // Creator Stats with no accounts
-  await reset(request, { ...on, displays: [...ALL_DISPLAYS, { id: 7, key: "creators", name: "Creator Stats", split: 12 }] });
+  await reset(request, { ...on, turnmask: 255, displays: [...ALL_DISPLAYS, { id: 7, key: "creators", name: "Creator Stats", split: 12 }] });
   await page.reload();
   await expect(note(7)).toHaveText("Skipped: add accounts on the Creator Stats card.");
 });

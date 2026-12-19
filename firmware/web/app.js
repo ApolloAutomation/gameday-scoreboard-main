@@ -3440,19 +3440,24 @@
     const next = (((S && S.displays) || []).find((d) => d.key === tn.next) || {}).name;
     if (tn.why === "hold") {
       const at = tn.until ? new Date(tn.until * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+      const held = name + (at ? " is picked until " + at : " is picked for a few minutes");
+      if (S.dark) return held + ", but the panel stays dark: Off or dim is on.";
+      if (S.display_now === "clock") return held + ", but the clock is up for the night hours.";
       return "Holding " + name + (at ? " until " + at : " for a few minutes") + ", then rotating again.";
     }
     if (tn.why === "live") return "A game you follow is on, so the scoreboard stays up. Rotation picks up after it.";
-    if (S.dark) return "The panel is dark: Off or dim is on, and nothing in the rotation has something happening now. Tap one to hold it for 5 minutes.";
+    if (S.dark) return "The panel is dark: Off or dim is on, and nothing in the rotation has something happening now. It lights up when one does.";
     if (tn.why === "night") return "Night hours: the clock is up, and rotation picks up after them.";
-    if (tn.why === "dim") return "Off or dim is on, so the panel rotates only through displays with something happening now. Tap one to hold it for 5 minutes.";
-    if (tn.why === "none") return "Nothing to show on the ticked displays, so the scoreboard is up. Tap one to hold it for 5 minutes.";
+    if (tn.why === "dim") return "Off or dim is on, so the panel rotates only through displays with something happening now.";
+    if (tn.why === "wait") return "Rotation starts in a moment, once the scoreboard has read.";
+    if (tn.why === "none") return (((S && S.displays) || []).some((d) => d.turn) ? "Nothing to show on the ticked displays" : "No display is ticked") + ", so the scoreboard is up. Tap one to hold it for 5 minutes.";
     return "Rotating: " + name + " now" + (next && next !== name ? ", " + next + " next" : "") + ". Tap one to hold it for 5 minutes.";
   };
   const TURN_SECS = [[15, "15 seconds"], [30, "30 seconds"], [60, "1 minute"], [300, "5 minutes"]];
   // Why a display is skipped or read early; "" none
   const turnNote = (d) => {
     if (splitShows() === 5 + d.id) return "Already in the second area.";
+    if (!d.turn) return "";
     if (d.id === 0) return S.full && S.split_at ? "Left out while Full screen is on; a live game still takes the panel." : "";
     if (d.id === FLIGHTS_ID && S.flights && !S.flights.home) return "Skipped: set your home on the Flight Tracker card.";
     if (d.id === WX_ID && S.weather && !S.weather.home) return "Skipped: set your home on the Weather card.";
