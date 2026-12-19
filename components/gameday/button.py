@@ -31,6 +31,8 @@ CONFIG_SCHEMA = button.button_schema(
 async def to_code(config):
     cg.add_define("USE_GAMEDAY_ARCADE")
     var = await button.new_button(config)
-    cg.add(var.set_gameday(await cg.get_variable(config[CONF_GAMEDAY_ID])))
+    gd = await cg.get_variable(config[CONF_GAMEDAY_ID])
+    cg.add(var.set_gameday(gd))
+    cg.add(gd.set_arcade(var))
     url = config[CONF_URL]
     cg.add(var.set_url(url, url + ".md5" if url else ""))

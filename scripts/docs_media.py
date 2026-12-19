@@ -618,6 +618,9 @@ MEDIA = [
     S("page-wifi-networks-desktop.png", "page-wifi-networks", "Saved Wi-Fi networks",
       "Home, Connected, then a phone hotspot and a friend's house, each with Forget.",
       [SET + "#The panel remembers up to five networks", "using/wifi.md#Saved networks"]),
+    S("page-arcade-start-desktop.png", "page-arcade-start", "Can it run DOOM? in the Device card",
+      "The Pulse Arcade heading, and Can it run DOOM? with its note and the Start button.",
+      ["using/arcade.md#From the device page", DP + "#The Device card"]),
     S("page-diagnostics-desktop.png", "page-diagnostics", "Diagnostics with the Signal graph",
       "Last restart, memory, chip temperature, the last ESPN read, the firmware version, the Wi-Fi signal graph"
       " and drops.",

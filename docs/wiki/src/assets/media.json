@@ -3630,6 +3630,28 @@
   ]
  },
  {
+  "file": "page/page-arcade-start.png",
+  "alt": "Can it run DOOM? in the Device card",
+  "shows": "The Pulse Arcade heading, and Can it run DOOM? with its note and the Start button.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 222,
+  "bytes": 11549,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/arcade.md",
+    "heading": "From the device page"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Device card"
+   }
+  ]
+ },
+ {
   "file": "page/page-diagnostics.png",
   "alt": "Diagnostics with the Signal graph",
   "shows": "Last restart, memory, chip temperature, the last ESPN read, the firmware version, the Wi-Fi signal graph and drops.",

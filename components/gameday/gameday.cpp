@@ -8453,6 +8453,11 @@ void GamedayComponent::handleRequest(AsyncWebServerRequest *request) {
       body += this->health_json_();
       body += ",\"wifi\":";
       body += this->wifi_json_();
+#ifdef USE_GAMEDAY_ARCADE
+      // Present only where the build has the arcade
+      if (this->arcade_ != nullptr)
+        body += arcade_starting() ? ",\"arcade\":1" : ",\"arcade\":0";
+#endif
       body += '}';
     }
     request->send(200, "application/json", body.c_str());
@@ -8486,6 +8491,19 @@ void GamedayComponent::handleRequest(AsyncWebServerRequest *request) {
     }
     bool known = name == "refresh" || name == "qc" || name == "power_ok" || name == "anim" || name == "field";
     const std::string play = request->arg("play");
+#ifdef USE_GAMEDAY_ARCADE
+    if (name == "arcade" && this->arcade_ != nullptr) {
+      const char *no = ::espn::arcade_refusal_body(this->arcade_->refusal());
+      if (no != nullptr) {
+        request->send(409, "application/json", no);
+        return;
+      }
+      // Same press as Home Assistant's
+      this->defer([this]() { this->arcade_->press(); });
+      request->send(200, "application/json", "{\"ok\":true}");
+      return;
+    }
+#endif
 #ifdef GAMEDAY_DEMO
     known = known || name == "demo" || name == "demo_stop";
 #endif
