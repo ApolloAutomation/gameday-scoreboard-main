@@ -4,6 +4,9 @@
 #include <vector>
 
 #include "sky.h"
+#include "track.h"
+
+#include <utility>
 
 using namespace espn;
 
@@ -84,5 +87,32 @@ int main() {
     printf("%-11s %9.1f %9.1f %9.1f %9.1f %9.1f %6.1f\n", k.name, direct, worst_d, kept, worst_k, build, direct / kept);
   }
   printf("mean us a frame: direct %.1f, kept %.1f, %.1fx\n", all_d / 10, all_k / 10, all_d / all_k);
+  // The racing track: still layer kept, ten cars over
+  for (const char *where : {"Martinsville Speedway", "Daytona International Speedway", "Circuit of the Americas"}) {
+    for (const auto &b : {std::pair<int, int>{58, 45}, std::pair<int, int>{128, 48}}) {
+      AppSky s;
+      s.w = (uint8_t) b.first;
+      s.h = (uint8_t) b.second;
+      s.scene = kSkyTrack;
+      s.flags = kSkyDay;
+      s.track = track_of_venue(where);
+      s.race = kTrackByPos;
+      s.cars = 10;
+      p.w = p.stride = b.first;
+      p.h = b.second;
+      double kept = 0, worst = 0, build = 0;
+      for (int f = 0; f < kFrames; f++) {
+        const double a = now_us();
+        const bool fresh = sky_paint(p, s, (uint32_t) f * kSkyFrameMs + 1, c);
+        const double d = now_us() - a;
+        if (fresh)
+          build = d;
+        else
+          kept += d, worst = d > worst ? d : worst;
+      }
+      printf("track %-30s %3dx%-2d kept %6.1f worst %6.1f build %7.1f us\n", where, b.first, b.second,
+             kept / (kFrames - 1), worst, build);
+    }
+  }
   return 0;
 }

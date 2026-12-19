@@ -1,6 +1,7 @@
 // The F1 display: reads, failover, rotation and screens.
 #include "app_f1.h"
 
+#include <algorithm>
 #include <climits>
 #include <cmath>
 #include <cstdio>
@@ -8,6 +9,7 @@
 
 #include "board_layout.h"
 #include "poll_timing.h"
+#include "racing_view.h"
 #include "timezones.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
@@ -290,6 +292,25 @@ static bool race_like(RaceKind k) { return k == RaceKind::RACE || k == RaceKind:
 static F1Units units() { return f1_units_for_tz(app_env().tz); }
 
 F1App::F1App() = default;
+
+static const char *const kF1SetKeys[] = {"f1anim", nullptr};
+
+void F1App::setup() {
+  if (this->prefs_.ver != 1 || this->prefs_.anim_off > 1)
+    this->prefs_ = F1Prefs{};
+}
+
+const char *const *F1App::set_keys() const { return kF1SetKeys; }
+
+AppSet F1App::set(const std::string &key, const std::string &value) {
+  if (key != "f1anim" || (value != "0" && value != "1"))
+    return AppSet::REFUSED;
+  const uint8_t off = value == "0" ? 1 : 0;
+  if (off == this->prefs_.anim_off)
+    return AppSet::SAME;
+  this->prefs_.anim_off = off;
+  return AppSet::CHANGED;
+}
 
 const char *const *F1App::hosts() const {
   // Not espn.com: that would take Game Day's reads.
@@ -704,6 +725,7 @@ bool F1App::busy(int64_t now) const {
 }
 
 void F1App::state(JsonObject out, int64_t /*now*/) const {
+  out["anim"] = this->anim_on();
   out["schedule"] = this->sched_.valid && !this->jolpica_out_() ? "jolpica" : "espn";
   out["weather"] = this->weather_backup_ ? "met-norway" : "open-meteo";
   if (this->ok_[(int) Read::DRIVERS] != 0)
@@ -789,43 +811,127 @@ static void put_title(AppFrame &out, int w, const std::string &title) {
   out.rows.title = room > 0 ? f1_fit(title, room) : std::string();
 }
 
+// A row's y on the board, as drawn
+static int row_y(bool tall, size_t i) { return tall ? 11 + 11 * (int) i : 8 + 8 * (int) i; }
+
+// A team's bar at a row's left, its points behind
+static void row_bar(AppFrame &out, int w, bool tall, size_t i, uint32_t color, int32_t part, int32_t whole) {
+  const int bx = w > 128 ? (w - 128) / 2 : 0, y = row_y(tall, i) + 1;
+  out.fills.push_back(AppFill{(int16_t) bx, (int16_t) y, 2, 7, color});
+  if (whole <= 0 || part <= 0)
+    return;
+  const int x0 = w >= 128 ? bx + 15 : 11, x1 = w >= 128 ? bx + 125 : w - 1;
+  const int len = (int) ((int64_t) (x1 - x0) * std::min(part, whole) / whole);
+  const uint32_t dim = (((color >> 16) & 255) / 4) << 16 | (((color >> 8) & 255) / 4) << 8 | (color & 255) / 4;
+  if (len > 0)
+    out.fills.push_back(AppFill{(int16_t) x0, (int16_t) y, (int16_t) len, 7, dim});
+}
+
 static uint32_t car_color(const F1Car &c) {
   return c.rgb != 0 ? esphome::gameday::lift_color(c.rgb, 0xC0) : f1_team_color(c.team);
 }
 
-void F1App::live_frame_(int w, int64_t now, AppFrame &out) const {
+// The race's state as the band and track show it
+static uint8_t race_state(const GameSnapshot &g) {
+  if (g.race.phase == RacePhase::FINAL)
+    return kTrackDone;
+  if (g.race.phase == RacePhase::BREAK || (g.race.phase == RacePhase::LIVE && g.race.flag == 'R'))
+    return kTrackRed;
+  return g.race.phase == RacePhase::LIVE && g.race.flag == 'Y' ? kTrackYellow : kTrackGreen;
+}
+
+uint8_t F1App::track_(int64_t now, uint8_t &race, bool live) const {
+  // On track: the read's own venue first
+  const CircuitInfo *c = live ? circuit_by_name(this->live_.snap.venue) : nullptr;
+  if (c == nullptr)
+    c = this->circuit(now);
+  const uint8_t t = track_of_circuit(c);
+  // ESPN's direction against the outline's
+  if (t != 0 && this->facts_.valid && this->facts_.has_direction && this->facts_.espn_id == c->espn_id &&
+      this->facts_.clockwise != track_clockwise(t))
+    race |= kTrackRev;
+  return t;
+}
+
+void F1App::live_frame_(int w, int h, int64_t now, AppFrame &out) const {
   const GameSnapshot &g = this->live_.snap;
   std::string when;
   if (g.race.next_start > 0)
     when = racing_when(app_local(g.race.next_start), app_local(now));
-  put_status(out, w, racing_state_text(g), racing_state_color(g));
-  put_title(out, w, racing_event_name(g.game_name, title_room(out, w)));
   out.ticker = racing_status_text(g, TickerOptions{}, when);
   // The flag first, then names in team colors.
   if (g.race.phase == RacePhase::LIVE && g.race.flag == 'R')
     app_span(out.spans, "red flag", kRed);
   else if (g.race.phase == RacePhase::LIVE && g.race.flag == 'Y')
     app_span(out.spans, "yellow flag", kAmber);
-  for (size_t i = 0; i < g.race.rows.size() && i < kRaceRows; i++)
+  const size_t n = std::min(g.race.rows.size(), kRaceRows);
+  for (size_t i = 0; i < n; i++)
     app_span(out.spans, g.race.rows[i].name, car_color(this->live_.cars[i]));
-  const bool wide = w >= 128, race = race_like(g.race.kind);
-  out.rows.value_narrow = wide;
-  for (size_t i = 0; i < g.race.rows.size() && i < kRaceRows && i < this->rows_; i++) {
+  const bool race = race_like(g.race.kind);
+  uint8_t state = race_state(g);
+  const uint8_t track = this->track_(now, state, true);
+  const bool scene = this->anim_on() && track != 0;
+  const RaceLayout L = race_layout(w, h, scene, true);
+  // One panel: the track takes 6 s of 20
+  const bool turn = w < 128 && scene && racing_on_track(g, now) && race_track_turn(now);
+  if (w < 128 && scene && racing_on_track(g, now))
+    this->redraw_ = std::min<uint32_t>(this->redraw_, race_turn_left(now) * 1000);
+  const std::string status = f1_fit(racing_state_text(g), w < 128 ? 12 : (size_t) (w - 2) / 5);
+  const size_t room = w < 128 ? 0 : (size_t) std::max(0, (w - 10 - 5 * (int) status.size()) / 5);
+  race_band(out, w, racing_event_name(g.game_name, room), status, state, race, g.period, g.race.laps);
+  uint32_t colors[kRaceRows];
+  uint8_t gaps[kRaceRows] = {};
+  int32_t prev = 0;
+  for (size_t i = 0; i < n; i++) {
+    colors[i] = car_color(this->live_.cars[i]);
+    const int32_t cs = i == 0 ? 0 : race_gap_cs(g.race.rows[i].gap);
+    if (race && cs >= prev && i > 0)
+      gaps[i] = (uint8_t) std::min<int32_t>(255, (cs - prev) * 256 / 9000);
+    if (cs >= 0)
+      prev = cs;
+  }
+  AppBox box = L.scene;
+  if (turn)
+    box = AppBox{0, 10, (int16_t) w, 45};
+  if (box.w > 0)
+    race_sky(out.sky, box, track, (uint8_t) (state | (race ? 0 : kTrackByPos)), colors, gaps, (int) n, 0, "F1", now);
+  if (turn)
+    return;
+  std::vector<RaceLine> rows;
+  int32_t worst = 0;
+  for (size_t i = 0; i < n && i < L.rows; i++) {
     const RaceRow &rr = g.race.rows[i];
     const F1Car &car = this->live_.cars[i];
+    RaceLine l;
+    l.pos = racing_pos_text(rr);
+    l.bar = colors[i];
     std::string detail = racing_detail_text(rr);
-    if (detail.empty() && i == 0 && race)
+    if (detail.empty() && i == 0 && race) {
       detail = g.race.phase == RacePhase::FINAL ? "Winner" : "Leader";
-    if (wide) {
-      std::string extra = race ? (car.has_pits ? std::to_string(car.pits) : "")
-                               : (car.laps > 0 ? std::to_string(car.laps) : "");
-      add_row(out, racing_pos_text(rr), racing_name_fit(rr.name, kNameWide), f1_fit(extra, kValue), detail,
-              car_color(car));
-    } else {
-      const std::string code = car.code[0] != '\0' ? std::string(car.code) : f1_code(rr.name);
-      add_row(out, racing_pos_text(rr), f1_cell(code, detail, kCellNarrow), "", "", car_color(car));
+      l.detail_color = l.value_color = kGold;
     }
+    if (L.narrow) {
+      l.name = car.code[0] != '\0' ? std::string(car.code) : f1_code(rr.name);
+      l.value = f1_fit(detail, 6);
+    } else {
+      l.name = racing_name_fit(rr.name, kNameWide);
+      l.value = race ? (car.has_pits ? std::to_string(car.pits) : "") : (car.laps > 0 ? std::to_string(car.laps) : "");
+      l.value_color = kGray;
+      l.detail = f1_fit(detail, kDetail);
+    }
+    worst = std::max(worst, race_gap_cs(rr.gap));
+    rows.push_back(std::move(l));
   }
+  race_rows(out, rows, L.rows_x, L.rows_y, L.pitch, L.rows_w, L.narrow);
+  // 256 wide: each gap to the leader as a bar
+  if (L.bars_x > 0 && race && worst > 0)
+    for (size_t i = 0; i < rows.size(); i++) {
+      const int y = L.rows_y + L.pitch * (int) i + 2;
+      const int32_t cs = i == 0 ? 0 : race_gap_cs(g.race.rows[i].gap);
+      out.fills.push_back(AppFill{L.bars_x, (int16_t) y, 58, 5, 0x141418});
+      if (cs > 0)
+        out.fills.push_back(AppFill{L.bars_x, (int16_t) y, (int16_t) std::max<int32_t>(1, cs * 58 / worst), 5, colors[i]});
+    }
 }
 
 static std::string session_tag(const F1Session &s, bool shortest) {
@@ -905,22 +1011,24 @@ void F1App::circuit_frame_(int w, int h, int64_t now, AppFrame &out) const {
   } else {
     put_status(out, w, glyphs(full) <= 12 ? full : f1_short_name(brief, 12), kWhite);
   }
-  const esphome::gameday::RowsGeom g = esphome::gameday::rows_geom(w);
-  // Beside the facts, the whole panel, or full screen's top
+  // The track beside the facts, or under the name
   const bool tall = esphome::gameday::tall_board(w, h);
-  const int x0 = tall ? 2 : wide ? g.name.x + g.name.w + 3 : 2, x1 = wide ? w - 2 : w - 3;
-  const int y0 = tall ? 11 : 9, y1 = tall ? 76 : (h > 20 ? h : 64) - 10;
-  if (c != nullptr) {
+  const AppBox box = tall ? AppBox{0, 10, (int16_t) std::min(w, 128), 76}
+                     : wide ? AppBox{64, 10, (int16_t) std::min(w - 64, 128), 45}
+                            : AppBox{0, 10, (int16_t) w, 45};
+  uint8_t race = kTrackPace;
+  const uint8_t track = this->track_(now, race, false);
+  if (track != 0) {
+    race_sky(out.sky, box, track, race, nullptr, nullptr, 0, 0, "F1", now);
+  } else if (c != nullptr) {
     F1Point pts[kF1ShapeMax];
-    const size_t n = f1_shape(*c, (int16_t) x0, (int16_t) y0, (int16_t) (x1 - x0 + 1), (int16_t) (y1 - y0 + 1), pts,
-                              kF1ShapeMax);
-    std::vector<AppPoint> line;
-    line.reserve(n);
+    const size_t n = f1_shape(*c, box.x, box.y, box.w, box.h, pts, kF1ShapeMax);
     for (size_t i = 0; i < n; i++)
-      line.push_back(AppPoint{pts[i].x, pts[i].y});
-    out.line.pts = app_line_thin(line, kAppLinePoints);
+      out.line.pts.push_back(AppPoint{pts[i].x, pts[i].y});
     out.line.color = kWhite;
   }
+  if (wide && !tall)
+    out.rows.cols = {0, 0, 2, 60, 0, 0, 0, 0};
   if (!wide)
     return;
   const uint32_t len = facts.length_m > 0 ? facts.length_m : c != nullptr ? c->length_m : 0;
@@ -1048,13 +1156,14 @@ void F1App::standings_frame_(const F1Standings &s, int w, int64_t now, AppFrame 
     if (wide) {
       const std::string name = s.drivers ? racing_name_fit(st.name, kNameWide) : team_fit(st, kNameWide);
       const std::string wins = st.wins > 0 ? std::to_string(st.wins) + "W" : "";
-      add_row(out, pos, name, f1_fit(wins, kValue), pts, f1_team_color(st.team));
+      add_row(out, pos, name, f1_fit(wins, kValue), pts, kWhite);
     } else {
       std::string code = s.drivers ? std::string(st.code) : team != nullptr ? team->code : "";
       if (code.empty())
         code = f1_code(st.name);
-      add_row(out, pos, f1_cell(code, pts, kCellNarrow), "", "", f1_team_color(st.team));
+      add_row(out, pos, f1_cell(code, pts, kCellNarrow), "", "", kWhite);
     }
+    row_bar(out, w, this->tall_now_, i, f1_team_color(st.team), st.points10, s.rows[0].points10);
   }
 }
 
@@ -1070,11 +1179,12 @@ void F1App::results_frame_(int w, AppFrame &out) const {
     const std::string detail = f1_result_detail(x, res.laps, kDetail);
     if (wide) {
       const std::string pts = x.points10 > 0 ? points_fit(x.points10, kValue) : "";
-      add_row(out, pos, racing_name_fit(x.name, kNameWide), pts, detail, f1_team_color(x.team));
+      add_row(out, pos, racing_name_fit(x.name, kNameWide), pts, detail, kWhite);
     } else {
       const std::string code = x.code[0] != '\0' ? std::string(x.code) : f1_code(x.name);
-      add_row(out, pos, f1_cell(code, detail, kCellNarrow), "", "", f1_team_color(x.team));
+      add_row(out, pos, f1_cell(code, detail, kCellNarrow), "", "", kWhite);
     }
+    row_bar(out, w, this->tall_now_, i, f1_team_color(x.team), 0, 0);
   }
 }
 
@@ -1160,8 +1270,14 @@ std::string F1App::ticker_(int64_t now, std::vector<TickerSpan> &spans) const {
 }
 
 void F1App::tall_(F1Screen s, int w, int64_t now, AppFrame &out) const {
+  if (s == F1Screen::LIVE)
+    return;
   if (s == F1Screen::CIRCUIT) {
-    app_rows_texts(out, w, 80, 8);
+    app_frame_trim(out);
+    for (auto *v : {&out.rows.pos, &out.rows.name, &out.rows.value, &out.rows.detail})
+      if (v->size() > 4)
+        v->resize(4);
+    app_rows_texts(out, w, 88, 8);
     return;
   }
   if (s == F1Screen::WEATHER) {
@@ -1229,6 +1345,7 @@ void F1App::tall_(F1Screen s, int w, int64_t now, AppFrame &out) const {
 void F1App::frame(int w, int h, int64_t now, AppFrame &out) const {
   const bool tall = esphome::gameday::tall_board(w, h);
   this->rows_ = tall ? kF1Keep : kF1Rows;
+  this->tall_now_ = tall;
   F1Screen list[8];
   if (this->rotation(now, list, 8) == 0) {
     this->redraw_ = 60000;
@@ -1259,7 +1376,7 @@ void F1App::frame(int w, int h, int64_t now, AppFrame &out) const {
   this->redraw_ = next;
   switch (s) {
     case F1Screen::LIVE:
-      this->live_frame_(w, now, out);
+      this->live_frame_(w, h, now, out);
       break;
     case F1Screen::NEXT:
       this->next_frame_(w, now, out);
@@ -1287,6 +1404,11 @@ void F1App::frame(int w, int h, int64_t now, AppFrame &out) const {
   }
   if (tall)
     this->tall_(s, w, now, out);
+  // The other cards' plain band under their words
+  if (s != F1Screen::LIVE) {
+    out.fills.insert(out.fills.begin(), AppFill{0, 0, 2, 8, 0x808080});
+    out.fills.insert(out.fills.begin(), AppFill{0, 0, (int16_t) w, 8, 0x181818});
+  }
 }
 
 }

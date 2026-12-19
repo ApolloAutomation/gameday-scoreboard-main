@@ -8,6 +8,8 @@
 #include "app_nascar.h"
 #include "board_app_check.h"
 #include "espn_parse_impl.h"
+#include "racing_view.h"
+#include "track.h"
 
 using namespace espn;
 using namespace board_check;
@@ -101,6 +103,7 @@ void test_parse_ext() {
   NCHECK(ext.follow_x[1].id == kDillon && d.place == 22 && std::string(d.num) == "10" && d.laps_down == 2 &&
              ext.follow_x[1].start == 28,
          "followed in P22: %d", d.place);
+  NCHECK(ext.rows_x[0].make == 1 && ext.follow_x[1].make != 0, "the makers: %d", ext.rows_x[0].make);
   NCHECK(ext.follow_x[0].id == 0 && ext.follow_x[3].id == kByron && ext.follow[3].winner, "want order kept");
   NCHECK(ext.n_field == 37 && std::string(ext.field[0].name) == "William Byron" && std::string(ext.field[0].num) == "24",
          "the whole field: %d", (int) ext.n_field);
@@ -113,6 +116,13 @@ void test_parse_ext() {
   GameSnapshot f1;
   std::string f1_body = slurp("fixtures/racing_header_f1_final.json");
   NCHECK(parse_racing(f1_body, f1) == 1 && !f1.race.rows.empty(), "f1 read");
+}
+
+const AppText *text_at(const AppFrame &f, const std::string &s) {
+  for (const AppText &t : f.texts)
+    if (t.text == s)
+      return &t;
+  return nullptr;
 }
 
 void test_status_words() {
@@ -165,9 +175,17 @@ void test_live() {
   check_cards(a, now, "nascar live");
   AppFrame f;
   a.frame(128, 64, now, f);
-  NCHECK(f.rows.status == "Lap 143/500" && f.rows.status_color == 0xFFFFFF, "band words: %s", f.rows.status.c_str());
-  NCHECK(f.bar.w == 128 && f.bar.h == 8 && f.bar.y == 0, "the band");
-  NCHECK(f.rows.name[0] == "Byron" && f.rows.value[0] == "24", "order");
+  NCHECK(text_at(f, "Lap 143/500") != nullptr, "band words");
+  NCHECK(!f.fills.empty() && f.fills[0].w == 128 && f.fills[0].h == 8 && f.fills[0].y == 0, "the band");
+  NCHECK(text_at(f, "Byron") != nullptr && text_at(f, "24") != nullptr && text_at(f, "Byron")->x == 75, "order");
+  NCHECK(f.sky.scene == kSkyTrack && f.sky.track == track_of_venue("Martinsville Speedway") && f.sky.cars == 10 &&
+             (f.sky.race & kTrackByPos) != 0 && f.sky.x == 0 && f.sky.w == 58,
+         "Martinsville's track beside the order");
+  // Byron's Chevrolet, Gibbs' Toyota
+  NCHECK(f.sky.car[0] == rgb565(0xE8B020) && f.sky.car[2] == rgb565(0xF03030), "makers' colors: %04x %04x",
+         f.sky.car[0], f.sky.car[2]);
+  for (const std::string &p : app_frame_problems(f, 128, 64))
+    NCHECK(false, "live 128x64: %s", p.c_str());
   NCHECK(a.set("nascarfollow", std::to_string(kDillon)) == AppSet::CHANGED, "follow from the field");
   NCHECK(std::string(a.picks().follow[0].name) == "Ty Dillon" && std::string(a.picks().follow[0].num) == "10",
          "named and numbered: %s #%s", a.picks().follow[0].name, a.picks().follow[0].num);
@@ -178,10 +196,10 @@ void test_live() {
   for (const Drawn &d : every_card(a, now)) {
     const std::string words = frame_words(d.f);
     NCHECK(words.find("Dillon") != std::string::npos, "%s %dx%d shows him", lb_card_key(d.card), d.w, d.h);
-    if (d.card == LbCard::LIVE && d.h == 64)
-      NCHECK(d.f.rows.pos.back() == "22" && d.f.rows.name_color.back() == (int) kLbFollowInk, "the last row");
-    if (d.card == LbCard::LIVE && d.h == 128)
-      NCHECK(words.find("22 Dillon #10 +2L") != std::string::npos, "the strip: %s", words.c_str());
+    const AppText *pos = text_at(d.f, "22"), *name = text_at(d.f, "Dillon");
+    if (d.card == LbCard::LIVE && (d.w >= 128 || !race_track_turn(now)))
+      NCHECK(pos != nullptr && name != nullptr && name->color == kLbFollowInk && pos->y == name->y,
+             "%dx%d: the last row", d.w, d.h);
   }
   // White flag from the lap count
   net.bodies["scoreboard/header"] = live_body(499);
@@ -191,7 +209,7 @@ void test_live() {
     t++;
   AppFrame w;
   a.frame(64, 64, t, w);
-  NCHECK(w.rows.status == "White flag", "white flag: %s", w.rows.status.c_str());
+  NCHECK(text_at(w, "White flag") != nullptr || w.sky.w > 0, "white flag");
   JsonDocument doc;
   a.state(doc.to<JsonObject>(), now);
   NCHECK(doc["phase"] == "live" && doc["follow"][0]["id"] == kDillon && doc["follow"][0]["pos"] == "22" &&

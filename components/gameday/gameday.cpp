@@ -6532,7 +6532,7 @@ void GamedayComponent::app_fields_(::espn::Display d, int w, int h, UpdateFields
   AreaView *av = pin == LogoCache::MAIN ? nullptr : area_view();
   BoardView *bv = pin == LogoCache::MAIN ? board_view() : av != nullptr ? &av->game : nullptr;
   AppPics *pics = bv != nullptr ? view_pics(*bv) : nullptr;
-  if (bv != nullptr && pics == nullptr && (fr.map.w > 0 || fr.sky.w > 0)) {
+  if (bv != nullptr && pics == nullptr && (fr.map.w > 0 || fr.sky.w > 0 || !fr.fills.empty())) {
     void *at = psram_alloc(sizeof(AppPics));
     pics = view_pics(*bv) = at != nullptr ? new (at) AppPics() : nullptr;
     if (pics == nullptr)
@@ -6546,6 +6546,8 @@ void GamedayComponent::app_fields_(::espn::Display d, int w, int h, UpdateFields
       pics->map.set_id = this->land_.id;
     }
     pics->sky = fr.sky;
+    pics->n_fills = (uint8_t) std::min(fr.fills.size(), ::espn::kAppFills);
+    std::copy(fr.fills.begin(), fr.fills.begin() + pics->n_fills, pics->fills);
   }
   // A loaded source, else the first unfailed; one download each.
   uint32_t shown[::espn::kAppIcons + 2];

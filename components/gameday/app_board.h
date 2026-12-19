@@ -60,7 +60,7 @@ struct LbWin {
 void lb_next_frame(const LbNext &n, int w, int h, AppFrame &out);
 // The biggest box clear of the frame's words and art.
 AppBox lb_free_box(const AppFrame &f, int w, int h);
-constexpr int kLbSceneMinW = 24, kLbSceneMinH = 16;
+constexpr int kLbSceneMinW = 24, kLbSceneMinH = 16, kLbSceneMaxH = 48;
 
 // One read's sole leader, winner and followed, for cues.
 struct CueRow {
@@ -152,20 +152,24 @@ class BoardApp : public App {
   // LIVE or FOLLOW rows into l; FOLLOW: the followed alone.
   virtual void lines_(size_t rows, bool wide, bool follow, BoardLines &l) const = 0;
   virtual std::string strip_line_(size_t k, size_t chars) const = 0;
-  virtual void band_(LbCard /*c*/, int /*w*/, AppFrame & /*out*/) const {}
+  virtual void band_(LbCard /*c*/, int /*w*/, int /*h*/, AppFrame & /*out*/) const {}
   virtual LbNext next_card_(int64_t now, int w) const = 0;
   virtual const char *last_head_() const = 0;
   virtual bool checker_() const { return false; }
   virtual std::string ticker_(LbCard c, int64_t now) const = 0;
   virtual CueView cue_view_() const = 0;
   virtual AnimKind cue_of_(const CueView &prev, const CueView &cur, AppCue *out) const = 0;
-  virtual uint8_t scene_() const = 0;  // kSkyGreen or kSkyOval
+  virtual uint8_t scene_() const = 0;  // kSkyGreen or kSkyTrack
+  // LIVE drawn whole, track and all; false: the shared table
+  virtual bool race_frame_(int /*w*/, int /*h*/, int64_t /*now*/, AppFrame & /*out*/) const { return false; }
+  // The free box's scene: its venue and cars
+  virtual void scene_fill_(LbCard /*c*/, AppSky & /*k*/) const {}
   // "0" or "1": its animations switch
   AppSet anim_key_(const std::string &value);
   // The next read starts the cues over
   void disarm_() { this->cue_armed_ = false; }
   void cue_check_(int64_t now);
-  void scene_box_(int w, int h, int64_t now, AppFrame &out) const;
+  void scene_box_(LbCard c, int w, int h, int64_t now, AppFrame &out) const;
   // Settings changed: every read from the start.
   void reset_reads_();
   bool followed_(uint32_t id) const;
@@ -188,6 +192,7 @@ class BoardApp : public App {
   int64_t ok_[kReads]{};
   int64_t last_any_{0};
   mutable uint32_t redraw_{1000};
+  mutable uint32_t turn_ms_{0};  // a 64 wide LIVE's track turn
   // Cues: the last read's view, the sole leader
   CueView cue_was_;
   bool cue_armed_{false};

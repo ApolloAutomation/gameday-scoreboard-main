@@ -485,14 +485,29 @@ set keys `golfanim` and `nascaranim`, `"anim"` in the state document). Each
 frame, `lb_free_box` finds the biggest box clear of the card's words (a
 label sharing its line with another, a table row's, by its whole cell, so
 the box never sits between columns or moves with their text), rows
-and art (at least 24 by 16, at most `AppSky`'s 128 by 48, under the title
+and art (at least 24 by 16, at most 128 by 48, under the title
 row and over the ticker), and `scene_box_` fills it with an `AppSky` whose
 `scene` is `kSkyGreen` (`paint_green` in `sky.cpp`: the home's sky, a
 fairway, a green, a waving pin flag, a ball every 12 s; at night each
-colour dims to about 40% with its hue kept) or `kSkyOval`
-(`oval_paint`: a stadium-shaped track, six cars a lap every 6 s), drawn by
+colour dims to about 40% with its hue kept) or `kSkyTrack` (below), drawn by
 the same canvas and timer as the Flight Tracker's sky, so the card's labels
-redraw only when the card does. After every header read (its own or the
+redraw only when the card does.
+
+F1's and NASCAR's LIVE cards place their own boxes instead (`race_layout`
+in `racing_view.cpp`): a band whose fill lights up with the laps run, rows
+with a 2 px team or maker bar, and a `kSkyTrack` scene beside or over them
+(58 by 45 at 128x64, 128 by 48 at 128x128, the right side at 192 and 256
+wide; a 64x64 panel shows it 6 s of every 20). `track.cpp` draws it: an F1
+layout from `circuits.h`, or a NASCAR venue by ESPN's location from a short
+hand-written table of stylized shapes (paperclip, tri-oval, D, triangle and
+so on, road courses as circuits), built once into a PSRAM still layer that
+shares Weather's cache block (`AppSky key` first in both, so each sees the
+other as stale), with only the cars copied over it each frame. Cars are
+placed by order: F1's from ESPN's gaps in 1/256 lap, NASCAR's by position,
+since its gaps are always zero. `AppFrame::fills` are boxes painted into
+one canvas under everything (`put_back`), so bands and bars cost one LVGL
+object. `f1anim` (`F1Prefs`) and `nascaranim` turn the scene off and bring
+back the full table. After every header read (its own or the
 shared one) `BoardApp::cue_step` compares a small `CueView` (the sole
 leader, the winner, the followed rows' holes and score) with the last
 read's through the pure `golf_cue` and `nascar_cue`: a new sole leader

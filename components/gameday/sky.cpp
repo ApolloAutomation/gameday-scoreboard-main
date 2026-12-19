@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "flights.h"
+#include "track.h"
 
 namespace espn {
 
@@ -654,57 +655,6 @@ void paint_green(const AppSky &s, uint32_t t) {
 
 }  // namespace
 
-// A stadium-shaped track, its cars drafting round
-void oval_paint(Px565 &out, const AppSky &s, uint32_t t) {
-  const int W = out.w, H = out.h;
-  const bool day = (s.flags & kSkyDay) != 0;
-  const int b = (W < H ? W : H) / 2 - 1, cx = W / 2, cy = H / 2, half = W / 2 - 1 - b > 0 ? W / 2 - 1 - b : 0;
-  const int tw = clampi(b / 3, 3, 8);
-  const int start = cx + half / 3;
-  for (int y = 0; y < H; y++)
-    for (int x = 0; x < W; x++) {
-      // Distance from the track's middle line
-      const int sx = x < cx - half ? cx - half : x > cx + half ? cx + half : x;
-      const float d = sqrtf((float) ((x - sx) * (x - sx) + (y - cy) * (y - cy)));
-      uint32_t c;
-      if (d > b + 0.5f)
-        c = day ? 0x0C2A12 : 0x06160A;
-      else if (d > b - 0.5f)
-        c = 0xC8C8C8;
-      else if (d > b - tw)
-        c = x >= start && x < start + 2 && y > cy && ((y + x) & 1) ? 0xF0F0F0 : 0x3A3A40;
-      else if (d > b - tw - 1)
-        c = 0x7A7A7A;
-      else
-        c = day ? 0x1E6A2A : 0x14481C;
-      out.px[y * out.stride + x] = rgb565(c);
-    }
-  // Six cars, a lap each 6 s, drafting
-  static const uint32_t kCars[6] = {0xF0B020, 0x2F6FD0, 0xE04A20, 0xF0F0F0, 0x30B050, 0xA040C0};
-  const float rc = b - tw / 2.0f, per = 4.0f * half + 6.2831853f * rc;
-  const int cs = H >= 28 ? 2 : 1;
-  for (int k = 5; k >= 0; k--) {
-    const float lap = (float) (t % 6000) / 6000 - k * 0.055f + 0.012f * sinf(t / 900.0f + k * 1.3f);
-    float u = (lap - floorf(lap)) * per, x, y;
-    if (u < 2 * half) {
-      x = cx - half + u;
-      y = cy + rc;
-    } else if ((u -= 2 * half) < 3.1415926f * rc) {
-      const float a = u / rc;
-      x = cx + half + rc * sinf(a);
-      y = cy + rc * cosf(a);
-    } else if ((u -= 3.1415926f * rc) < 2 * half) {
-      x = cx + half - u;
-      y = cy - rc;
-    } else {
-      const float a = (u - 2 * half) / rc;
-      x = cx - half - rc * sinf(a);
-      y = cy - rc * cosf(a);
-    }
-    out.fill((int) lroundf(x) - cs / 2, (int) lroundf(y) - cs / 2, cs, cs, rgb565(kCars[k]));
-  }
-}
-
 namespace {
 
 // Weather's sky keyed at these elevations
@@ -730,28 +680,30 @@ void wset(int x, int y, uint32_t c) {
 // Rows a noise of 256 rises, amp hundredths of H
 int rise(uint32_t k, int x, int wl, int amp) { return vnoise(k, kWorld + (uint32_t) x, wl) * g.h * amp / 25600; }
 
-constexpr int kWxPx = kAppSkyMaxW * kAppSkyMaxH;
+// Weather's scene is 48 rows at most
+constexpr int kWxMaxH = 48;
+constexpr int kWxPx = kAppSkyMaxW * kWxMaxH;
 // The overcast deck's rows at most, and its depths
-constexpr int kDeckRows = kAppSkyMaxH * 26 / 100 + 6, kDeckDepths = 6;
+constexpr int kDeckRows = kWxMaxH * 26 / 100 + 6, kDeckDepths = 6;
 // Puffs at most, and rows at 25 px wide
 constexpr int kPuffMax = 4, kPuffRows = 25 * 32 / 100 + 1;
 // Twinkling stars at most: every third of them
-constexpr int kWxTwinkles = (kAppSkyMaxW * (kAppSkyMaxH * 2 / 3) / 70 + 2) / 3;
+constexpr int kWxTwinkles = (kAppSkyMaxW * (kWxMaxH * 2 / 3) / 70 + 2) / 3;
 
 }  // namespace
 
 // The still layer, its inputs and pixel memos
 struct WxCache {
+  AppSky key;    // first, as TrackCache's: each tells the other stale
+  int16_t w, h;  // 0 until built
   // Weather's scene worked out from its inputs
   struct K {
     int W, H, elev, land, season, ground, fall, rate, cover, moon;
     int cx, cy, cw, ch, cr, hy, lit, dl, R, sx, sy, glow, per;
     bool storm, fog, wind, night, calm_at, disc, snow, warm;
     uint32_t seed, top, hor, core, clit, cshade, white, near, mid, bld, far, fc, fb;
-    uint32_t row[kAppSkyMaxH];
+    uint32_t row[kWxMaxH];
   } k;
-  AppSky key;
-  int16_t w, h;  // 0 until built
   bool live_orb;  // sun or moon drawn every frame
   uint8_t n_tw;
   struct {
@@ -770,7 +722,7 @@ struct WxCache {
   uint16_t memo_in[kWxPx], memo_out[kWxPx];
 };
 
-size_t wx_cache_size() { return sizeof(WxCache); }
+size_t wx_cache_size() { return sizeof(WxCache) > track_cache_size() ? sizeof(WxCache) : track_cache_size(); }
 void wx_cache_clear(WxCache *c) { c->w = c->h = 0; }
 
 namespace {
@@ -836,7 +788,7 @@ void wx_setup(WxK &k, const AppSky &s, int W, int H) {
   k.top = top;
   k.hor = hor;
   // Each row's sky, the city's glow at night
-  for (int y = 0; y < H && y < kAppSkyMaxH; y++) {
+  for (int y = 0; y < H && y < kWxMaxH; y++) {
     const float f = y >= hy - 1 ? 1.0f : (float) y / (float) (hy - 1);
     uint32_t c = mix(top, hor, (int) (powf(f, 1.3f) * 256));
     if (k.land == 2 && night) {
@@ -907,7 +859,7 @@ bool hid(const WxCache *c, int x, int y) { return c != nullptr && (y >= c->ltop[
 bool in_calm(const WxK &k, int x, int y) { return k.calm_at && x < k.cr + 1 && y >= k.cy - 1 && y <= k.cy + k.ch; }
 
 void wx_rows(const WxK &k) {
-  for (int y = 0; y < k.H && y < kAppSkyMaxH; y++) {
+  for (int y = 0; y < k.H && y < kWxMaxH; y++) {
     uint16_t flat[4];
     for (int i = 0; i < 4; i++)
       flat[i] = enc(k.row[y], kBayer[(y & 3) * 4 + i]);
@@ -1574,12 +1526,14 @@ bool sky_paint(Px565 &out, const AppSky &s, uint32_t t, WxCache *cache) {
     out.fill(0, 0, W, H, 0);
     return false;
   }
-  if (s.scene == kSkyOval) {
-    oval_paint(out, s, t);
-    return false;
-  }
+  if (s.scene == kSkyTrack)
+    return track_paint(out, s, t, reinterpret_cast<TrackCache *>(cache));
   if (s.scene == kSkyWeather) {
-    if (cache == nullptr || W > kAppSkyMaxW || H > kAppSkyMaxH) {
+    if (W > kAppSkyMaxW || H > kWxMaxH) {
+      out.fill(0, 0, W, H, 0);
+      return false;
+    }
+    if (cache == nullptr) {
       wx_paint(out, s, t);
       return false;
     }

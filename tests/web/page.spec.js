@@ -5881,6 +5881,29 @@ test("a golfer outside the top 10 is followed by searching this week's field, an
   await expect(page.locator("#golfFindHint")).toHaveText("This week's field appears Wednesday. The names come once Golf has been on the panel.");
 });
 
+test("the F1 card switches its track scene", async ({ page, request }) => {
+  await reset(request, { displays: [ALL_DISPLAYS[0]] });
+  await page.goto("/");
+  await expect(page.locator("#f1Card")).toBeHidden();
+  await reset(request, { displays: ALL_DISPLAYS });
+  await page.reload();
+  const card = page.locator("#f1Card");
+  await expect(card).toBeVisible();
+  await card.evaluate((d) => { d.open = true; });
+  const sw = card.getByRole("switch", { name: "F1 track scene" });
+  await expect(sw).toBeChecked();
+  await expect(page.locator("#f1Sum")).toHaveText("Track scene on");
+  await expect(page.locator("#f1Anim").locator("..")).toContainText("not where each car really is");
+  await sw.click();
+  await expectSet(request, { f1anim: "0" });
+  await expect(sw).not.toBeChecked();
+  expect((await deviceState(request)).f1.anim).toBe(false);
+  await expect(page.locator("#f1Sum")).toHaveText("Full table");
+  await sw.click();
+  await expectSet(request, { f1anim: "1" });
+  await expect(sw).toBeChecked();
+});
+
 test("the Golf and NASCAR cards switch their animations and try each one", async ({ page, request }) => {
   const actions = async () => (await (await request.get("/_log")).json()).filter((p) => p.path === "/gameday/action").map((p) => p.q);
   await reset(request, { displays: ALL_DISPLAYS, golf: GOLF_LIVE, nascar: NASCAR_LIVE });
@@ -5904,7 +5927,7 @@ test("the Golf and NASCAR cards switch their animations and try each one", async
   }
   const nsw = nascar.getByRole("switch", { name: "NASCAR animations" });
   await expect(nsw).toBeChecked();
-  await expect(page.locator("#nascarAnim").locator("..")).toContainText("cars draft round an oval");
+  await expect(page.locator("#nascarAnim").locator("..")).toContainText("colored by maker: Chevrolet gold, Ford blue, Toyota red");
   await nsw.click();
   await expectSet(request, { nascaranim: "0" });
   await expect(nsw).not.toBeChecked();

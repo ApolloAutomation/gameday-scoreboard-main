@@ -7,7 +7,9 @@
 #include <vector>
 
 #include "flights.h"
+#include "racing_view.h"
 #include "sky.h"
+#include "track.h"
 
 using namespace espn;
 using flights::PlaneKind;
@@ -1127,6 +1129,172 @@ void test_wx_cache() {
   SCHECK(rebuilt == 900 && kept > 20000, "the kept layer: %d redrawn, %d kept", rebuilt, kept);
 }
 
+
+// A track scene's sky: venue, cars, state
+AppSky track_sky(const char *where, int w, int h, uint8_t race, int cars) {
+  AppSky s;
+  s.w = (uint8_t) w;
+  s.h = (uint8_t) h;
+  s.scene = kSkyTrack;
+  s.flags = kSkyDay;
+  s.track = track_of_venue(where);
+  s.race = race;
+  s.cars = (uint8_t) cars;
+  for (int i = 0; i < cars; i++)
+    s.car[i] = rgb565(i % 2 ? 0x3A8CFF : 0xF03030);
+  return s;
+}
+
+// Paints into a wider canvas: what lands outside the box
+int track_spill(const AppSky &s, uint32_t t, void *cache, std::vector<uint16_t> &box) {
+  const int W = s.w, H = s.h, pad = 4, stride = W + 2 * pad;
+  std::vector<uint16_t> big((size_t) stride * (H + 2 * pad), 0xABCD);
+  Px565 p;
+  p.px = big.data() + pad * stride + pad;
+  p.w = W;
+  p.h = H;
+  p.stride = stride;
+  p.clip = PxBox{0, 0, (int16_t) W, (int16_t) H};
+  sky_paint(p, s, t, reinterpret_cast<WxCache *>(cache));
+  int spill = 0;
+  box.assign((size_t) W * H, 0);
+  for (int y = 0; y < H + 2 * pad; y++)
+    for (int x = 0; x < stride; x++) {
+      const bool in = x >= pad && x < pad + W && y >= pad && y < pad + H;
+      if (in)
+        box[(size_t) (y - pad) * W + (x - pad)] = big[(size_t) y * stride + x];
+      else
+        spill += big[(size_t) y * stride + x] != 0xABCD;
+    }
+  return spill;
+}
+
+void test_track() {
+  // Venues by ESPN's location; F1's layout for COTA
+  SCHECK(track_of_venue("Martinsville Speedway") >= kTrackVenue &&
+             kTrackVenues[track_of_venue("Martinsville Speedway") - kTrackVenue].shape == TrackShape::PAPERCLIP,
+         "Martinsville's paperclip");
+  SCHECK(kTrackVenues[track_of_venue("Homestead-Miami Speedway") - kTrackVenue].shape == TrackShape::OVAL,
+         "Homestead, not Miami's street circuit");
+  SCHECK(kTrackVenues[track_of_venue("Chicagoland Speedway") - kTrackVenue].shape == TrackShape::TRI &&
+             kTrackVenues[track_of_venue("Chicago Street Course") - kTrackVenue].shape == TrackShape::STREET,
+         "Chicagoland apart from Chicago's streets");
+  const uint8_t cota = track_of_venue("Circuit of the Americas");
+  SCHECK(cota >= kTrackF1 && cota < kTrackVenue && std::string(kCircuits[cota - kTrackF1].key) == "austin" &&
+             track_is_road(cota),
+         "COTA by F1's layout");
+  SCHECK(track_of_venue("Somewhere Raceway") == kTrackGenericOval && !track_is_road(kTrackGenericOval),
+         "an unknown venue: a plain oval");
+  SCHECK(track_is_road(track_of_venue("Watkins Glen International")) &&
+             !track_is_road(track_of_venue("Daytona International Speedway")),
+         "road and oval");
+  // Every venue and box: inside it, cached or not
+  std::vector<uint64_t> mem((wx_cache_size() + 7) / 8);
+  void *cache = mem.data();
+  wx_cache_clear(reinterpret_cast<WxCache *>(cache));
+  static const int kBoxes[][2] = {{58, 45}, {62, 45}, {64, 45}, {126, 45}, {128, 48}, {128, 76}, {24, 16}};
+  int bad = 0, spilled = 0;
+  for (size_t v = 0; v <= kTrackVenueCount; v++)
+    for (const auto &b : kBoxes) {
+      AppSky s = track_sky("", b[0], b[1], kTrackByPos, 10);
+      s.track = v < kTrackVenueCount ? (uint8_t) (kTrackVenue + v) : kTrackGenericOval;
+      std::vector<uint16_t> a, c;
+      for (uint32_t t : {0u, 1300u, 5100u}) {
+        spilled += track_spill(s, t, cache, a);
+        track_spill(s, t, nullptr, c);
+        bad += a != c;
+      }
+    }
+  SCHECK(spilled == 0, "the track stays in its box: %d", spilled);
+  SCHECK(bad == 0, "kept or not, the same frames: %d differ", bad);
+  // Every F1 layout, both ways, with a pace marker
+  bad = spilled = 0;
+  for (size_t i = 0; i < sizeof(kCircuits) / sizeof(kCircuits[0]); i++)
+    for (uint8_t rev : {(uint8_t) 0, (uint8_t) kTrackRev}) {
+      AppSky s = track_sky("", 58, 45, rev, 10);
+      s.track = (uint8_t) (kTrackF1 + i);
+      std::vector<uint16_t> a, c, p;
+      spilled += track_spill(s, 2000, cache, a);
+      track_spill(s, 2000, nullptr, c);
+      bad += a != c;
+      s.race = (uint8_t) (rev | kTrackPace);
+      s.cars = 0;
+      spilled += track_spill(s, 2000, cache, p);
+      bad += p == a;
+    }
+  SCHECK(spilled == 0 && bad == 0, "F1's layouts: %d spilled, %d wrong", spilled, bad);
+  // It moves green, holds still when still, parked when done
+  AppSky s = track_sky("Martinsville Speedway", 58, 45, kTrackByPos, 10);
+  std::vector<uint16_t> f0, f1, g0, g1;
+  track_spill(s, 1000, cache, f0);
+  track_spill(s, 1600, cache, f1);
+  SCHECK(f0 != f1, "green: the cars go round");
+  s.flags |= kSkyStill;
+  track_spill(s, 1000, cache, g0);
+  track_spill(s, 1600, cache, g1);
+  SCHECK(g0 == g1, "still: one frame");
+  s.flags = kSkyDay;
+  s.race = kTrackDone | kTrackByPos;
+  track_spill(s, 1000, cache, g0);
+  track_spill(s, 9000, cache, g1);
+  SCHECK(g0 == g1, "done: parked in order");
+  // Order: each car further back, at least a car's length
+  for (uint8_t race : {(uint8_t) kTrackByPos, (uint8_t) 0, (uint8_t) kTrackYellow}) {
+    AppSky k = track_sky("Martinsville Speedway", 58, 45, race, 10);
+    for (int i = 1; i < 10; i++)
+      k.gap[i] = (uint8_t) (i * 7);
+    int prev = 0, worst = 1000;
+    for (int i = 1; i < 10; i++) {
+      const int b = track_car_back(k, i, 160);
+      worst = std::min(worst, b - prev);
+      prev = b;
+    }
+    SCHECK(worst >= 7 && prev < 160, "race %d: cars in order, apart: %d, last %d", race, worst, prev);
+  }
+  SCHECK(track_lap_ms(track_sky("", 58, 45, kTrackYellow, 1), 150) ==
+             2 * track_lap_ms(track_sky("", 58, 45, kTrackGreen, 1), 150),
+         "a caution laps at half speed");
+  // Weather after the track in one cache: as if fresh
+  AppSky wx;
+  wx.w = 128;
+  wx.h = 48;
+  wx.scene = kSkyWeather;
+  wx.flags = kSkyDay;
+  wx.elev = 30;
+  wx.cover = 2;
+  std::vector<uint16_t> w0, w1, tr;
+  std::vector<uint64_t> fresh((wx_cache_size() + 7) / 8);
+  wx_cache_clear(reinterpret_cast<WxCache *>(fresh.data()));
+  track_spill(wx, 2000, fresh.data(), w0);
+  track_spill(track_sky("Daytona International Speedway", 128, 48, kTrackByPos, 8), 2000, cache, tr);
+  track_spill(wx, 2000, cache, w1);
+  SCHECK(w0 == w1, "weather after the track: its own frame");
+  // The racing helpers
+  SCHECK(race_gap_cs("+13.078") == 1307 && race_gap_cs("+1:20.588") == 8058 && race_gap_cs(".000") == -1 &&
+             race_gap_cs("") == -1 && race_gap_cs("+2") == 200,
+         "gaps in hundredths");
+  SCHECK(nascar_make_of("Chevrolet") == 1 && nascar_make_of("Ford") == 2 && nascar_make_of("Toyota") == 3 &&
+             nascar_make_of("Dodge") == 0 && nascar_make_color(0) == 0xA0A0A0,
+         "makers");
+  for (int w : {64, 128, 192, 256})
+    for (int h : {64, 128}) {
+      if (h == 128 && w != 128)
+        continue;
+      for (bool f1 : {true, false}) {
+        const RaceLayout l = race_layout(w, h, true, f1);
+        const int rows_end = l.rows_x + l.rows_w, rows_bottom = l.rows_y + l.pitch * l.rows;
+        const bool apart = l.scene.w == 0 || l.scene.x >= rows_end || l.scene.x + l.scene.w <= l.rows_x ||
+                           l.scene.y + l.scene.h <= l.rows_y || l.scene.y >= rows_bottom;
+        SCHECK(apart && l.scene.x + l.scene.w <= w && l.scene.y + l.scene.h <= h - 8 && l.scene.h <= kAppSkyMaxH &&
+                   rows_end <= w && rows_bottom <= h - 8,
+               "%dx%d: track and rows apart", w, h);
+        SCHECK((l.scene.w > 0) == (w >= 128), "%dx%d: a track beside the rows", w, h);
+      }
+    }
+  SCHECK(race_track_turn(14) && !race_track_turn(13) && race_turn_left(13) == 1 && race_turn_left(19) == 1,
+         "one panel's turn: 6 s of 20");
+}
+
 }  // namespace
 
 int run_sky_tests(int &total_checks) {
@@ -1147,6 +1315,7 @@ int run_sky_tests(int &total_checks) {
   test_wx_cache();
   test_scale();
   test_sun_clear();
+  test_track();
   total_checks += checks;
   printf("sky: %d checks, %d failures\n", checks, failures);
   return failures;

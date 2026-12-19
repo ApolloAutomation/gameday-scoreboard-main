@@ -2066,6 +2066,114 @@
   ]
  },
  {
+  "file": "panel/f1-track-128x64.gif",
+  "alt": "F1 running order beside the circuit with the cars going round",
+  "shows": "US GP over a green band lit 34 laps of 56, Austin's outline with ten cars in team colors on the left, codes, team bars and gaps on the right.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 53848,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-128x128.png",
+  "alt": "F1 running order under the circuit on a 2x2 panel",
+  "shows": "The circuit across the top, the cars parked in order behind the line, seven rows with team bars under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 4115,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-256x64.png",
+  "alt": "F1 running order with gap bars and the circuit across four panels",
+  "shows": "The full table with team bars, each gap to the leader as a bar in team color, the circuit on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 4201,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-64x64.png",
+  "alt": "F1 track turn on one 64x64 panel",
+  "shows": "Lap 34/56 on the band over Austin's outline and the cars.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1415,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-standings-bars-128x64.png",
+  "alt": "F1 drivers' standings with points bars",
+  "shows": "Six drivers with a team bar at the left and a dim bar in team color as long as their points.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1946,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-circuit-track-128x64.png",
+  "alt": "F1 circuit card with the pace marker",
+  "shows": "Las Vegas Street Circuit's facts on the left, its track with red and white kerbs on the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2352,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
   "file": "panel/golf-display-live-128x64.png",
   "alt": "Golf display leaderboard with a followed golfer in the last row",
   "shows": "TOTO Japan, Round 3, five leaders and 15 Wannasaen in gold in the last row.",
@@ -2290,6 +2398,60 @@
   "width": 512,
   "height": 256,
   "bytes": 2391,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-128x64.gif",
+  "alt": "NASCAR running order beside Martinsville with the cars going round",
+  "shows": "Martinsville over a green band lit 143 laps of 500, a banked paperclip track with ten cars in maker colors on the left, the order with maker bars on the right.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 73880,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-128x128.png",
+  "alt": "NASCAR running order under the track on a 2x2 panel",
+  "shows": "The track with its wall, apron, pit road, stands and the cars parked in order behind the line, seven rows under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 5212,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-256x64.png",
+  "alt": "NASCAR running order and a wide track across four panels",
+  "shows": "The full table with maker bars on the left, the track filling the right half.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 5313,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
