@@ -17,7 +17,9 @@ components/gameday/gameday.cpp:
                          golflead|golfbirdie|golfwin|nascarpass|nascarwin, and
                          f1start|f1pass|f1win|flagyellow|flagred|flaggreen;
                          field shows the live game's Field view or a sample);
-                         power_ok sets health.power back to "ok"
+                         power_ok sets health.power back to "ok"; arcade, only while the
+                         state has "arcade", sets it to 1, or answers 409 busy while it is 1
+                         and with the error /_reset's "arcade_refuse" names
   GET  /gameday/wifi     the saved networks (components/saved_networks), names only
   POST /gameday/wifi     forget=<ssid>; 404 when it is not saved
   POST /gameday/landmarks the map landmarks as landmarks.h checks them: 400 with the
@@ -39,7 +41,8 @@ second), "down" for every route but the test hooks. "events_end" ends each
 stream after its first events. "wifi" replaces the saved network list; null
 stands for firmware without the list, whose /gameday/wifi answers 404. GET
 /_log lists the /gameday/set, /gameday/action and /gameday/wifi requests seen
-since the last reset.
+since the last reset. "arcade_refuse" ("updating" or "unconfirmed") makes do=arcade
+answer 409 with it, as a panel installing or just after an update does.
 
 Started by playwright.config.js. Run by hand with `python mock_device.py 8765`
 and open http://127.0.0.1:8765/.
@@ -690,6 +693,8 @@ INITIAL = {
     "wifi": {"rssi": -61, "step": 300, "hist": [-58, -59, -60, None, -64, -62, -61, -61, -60, -62, -61, -61],
              "weak": False, "drops": 1, "day": 1, "causes": {"signal": 1}, "last": "signal", "last_ago": 2400,
              "last_down": 42},
+    # Arcade builds only: 1 while starting
+    "arcade": 0,
     "game": {"s": "PRE", "l": "nfl", "ta": "DAL", "ti": 6, "ts": 0, "oa": "PHI", "oi": 21, "os": 0,
              "tr": "1-0", "or": "0-1", "p": 0, "tt": 3, "ot": 3, "rz": False, "tv": "FOX",
              "venue": "AT&T Stadium", "odds": "DAL -3", "ou": "47.5", "detail": "Sun 3:25 PM",
@@ -769,6 +774,7 @@ TURN_SECS = {"0": 30, "1": 15, "2": 60, "3": 300}
 # first. None: firmware without the list.
 WIFI_INITIAL = [{"ssid": "Home", "connected": True}, {"ssid": "iPhone", "connected": False}]
 WIFI = {"list": copy.deepcopy(WIFI_INITIAL)}
+ARCADE = {"refuse": ""}
 # The saved team's league byte, which outlives a cleared team and counts in
 # Live auto. A fresh panel's is NFL.
 TEAM_LEAGUE = ["nfl"]
@@ -1776,6 +1782,7 @@ class Handler(BaseHTTPRequestHandler):
             DEMO.clear()
             DEMO.update(copy.deepcopy(DEMO_INITIAL))
             WIFI["list"] = body["wifi"] if "wifi" in body else copy.deepcopy(WIFI_INITIAL)
+            ARCADE["refuse"] = body.get("arcade_refuse") or ""
             return self._json(200, {"ok": True})
         if u.path == "/gameday/wifi":
             q = {k: v[0] for k, v in pairs.items()}
@@ -1809,6 +1816,13 @@ class Handler(BaseHTTPRequestHandler):
             LOG.append({"path": u.path, "q": q})
             if not q.get("do"):
                 return self._json(400, {"error": "do is required"})
+            if q["do"] == "arcade" and "arcade" in STATE:
+                # arcade_refusal(): a start under way first
+                why = "busy" if STATE["arcade"] == 1 else ARCADE["refuse"]
+                if why:
+                    return self._json(409, {"error": why})
+                STATE["arcade"] = 1
+                return self._json(200, {"ok": True})
             if q["do"] not in ("refresh", "qc", "power_ok", "anim", "field"):
                 return self._json(404, {"error": "unknown action"})
             if q["do"] == "power_ok" and STATE.get("health"):

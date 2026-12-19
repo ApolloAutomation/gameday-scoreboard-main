@@ -6421,3 +6421,93 @@ test.describe("Creator Stats as an owner finds it", () => {
     await expect(more).toHaveText("Creator Stats settings, like your accounts: Creator Stats card");
   });
 });
+
+// ---- Pulse Arcade -----------------------------------------------------------
+const arcadePosts = async (request) =>
+  (await (await request.get("/_log")).json()).filter((p) => p.path === "/gameday/action" && p.q.do === "arcade");
+
+test("the arcade start shows only on a build that has the arcade", async ({ page, request }) => {
+  await reset(request);
+  await page.goto("/");
+  await expect(page.locator("#arcadeRow")).toBeVisible();
+  await expect(page.locator("#arcadeGo")).toHaveText("Start");
+  await expect(page.locator("#arcadeGo")).toBeEnabled();
+  // scoreboard75 and the bar build send no "arcade"
+  await reset(request, { arcade: null });
+  await page.reload();
+  await expect(page.locator("#conn")).toHaveClass(/\bon\b/);
+  await expect(page.locator("#arcadeRow")).toBeHidden();
+  // Started from Home Assistant: no second press here
+  await reset(request, { arcade: 1 });
+  await page.reload();
+  await expect(page.locator("#arcadeGo")).toHaveText("Starting");
+  await expect(page.locator("#arcadeGo")).toBeDisabled();
+});
+
+test("cancelling the arcade start posts nothing", async ({ page, request }) => {
+  await reset(request);
+  await page.goto("/");
+  await expect(page.locator("#ip")).toHaveText("10.10.10.97");
+  let asked = "";
+  page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+  await page.locator("#arcadeGo").click();
+  expect(asked).toContain("leaves Apollo Pulse");
+  expect(asked).toContain("hold View or Share on the Xbox controller for 2 seconds");
+  expect(asked).toContain("downloads about 5 MB and can take a minute");
+  expect(asked).toContain("Note the panel's address first: 10.10.10.97.");
+  await sleep(300);
+  expect(await arcadePosts(request)).toEqual([]);
+  await expect(page.locator("#arcadeGo")).toBeEnabled();
+  await expect(page.locator("#gone")).toBeHidden();
+});
+
+test("the arcade starts once, says so, and the page comes back with Pulse", async ({ page, request }) => {
+  await reset(request);
+  await page.goto("/");
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#arcadeGo").click();
+  await expect.poll(async () => (await arcadePosts(request)).length).toBe(1);
+  await expect(page.locator("#arcadeGo")).toBeDisabled();
+  await expect(page.locator("#arcadeGo")).toHaveText("Starting");
+  await expect(page.locator("#gone")).toContainText("Starting the arcade");
+  await page.locator("#arcadeGo").click({ force: true });
+  await sleep(300);
+  expect((await arcadePosts(request)).length).toBe(1);
+  // The panel restarts into the arcade
+  await reset(request, { arcade: 1 }, ["down"]);
+  await expect(page.locator("#gone")).toContainText("The panel is running the arcade", { timeout: 10000 });
+  await expect(page.locator("#gone")).toContainText("http://10.10.10.97/arcade/back");
+  // Pulse is back: the page reloads
+  await reset(request);
+  await expect(page.locator("#gone")).toBeHidden({ timeout: 15000 });
+  await expect(page.locator("#arcadeGo")).toHaveText("Start");
+  await expect(page.locator("#conn")).toHaveClass(/\bon\b/);
+});
+
+test("an arcade download that fails leaves the page on Pulse", async ({ page, request }) => {
+  await reset(request);
+  await page.goto("/");
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#arcadeGo").click();
+  await expect(page.locator("#gone")).toContainText("Starting the arcade");
+  // Pulse ran on and the start ended
+  await reset(request, { arcade: 0 });
+  await expect(page.locator("#toast")).toHaveText(/The arcade didn't start/, { timeout: 10000 });
+  await expect(page.locator("#gone")).toBeHidden();
+  await expect(page.locator("#arcadeGo")).toBeEnabled();
+  await expect(page.locator("#conn")).toHaveClass(/\bon\b/);
+});
+
+test("a refused arcade start says why and lets the page go on", async ({ page, request }) => {
+  await request.post("/_reset", { data: { arcade_refuse: "updating" } });
+  await page.goto("/");
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#arcadeGo").click();
+  await expect(page.locator("#toast")).toHaveText("Not now: a Pulse update is installing. Try again in a few minutes.");
+  await expect(page.locator("#arcadeGo")).toBeEnabled();
+  await expect(page.locator("#gone")).toBeHidden();
+  await request.post("/_reset", { data: { arcade_refuse: "unconfirmed" } });
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#arcadeGo").click();
+  await expect(page.locator("#toast")).toHaveText("Not now: Pulse just updated. Try again in a few minutes.");
+});

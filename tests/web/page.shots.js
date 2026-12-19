@@ -417,3 +417,13 @@ test("diagnostics", async ({ page, request }, testInfo) => {
   const title = page.locator("#deviceCard .sub", { hasText: "Diagnostics" });
   await shot(page, testInfo, "diagnostics", [title, page.locator("#espnData").locator("..")]);
 });
+
+test("pulse arcade start", async ({ page, request }, testInfo) => {
+  await page.clock.setFixedTime(FW_NOW);
+  await reset(request, { health: HEALTHY }, { wifi: WIFI });
+  await firmware(page);
+  await open(page);
+  await expect(page.locator("#arcadeRow")).toBeVisible();
+  const title = page.locator("#deviceCard .sub", { hasText: "Pulse Arcade" });
+  await shot(page, testInfo, "arcade-start", [title, page.locator("#arcadeGo").locator("..")]);
+});

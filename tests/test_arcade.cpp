@@ -106,6 +106,17 @@ void test_refusal() {
   ACHECK(arcade_refusal(false, false, true) == ArcadeRefusal::BUSY, "a second press");
 }
 
+void test_refusal_body() {
+  // POST /gameday/action?do=arcade answers 409 with these
+  ACHECK(arcade_refusal_body(ArcadeRefusal::NONE) == nullptr, "free: no refusal");
+  ACHECK(strcmp(arcade_refusal_body(ArcadeRefusal::BUSY), "{\"error\":\"busy\"}") == 0, "busy");
+  ACHECK(strcmp(arcade_refusal_body(ArcadeRefusal::UPDATING), "{\"error\":\"updating\"}") == 0, "updating");
+  ACHECK(strcmp(arcade_refusal_body(ArcadeRefusal::UNCONFIRMED), "{\"error\":\"unconfirmed\"}") == 0,
+         "unconfirmed");
+  // A second page press while the first runs
+  ACHECK(arcade_refusal_body(arcade_refusal(false, false, true)) != nullptr, "second press refused");
+}
+
 void test_start_reason() {
   // Back from the arcade, as health.h then classifies it
   const struct {
@@ -138,6 +149,7 @@ int run_arcade_tests(int &total_checks) {
   test_head();
   test_md5_text();
   test_refusal();
+  test_refusal_body();
   test_start_reason();
   total_checks += checks;
   printf("arcade: %d checks, %d failures\n", checks, failures);

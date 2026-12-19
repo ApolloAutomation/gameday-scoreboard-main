@@ -110,6 +110,7 @@ class GamedaySelect : public select::Select, public Component {
 // The component is also the web handler for /gameday/*: the device page reads
 // one JSON document and posts settings there instead of driving entities.
 //   GET  /gameday/state              full snapshot + settings, and "wifi" (wifi_history.h)
+//                                    and "arcade" 0/1 (starting) where the build has it
 //   GET  /gameday/heap               free heap now: internal, largest internal block, PSRAM (KiB)
 //   POST /gameday/set?key=value...   (the keys and limits are in set_request.h)
 //                                    team=nfl:6|none mode=0-5 rotate=1-30 fav1..fav4=nfl:6|none
@@ -125,6 +126,8 @@ class GamedaySelect : public select::Select, public Component {
 //                                    field: a sample Field view for 15 s;
 //                                    qc: the factory check, firmware/pages/qc.yaml;
 //                                    power_ok: lifts the brownout brightness cap, guard.h)
+//                                    do=arcade presses the arcade button where the build has it;
+//                                    409 {"error":"busy|updating|unconfirmed"} when it would refuse
 //   GET  /gameday/wifi               the saved Wi-Fi networks in the order they are tried,
 //                                    names only (components/saved_networks)
 //   POST /gameday/wifi?forget=<ssid> drops one saved network; 404 when it is not saved
@@ -389,6 +392,8 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   // Pauses other downloads, as an install does
   void arcade_hold(bool on);
   http_request::HttpRequestComponent *arcade_http() { return this->http_; }
+  // The device page presses this one
+  void set_arcade(ArcadeButton *b) { this->arcade_ = b; }
 #endif
 
   // AsyncWebHandler (HTTP task)
@@ -1613,6 +1618,9 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool land_bad_{false};
   bool land_saved_{false};  // false: kept only until restart
   std::atomic<uint32_t> land_home_{::espn::kLandNoHome};
+#ifdef USE_GAMEDAY_ARCADE
+  ArcadeButton *arcade_{nullptr};
+#endif
 };
 
 class UpdateTrigger : public Trigger<const UpdateFields &> {

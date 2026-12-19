@@ -502,6 +502,10 @@ document.body.innerHTML = `
         </div>
         <div class="ctl"><label>Free PSRAM</label><span class="val" id="psram"></span></div>
         <div class="ctl"><label>Data used<small>Everything the panel has downloaded since it started: scores, logos and what its displays read</small></label><span class="val" id="espnData"></span></div>
+        <div id="arcadeRow" hidden>
+          <div class="sub">Pulse Arcade</div>
+          <div class="ctl"><label>Can it run DOOM?<small>Starts Pulse Arcade, the Doom engine with the free Freedoom game, played with an Xbox controller. The panel leaves Apollo Pulse while it runs.</small></label><button class="btn" id="arcadeGo">Start</button></div>
+        </div>
         <div class="sub">Restart and reset</div>
         <div class="actions" id="dangerActions"></div>
       </details>
@@ -1334,6 +1338,7 @@ staySelect.value = v;
 }
 $("#autoupdRow").hidden = S.autoupd === undefined;
 $("#betaRow").hidden = S.beta === undefined;
+renderArcade();
 if (!fwChecking && fwInputs() !== fwDrawn && ents[byName["Firmware"]]) renderUpdate(ents[byName["Firmware"]]);
 $("#barRow").hidden = !S.bar;
 $("#barReport").hidden = !(S.bar && S.bar.report);
@@ -1389,6 +1394,75 @@ return;
 }
 restartAs("Restarting with the new wiring");
 };
+};
+let arcadeGoing = false;
+const renderArcade = () => {
+$("#arcadeRow").hidden = !S || S.arcade === undefined;
+const busy = arcadeGoing || (!!S && S.arcade === 1);
+const b = $("#arcadeGo");
+b.disabled = busy;
+b.textContent = busy ? "Starting" : "Start";
+};
+const arcadeAsk = (ip) => "Start Pulse Arcade?\n\n"
++ "The panel leaves Apollo Pulse, and this page stops working until you hold View or Share on the Xbox controller for 2 seconds, or unplug the panel and plug it back in.\n\n"
++ "The first start downloads about 5 MB and can take a minute.\n\n"
++ (ip ? "Note the panel's address first: " + ip + ". " : "Note the panel's IP address first. ")
++ "Its .local name doesn't work while the arcade runs.";
+const ARCADE_NO = {
+busy: "The arcade is already starting",
+updating: "Not now: a Pulse update is installing. Try again in a few minutes.",
+unconfirmed: "Not now: Pulse just updated. Try again in a few minutes.",
+};
+const arcadeWatch = (ip) => {
+let sawDown = false;
+stopped = true;
+closeStream();
+showRestart("Starting the arcade. The first start downloads about 5 MB and can take a minute, then the panel restarts into it.");
+toBoard();
+const tick = async () => {
+const ctl = new AbortController();
+const timer = setTimeout(() => ctl.abort(), 3000);
+let st = null;
+try {
+const r = await fetch("/gameday/state?_=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+if (r.ok) st = await r.json();
+} catch (_) {}
+clearTimeout(timer);
+if (st && sawDown) { location.reload(); return; }
+if (!st && !sawDown) {
+sawDown = true;
+showRestart("The panel is running the arcade, so this page can't reach it. Hold View or Share on the controller for 2 seconds to go back to Apollo Pulse"
++ (ip ? ", or open http://" + ip + "/arcade/back" : "") + ". This page comes back with Pulse.");
+}
+if (st && !st.arcade) {
+arcadeGoing = false;
+stopped = false;
+restart = "";
+renderGone();
+renderArcade();
+toast("The arcade didn't start, so Pulse kept running. Check the panel's internet and try again.");
+connect();
+fetchState();
+return;
+}
+setTimeout(tick, sawDown ? 5000 : 2000);
+};
+setTimeout(tick, 2000);
+};
+$("#arcadeGo").onclick = async () => {
+if (arcadeGoing || (S && S.arcade === 1)) return;
+const ip = $("#ip").textContent.trim();
+if (!confirm(arcadeAsk(ip))) return;
+arcadeGoing = true;
+renderArcade();
+let r = null;
+try { r = await fetch("/gameday/action?do=arcade", { method: "POST" }); } catch (_) {}
+if (r && r.ok) { arcadeWatch(ip); return; }
+arcadeGoing = false;
+renderArcade();
+let why = "";
+try { if (r && r.status === 409) why = (await r.json()).error; } catch (_) {}
+toast(ARCADE_NO[why] || "Device did not respond (" + (r ? "HTTP " + r.status : "network") + ")");
 };
 const controlDefs = [
 { name: "Power", into: "#quickCtls", label: "Panel on" },
