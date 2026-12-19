@@ -2775,7 +2775,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 342128,
+  "bytes": 342082,
   "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
   "source": "make -C tests review",
   "for": [

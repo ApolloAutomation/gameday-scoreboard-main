@@ -534,7 +534,7 @@ struct FlagGeo {
 FlagGeo flag_geo(const Geo &G) {
   FlagGeo F{};
   F.fw = std::min(G.w * 5 / 8, 80 * G.s);
-  F.pole_x = std::max(3, std::min(G.w / 8, (G.w - F.fw) / 2 - 4 * G.s));
+  F.pole_x = std::max(3, (G.w - F.fw) / 2 - 4 * G.s);
   F.top = 15 * G.s;
   F.pole_h = G.h - F.top - 2 * G.s;
   F.fh = std::min(F.pole_h * 7 / 10, F.fw * 2 / 3);
