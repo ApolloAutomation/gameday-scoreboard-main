@@ -47,7 +47,8 @@ build/replay: replay.cpp $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components
 #   REVIEW_ONLY=<kind>     one kind: field, map, planes, wide, ticker, sky,
 #                          flights, boot, weather, f1, markets, golf,
 #                          nascar, course (Golf's and NASCAR's
-#                          celebrations), creators, or a play
+#                          celebrations), creators, wxscene (Weather's
+#                          Now card in each weather), or a play
 REVIEW_DIR ?= build/review
 REVIEW_BIN = build/review_gifs
 REVIEW_HDRS = gif_write.h png_write.h scene_render.h field_render.h review_field.h review_map.h review_ticker.h \

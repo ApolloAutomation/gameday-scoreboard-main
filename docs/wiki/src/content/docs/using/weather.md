@@ -73,6 +73,47 @@ Weather takes turns through its pages, about 10 seconds each, starting over each
 <figcaption>The Now page on three layouts, with a sample forecast</figcaption>
 </figure>
 
+:::note[Coming in the next release]
+The **Now** page draws the weather as a moving scene behind the temperature, in place of the picture of the sky:
+
+- **The sky** follows the sun at your home: blue by day, gold and rose near sunrise and sunset, and dark at night with stars and the moon in its phase. The sun turns slowly on a clear day.
+- **The land** is your home's view, the same one the [Flight Tracker](/using/flights/) draws: rolling hills, mountains with snowy peaks, a city skyline with lit windows, a coast whose water mirrors the sky with the sun's path on it, or plains. Pine trees stand on the hills. The grass follows the season, and some trees turn orange in autumn; near the equator it's always summer.
+- **The weather** moves over it. Clouds drift, faster when it's windy, and an overcast sky rolls under a low deck. Rain falls in streaks that lean with the wind and splash on the ground, more and longer in heavy rain, with bits of ice in freezing rain. Snow drifts down, bigger flakes in front, and lies on the ground and the tips of the trees on a freezing, snowy day. Fog lies in grey bands that drift both ways. In a thunderstorm the sky darkens and lightning strikes every 6 to 14 seconds with a soft flash. Streaks of wind cross a gusty dry day.
+- **The temperature** sits at the left of the scene, which darkens behind the digits so they stay easy to read. The sun, the moon, lightning, trees and buildings keep to the right of it.
+
+Below the scene come the sky in words, today's high and low, what it feels like, the wind and the humidity. On one 64x64 panel the scene fills the top 30 rows and the last line shows what it feels like when that's 3 degrees or more off the temperature, or the wind otherwise. On 128 wide it fills the top 36 rows, and on two rows of two with **Full screen** on the top 48, with the table below. On three or four panels in a row the scene is 128 wide and fades out at its right edge, with the extra columns beside it. The sky's words are never cut short: a long one like **Partly cloudy** becomes **Pt cloudy** where it doesn't fit.
+
+During the [night hours](/using/brightness-and-clock/#night-hours), and while **Off or dim** has dimmed the panel, the scene holds still, with no lightning.
+
+<figure class="panel-row">
+<figure class="panel-shot" data-panel="128x64">
+
+![A thunderstorm over a city on the Now page](../../../assets/panel/weather-scene-storm-128x64.gif)
+
+<figcaption>A thunderstorm over a city, 128x64</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![A clear evening on the coast](../../../assets/panel/weather-scene-coast-128x64.png)
+
+<figcaption>A clear evening on the coast</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="128x64">
+
+![Snow at night in the mountains](../../../assets/panel/weather-scene-snow-128x64.png)
+
+<figcaption>Snow at night in the mountains</figcaption>
+</figure>
+<figure class="panel-shot" data-panel="64x64">
+
+![Fog on one 64x64 panel](../../../assets/panel/weather-scene-fog-64x64.png)
+
+<figcaption>Fog on one panel, 64x64</figcaption>
+</figure>
+<figcaption>The Now page's scene in four kinds of weather. Sample weather, with the scenery picked for each picture.</figcaption>
+</figure>
+:::
+
 - **Hours**: the next hours with a picture, the temperature and the chance of rain or snow when it's 10% or more. On two, three or four panels in a row, a line under them traces the temperature hour by hour.
 
 <figure class="panel-row">

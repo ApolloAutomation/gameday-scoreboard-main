@@ -101,6 +101,7 @@ class WeatherApp final : public espn::App {
   size_t live_alerts_(int64_t now, const Alert **out, size_t cap) const;
   std::string ticker_(int64_t now, std::vector<esphome::gameday::TickerSpan> &spans) const;
   void note_(int w, int h, const char *text, espn::AppFrame &out) const;
+  void scene_(int w, int h, int calm_y, int calm_w, int calm_h, int64_t now, espn::AppFrame &out) const;
   void now_(int w, int h, int64_t now, espn::AppFrame &out) const;
   void hourly_(int w, int h, int64_t now, espn::AppFrame &out) const;
   void daily_(int w, int h, int64_t now, espn::AppFrame &out) const;

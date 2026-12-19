@@ -10,6 +10,7 @@
 #include <esp_heap_caps.h>
 
 #include "esphome/core/hal.h"
+#include "esphome/core/log.h"
 
 #include "alerts.h"
 #include "badge.h"
@@ -376,7 +377,7 @@ void put_icons(BoardView &v, const UpdateFields &f) {
 
 // Bottom up: the canvas, the photo, the box
 void sink_layers(BoardView &v) {
-  for (lv_obj_t *o : {v.bar, v.photo, v.field})
+  for (lv_obj_t *o : {v.sky, v.bar, v.photo, v.field})
     if (o != nullptr)
       lv_obj_move_to_index(o, 0);
 }
@@ -645,8 +646,22 @@ void sky_draw(BoardView &v, bool fresh) {
   p.w = p.stride = s.w;
   p.h = s.h;
   p.clip = ::espn::PxBox{0, 0, s.w, s.h};
+  const uint32_t start = micros();
   ::espn::sky_paint(p, s, millis() - v.sky_t0);
+  const uint32_t took = micros() - start;
+  if (took > v.sky_worst_us)
+    v.sky_worst_us = took;
+  v.sky_frames++;
   blit(v.sky, v.sky_buf, v.sky_next, s.w, s.h, fresh);
+}
+
+// The sky's paint times, once it leaves the screen
+void sky_report(BoardView &v) {
+  if (v.sky_frames == 0)
+    return;
+  ESP_LOGD("gameday.sky", "Sky: scene %u %ux%u, %u frames, worst paint %u us", (unsigned) v.sky_shown.scene,
+           (unsigned) v.sky_shown.w, (unsigned) v.sky_shown.h, (unsigned) v.sky_frames, (unsigned) v.sky_worst_us);
+  v.sky_frames = v.sky_worst_us = 0;
 }
 
 void sky_tick(lv_timer_t *t) {
@@ -666,6 +681,7 @@ void sky_tick(lv_timer_t *t) {
 void put_sky(BoardView &v, const UpdateFields &f) {
   const AppPics *pics = f.game_state == "APP" ? view_pics(v) : nullptr;
   if (!f.board || pics == nullptr || pics->sky.w == 0 || pics->sky.h == 0) {
+    sky_report(v);
     show(v.sky, false);
     if (v.sky_timer != nullptr)
       lv_timer_pause(v.sky_timer);
@@ -687,6 +703,8 @@ void put_sky(BoardView &v, const UpdateFields &f) {
       return;
     v.sky = lv_canvas_create(v.board);
     lv_obj_remove_flag(v.sky, (lv_obj_flag_t) (LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    // Under the labels: Weather's number sits on it
+    sink_layers(v);
     v.sky_shown = ::espn::AppSky();
   }
   const ::espn::AppSky &s = pics->sky;

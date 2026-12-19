@@ -1574,12 +1574,12 @@
  {
   "file": "panel/weather-now-128x64.png",
   "alt": "Weather now: temperature, sky and wind",
-  "shows": "31 degrees and Cloudy with the high, low, chance of snow, feels-like and wind; a warning in the ticker.",
+  "shows": "31 degrees over the lake on a cloudy night, then Cloudy, the high, low, feels-like, wind and humidity; a warning in the ticker.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1737,
+  "bytes": 4937,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1592,12 +1592,12 @@
  {
   "file": "panel/weather-now-64x64.png",
   "alt": "Weather now on one 64x64 panel",
-  "shows": "The sky picture and temperature over the high, low, wind and feels-like.",
+  "shows": "The temperature on the night scene over the sky in words, the high, low, humidity and feels-like.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 1260,
+  "bytes": 3384,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1610,13 +1610,85 @@
  {
   "file": "panel/weather-now-128x128.png",
   "alt": "Weather now filling a 2x2 panel",
-  "shows": "The big sky picture and temperature over a table of feels-like, wind, sunrise, sunset and air.",
+  "shows": "The temperature on a taller scene over the sky in words and a table of feels-like, wind, sunrise, sunset and air.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 3020,
+  "bytes": 6712,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-storm-128x64.gif",
+  "alt": "A thunderstorm over a city on the Now page",
+  "shows": "Rain leaning in the wind over a skyline, and a lightning strike with its flash.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 388351,
+  "differs": "Sample weather with a city picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-coast-128x64.png",
+  "alt": "A clear evening on the coast",
+  "shows": "A low sun over the sea with its path on the water and a cloud lit gold.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 6178,
+  "differs": "Sample weather with a coast and sunset picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-snow-128x64.png",
+  "alt": "Snow at night in the mountains",
+  "shows": "Flakes falling past snowy peaks, pines with white tips and snow on the ground.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 5672,
+  "differs": "Sample weather with mountains picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-fog-64x64.png",
+  "alt": "Fog on one 64x64 panel",
+  "shows": "Grey bands of fog drifting over the hills.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 4591,
+  "differs": "Sample weather with hills picked for the scenery; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
    {
@@ -1749,7 +1821,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 30495,
+  "bytes": 41401,
   "differs": "Sample forecast; pages held 2.5 s each, shorter than on a panel; the radar page shows its map before rain loads.",
   "source": "make -C tests review",
   "for": [

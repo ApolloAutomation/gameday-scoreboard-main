@@ -805,6 +805,150 @@ void test_weather() {
   app_env().local = local;
 }
 
+// Weather's own scene in one weather
+AppSky wx_of(int w, int h, int land, int elev, uint8_t cover, uint8_t fall, uint8_t rate, uint8_t storm, uint8_t fog,
+             uint8_t ground, int calm_w) {
+  AppSky s;
+  s.w = (uint8_t) w;
+  s.h = (uint8_t) h;
+  s.scene = kSkyWeather;
+  s.elev = (int8_t) elev;
+  s.flags = (uint8_t) ((elev > 0 ? kSkyDay : 0) | kSkyWx | land << kSkyLandShift);
+  s.cover = cover;
+  s.fall = fall;
+  s.rate = rate;
+  s.storm = storm;
+  s.fog = fog;
+  s.ground = ground;
+  s.moon = 3;
+  s.seed = kSeed * 7 + (uint32_t) land;
+  s.home = 0xBEEF01u + (uint32_t) land * 7919u;
+  s.tail = sky_calm(0, 0, calm_w, h);
+  return s;
+}
+
+void test_wx_scene() {
+  char what[96];
+  const int kBox[][3] = {{64, 30, 41}, {128, 36, 56}, {128, 48, 72}};
+  struct W {
+    const char *name;
+    int elev;
+    uint8_t cover, fall, rate, storm, fog, ground;
+  };
+  const W kWx[] = {{"clear", 40, 0, 0, 1, 0, 0, 0},     {"partly", 30, 2, 0, 1, 0, 0, 0},   {"overcast", 20, 3, 0, 1, 0, 0, 0},
+                   {"rain", 20, 3, 1, 2, 0, 0, 1},      {"sleet", 10, 3, 3, 0, 0, 0, 1},    {"storm", 15, 3, 1, 2, 1, 0, 1},
+                   {"snow", -20, 3, 2, 1, 0, 0, 2},     {"snow day", 20, 3, 2, 2, 0, 0, 2}, {"fog", 8, 2, 0, 1, 0, 1, 0},
+                   {"night", -30, 0, 0, 1, 0, 0, 0},    {"dusk", 2, 1, 0, 1, 0, 0, 0}};
+  for (const auto &b : kBox)
+    for (const W &k : kWx)
+      for (int land = 0; land < 5; land++) {
+        AppSky s = wx_of(b[0], b[1], land, k.elev, k.cover, k.fall, k.rate, k.storm, k.fog,
+                         (uint8_t) (k.ground | (land % 4) << 6), b[2]);
+        snprintf(what, sizeof what, "%dx%d %s land %d", b[0], b[1], k.name, land);
+        const int cw = b[2];
+        // Still holds the first frame; no bolt or flash in it
+        AppSky held = s;
+        held.flags |= kSkyStill;
+        const std::vector<uint16_t> first = paint(s, 0), frozen = paint(held, 7300);
+        SCHECK(first == frozen, "%s: still is t 0", what);
+        long in = 0, out = 0;
+        int n_in = 0, n_out = 0, hot = 0;
+        for (int y = 0; y < s.h; y++)
+          for (int x = 0; x < s.w; x++) {
+            const int l = luma(first[(size_t) y * s.w + x]);
+            if (x < cw) {
+              in += l, n_in++;
+              hot += x < cw - 12 && l > 170;
+            } else {
+              out += l, n_out++;
+            }
+          }
+        SCHECK(in * n_out <= out * n_in, "%s: the calm box no brighter than the rest: %ld/%d against %ld/%d", what, in,
+               n_in, out, n_out);
+        SCHECK(hot == 0, "%s: nothing bright under the number: %d pixels", what, hot);
+        // Rain and snow bright enough to see on a panel
+        if (k.fall != 0) {
+          int bright = 0;
+          for (uint32_t t : {1000u, 2000u}) {
+            const std::vector<uint16_t> px = paint(s, t);
+            for (int y = 0; y < s.h * 2 / 3; y++)
+              for (int x = cw; x < s.w; x++)
+                bright += luma(px[(size_t) y * s.w + x]) >= 150 && luma(first[(size_t) y * s.w + x]) < 150;
+          }
+          SCHECK(bright >= (k.rate == 0 ? 1 : (s.w - cw) / 8), "%s: %d bright drops or flakes", what, bright);
+        }
+        // Moving, unless nothing in it moves
+        if (k.fall != 0 || k.cover >= 2 || k.storm)
+          SCHECK(paint(s, 3000) != first, "%s: it moves", what);
+      }
+  // Lightning: seeded strikes 6 to 14 s apart, clear of the number
+  for (const auto &b : kBox)
+    for (uint32_t seed : {1u, 2u, 3u, 4u, 5u, 6u}) {
+      AppSky s = wx_of(b[0], b[1], 2, 15, 3, 1, 2, 1, 0, 1, b[2]);
+      s.seed = seed * 2654435761u;
+      std::vector<uint32_t> strikes;
+      bool was = false;
+      for (uint32_t t = 0; t < 120000; t += 50) {
+        const std::vector<uint16_t> px = paint(s, t);
+        int bolt = 0, near = 0;
+        for (int y = 0; y < s.h; y++)
+          for (int x = 0; x < s.w; x++)
+            if (px[(size_t) y * s.w + x] == lit565(0xFFFFEB)) {
+              bolt++;
+              near += x < b[2] + 3;
+            }
+        SCHECK(near == 0, "%dx%d seed %u: the bolt clear of the number at %u ms", b[0], b[1], (unsigned) seed,
+               (unsigned) t);
+        if (bolt > 4 && !was)
+          strikes.push_back(t);
+        was = bolt > 4;
+      }
+      SCHECK(strikes.size() >= 8 && strikes[0] >= 500, "%dx%d seed %u: %d strikes, the first at %u ms", b[0], b[1],
+             (unsigned) seed, (int) strikes.size(), strikes.empty() ? 0u : (unsigned) strikes[0]);
+      for (size_t i = 1; i < strikes.size(); i++)
+        SCHECK(strikes[i] - strikes[i - 1] >= 5950 && strikes[i] - strikes[i - 1] <= 14050,
+               "%dx%d seed %u: %u ms between strikes", b[0], b[1], (unsigned) seed,
+               (unsigned) (strikes[i] - strikes[i - 1]));
+    }
+  // A wide panel's edge fades to black
+  AppSky e = wx_of(128, 36, 0, 40, 0, 0, 1, 0, 0, 0, 56);
+  const std::vector<uint16_t> plain = paint(e, 0);
+  e.flags |= kSkyFade;
+  const std::vector<uint16_t> faded = paint(e, 0);
+  int over = 0;
+  for (int y = 0; y < 36; y++) {
+    over += luma(faded[(size_t) y * 128 + 127]) > 40;
+    for (int x = 0; x < 120; x++)
+      over += faded[(size_t) y * 128 + x] != plain[(size_t) y * 128 + x];
+  }
+  SCHECK(over == 0, "the last columns fade, the rest the same: %d off", over);
+  // Seasons by month and hemisphere; the tropics summer
+  SCHECK(sky_season(400000, 0) == 3 && sky_season(400000, 3) == 0 && sky_season(400000, 6) == 1 &&
+             sky_season(400000, 9) == 2 && sky_season(400000, 11) == 3,
+         "northern seasons");
+  SCHECK(sky_season(-340000, 0) == 1 && sky_season(-340000, 6) == 3 && sky_season(-340000, 9) == 0 &&
+             sky_season(100000, 0) == 1 && sky_season(INT32_MIN, 0) == 1,
+         "southern seasons, the tropics");
+  // Weather's sky into the scene, its seed steady
+  SkyNow n;
+  n.cover = 3;
+  n.fall = 3;
+  n.storm = 1;
+  n.rate = 2;
+  n.ground = 1;
+  AppSky a, b2;
+  const int32_t lat = 488049, lon = 21204;
+  sky_weather(a, n, lat, lon, 1782042000);
+  sky_weather(b2, n, lat, lon, 1782042000 + 3600);
+  SCHECK(a.scene == kSkyWeather && (a.flags & kSkyWx) && a.storm == 1 && a.rate == 2 && (a.ground & 3) == 1 &&
+             (a.ground >> 6) == 1 && a.fall == 3 && a.seed == b2.seed && a.home == sky_home(lat, lon),
+         "sky_weather: scene %d storm %d ground %d", a.scene, a.storm, a.ground);
+  // The plane's sky draws sleet as rain
+  AppSky r1 = sky_of(PlaneKind::NONE, 128, 28, false, 40, 3, 1), r3 = r1;
+  r3.fall = 3;
+  SCHECK(paint(r1, 900) == paint(r3, 900), "the plane's sky: sleet as rain");
+}
+
 // The sun's disc stays clear of the plane.
 void test_sun_clear() {
   const uint16_t sun[2] = {lit565(0xFFD66E), lit565(0xFFECAA)};
@@ -907,6 +1051,7 @@ int run_sky_tests(int &total_checks) {
   test_flip();
   test_variety();
   test_weather();
+  test_wx_scene();
   test_scale();
   test_sun_clear();
   total_checks += checks;

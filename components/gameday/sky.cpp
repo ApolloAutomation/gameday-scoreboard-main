@@ -353,17 +353,10 @@ uint8_t moon_phase(int64_t epoch) {
   return (uint8_t) ((age * 8 + kMonth / 2) / kMonth % 8);
 }
 
-void sky_fill(AppSky &s, const char *hex, int32_t lat_e4, int32_t lon_e4, int64_t now) {
-  s.seed = sky_seed(hex, now);
-  s.flags = app_env().still ? kSkyStill : 0;
-  SkyNow n;
-  const App *wx = app_slots().get(Display::WEATHER);
-  if (wx != nullptr && wx->sky(now, n)) {
-    s.flags |= kSkyWx;
-  } else {
-    n.cover = (uint8_t) pick(s.seed, 200, 3);
-    n.wind = pick(s.seed, 201, 4) == 0;
-  }
+namespace {
+
+// Sun, moon, scenery and n's weather into s
+void sky_set(AppSky &s, const SkyNow &n, int32_t lat_e4, int32_t lon_e4, int64_t now) {
   bool rising;
   int elev;
   if (lat_e4 != INT32_MIN) {
@@ -386,7 +379,42 @@ void sky_fill(AppSky &s, const char *hex, int32_t lat_e4, int32_t lon_e4, int64_
   s.fall = n.fall;
   s.fog = n.fog;
   s.wind = n.wind;
+  s.storm = n.storm;
+  s.rate = n.rate;
+  s.ground = (uint8_t) ((n.ground & 3) | sky_season(lat_e4, app_local(now).tm_mon) << 6);
   s.moon = moon_phase(now);
+}
+
+}  // namespace
+
+uint8_t sky_season(int32_t lat_e4, int month) {
+  // Near the equator: always summer
+  if (lat_e4 == INT32_MIN || (lat_e4 > -230000 && lat_e4 < 230000))
+    return 1;
+  const int m = lat_e4 < 0 ? (month + 6) % 12 : month;
+  return (uint8_t) (m < 2 || m == 11 ? 3 : (m - 2) / 3);
+}
+
+void sky_fill(AppSky &s, const char *hex, int32_t lat_e4, int32_t lon_e4, int64_t now) {
+  s.seed = sky_seed(hex, now);
+  s.flags = app_env().still ? kSkyStill : 0;
+  SkyNow n;
+  const App *wx = app_slots().get(Display::WEATHER);
+  if (wx != nullptr && wx->sky(now, n)) {
+    s.flags |= kSkyWx;
+  } else {
+    n.cover = (uint8_t) pick(s.seed, 200, 3);
+    n.wind = pick(s.seed, 201, 4) == 0;
+  }
+  sky_set(s, n, lat_e4, lon_e4, now);
+}
+
+void sky_weather(AppSky &s, const SkyNow &n, int32_t lat_e4, int32_t lon_e4, int64_t now) {
+  s.flags = (uint8_t) ((app_env().still ? kSkyStill : 0) | kSkyWx);
+  sky_set(s, n, lat_e4, lon_e4, now);
+  // Steady clouds and stars: the home's
+  s.seed = stir(s.home, 0x57A7);
+  s.scene = kSkyWeather;
 }
 
 void sky_plane_at(const AppSky &s, const PlaneSprite &sp, uint32_t t, int &x, int &y) {
@@ -677,6 +705,431 @@ void oval_paint(Px565 &out, const AppSky &s, uint32_t t) {
   }
 }
 
+namespace {
+
+// Weather's sky keyed at these elevations
+const int8_t kWxElev[4] = {-12, -6, 0, 12};
+const uint32_t kWxTop[4] = {0x020416, 0x060822, 0x2C2878, 0x083AAA};
+const uint32_t kWxHor[4] = {0x0E1A46, 0x281E46, 0xFF8C28, 0x60ACEC};
+// Grass by season, spring to winter; plains drier
+const uint32_t kGrass[2][4] = {{0x3CBE3C, 0x28AA30, 0x8E9A2E, 0x6E6A4A}, {0x96BE3C, 0xA8B040, 0xB09A38, 0x847A54}};
+const uint8_t kCloudMix[4] = {0, 31, 115, 236};
+const uint8_t kPuffs[4] = {0, 2, 4, 3};
+
+uint32_t dimc(uint32_t c, int k) { return mix(0, c, clampi(k, 0, 256)); }
+int peak(uint32_t c) {
+  const int r = (int) (c >> 16), gr = (int) ((c >> 8) & 255), b = (int) (c & 255);
+  return r > gr ? (r > b ? r : b) : (gr > b ? gr : b);
+}
+// Dithered, unclipped; and clipped, plain
+void wput(int x, int y, uint32_t c) { at(x, y) = enc(c, kBayer[(y & 3) * 4 + (x & 3)]); }
+void wset(int x, int y, uint32_t c) {
+  if (inside(x, y))
+    at(x, y) = enc(c, 8);
+}
+// The pixel times k of 256, dithered
+void wdim(int x, int y, int k) { wput(x, y, dimc(dec(at(x, y)), k)); }
+// Floor of a over b, b above zero
+int fdiv(int a, int b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
+// Rows a noise of 256 rises, amp hundredths of H
+int rise(uint32_t k, int x, int wl, int amp) { return vnoise(k, kWorld + (uint32_t) x, wl) * g.h * amp / 25600; }
+
+}  // namespace
+
+// Sky by the sun, land by the home, then weather
+void wx_paint(Px565 &out, const AppSky &s, uint32_t t) {
+  const int W = out.w, H = out.h;
+  g.px = out.px;
+  g.w = (int16_t) W;
+  g.h = (int16_t) H;
+  g.stride = out.stride;
+  g.home = s.home;
+  const int elev = s.elev, land = (s.flags >> kSkyLandShift) % 5, season = s.ground >> 6, ground = s.ground & 3;
+  const bool storm = s.storm != 0, fog = s.fog != 0, wind = s.wind != 0, night = elev < -6;
+  const int fall = s.fall, rate = s.rate > 2 ? 2 : s.rate, cover = storm || fall != 0 ? 3 : s.cover > 3 ? 3 : s.cover;
+  const uint32_t seed = s.seed;
+  const int cx = (int) (s.tail & 255), cy = (int) (s.tail >> 8 & 255), cw = (int) (s.tail >> 16 & 255),
+            ch = (int) (s.tail >> 24);
+  // The first column right of the calm box
+  const int cr = cw > 0 ? cx + cw : 0;
+  const int hy = H * 2 / 3;
+  // Daylight on the land and clouds, of 256
+  const int lit = clampi(77 + (elev + 8) * 179 / 12, 77, 256);
+  int k;
+  const int ki = key_at(kWxElev, 4, elev, k);
+  uint32_t top = mix(kWxTop[ki], kWxTop[ki + 1], k), hor = mix(kWxHor[ki], kWxHor[ki + 1], k);
+  // Under cloud the sky greys toward its deck
+  uint32_t gt = 0x3A4A70, gh = 0x96A8C4;
+  int ck = kCloudMix[cover];
+  if (storm) {
+    gt = 0x16142E, gh = 0x4A4666, ck = 244;
+  } else if (fall == 2) {
+    gt = night ? 0x080A1A : 0x4A5470, gh = night ? 0x1A2440 : 0x8C98B0, ck = 236;
+  } else if (fall != 0) {
+    gt = 0x283246, gh = 0x5A6680, ck = 236;
+  }
+  if (fog) {
+    gt = 0x70787E, gh = 0xA4AAB0, ck = ck > 220 ? ck : 220;
+  }
+  if (!(fall == 2 && night)) {
+    const int gl = clampi(lit + 26, 90, 256);
+    gt = dimc(gt, gl);
+    gh = dimc(gh, gl);
+  }
+  top = mix(top, gt, ck);
+  hor = mix(hor, gh, ck);
+  // Each row's sky, the city's glow at night
+  uint32_t row[kAppSkyMaxH];
+  for (int y = 0; y < H && y < kAppSkyMaxH; y++) {
+    const float f = y >= hy - 1 ? 1.0f : (float) y / (float) (hy - 1);
+    uint32_t c = mix(top, hor, (int) (powf(f, 1.3f) * 256));
+    if (land == 2 && night) {
+      if (y >= hy - 8)
+        c = mix(c, 0x463C78, clampi(128 * (y - hy + 8) / 9, 0, 128));
+      c = mix(c, 0x28326E, (int) (141 * powf((float) y / (float) (hy + 2), 1.5f)));
+    }
+    row[y] = c;
+    uint16_t flat[4];
+    for (int i = 0; i < 4; i++)
+      flat[i] = enc(c, kBayer[(y & 3) * 4 + i]);
+    for (int x = 0; x < W; x++)
+      at(x, y) = flat[x & 3];
+  }
+  const bool calm_at = cw > 0;
+  auto in_calm = [&](int x, int y) { return calm_at && x < cr + 1 && y >= cy - 1 && y <= cy + ch; };
+  // Stars on a clear night; one in three twinkles
+  if (elev < -2 && cover < 2 && !fog) {
+    const int fade = clampi((-elev - 2) * 40, 0, 256);
+    for (int i = 0, n = W * hy / 70; i < n; i++) {
+      const int x = (int) pick(seed, 100 + i, (uint32_t) W), y = (int) pick(seed, 200 + i, (uint32_t) (hy - 3));
+      if (in_calm(x, y))
+        continue;
+      int v = (120 + (int) pick(seed, 300 + i, 120)) * fade >> 8;
+      if (i % 3 == 0)
+        v = v * (141 + (int) (115 * sinf((float) t / 700.0f + (float) i * 1.7f))) >> 8;
+      wset(x, y, (uint32_t) v << 16 | (uint32_t) v << 8 | (uint32_t) (v + 20 > 255 ? 255 : v + 20));
+    }
+  }
+  // The sun or moon, clear of the calm box
+  const int R = H >= 40 ? 5 : H >= 28 ? 4 : 3;
+  int sx = W * 4 / 5;
+  if (sx - R - 3 < cr + 1)
+    sx = cr + R + 4;
+  if (sx + R + 2 > W)
+    sx = W - R - 2;
+  const bool disc = sx - R - 1 > cr && cover < 3 && !storm;
+  if (disc && elev > -4) {
+    const int sy = clampi(hy - 1 - clampi(elev, -4, 55) * (hy - R - 3) / 55, R + 1, hy + R);
+    uint32_t core = elev > 10 ? 0xFFE860 : 0xFFBE46;
+    if (fog)
+      core = mix(core, row[0], 128);
+    const int glow = fog ? 1 : 3;
+    for (int y = sy - R - glow; y <= sy + R + glow; y++)
+      for (int x = sx - R - glow; x <= sx + R + glow; x++) {
+        if (!inside(x, y) || y >= hy)
+          continue;
+        const int d2 = (x - sx) * (x - sx) + (y - sy) * (y - sy);
+        if (d2 <= R * R + 1) {
+          wput(x, y, core);
+        } else {
+          const float d = sqrtf((float) d2) - (float) R;
+          if (d < (float) glow)
+            wput(x, y, mix(dec(at(x, y)), core, (int) (102 * (1.0f - d / (float) glow))));
+        }
+      }
+    // Slow-turning rays on a clear day
+    if (elev > 10 && cover == 0 && !fog)
+      for (int i = 0; i < 8; i++) {
+        const float a = (float) i * 0.7853982f + (float) (t / 800) * 0.3926991f;
+        for (int rr = R + 2; rr <= R + 3; rr++) {
+          const int x = sx + (int) lroundf(cosf(a) * (float) rr), y = sy + (int) lroundf(sinf(a) * (float) rr);
+          if (inside(x, y) && y < hy)
+            wput(x, y, mix(dec(at(x, y)), core, 205));
+        }
+      }
+  } else if (disc && elev <= -4 && (s.moon & 7) != 0) {
+    const int my = R + 2;
+    // The shadow's disc: off the lit side by phase
+    const int ph = s.moon & 7;
+    const float off = (float) (ph < 4 ? -ph : 8 - ph) * (float) R / 2.0f;
+    for (int y = my - R; y <= my + R; y++)
+      for (int x = sx - R; x <= sx + R; x++) {
+        const float dx = (float) (x - sx), dy = (float) (y - my), rr = (float) R + 0.2f;
+        if (!inside(x, y) || dx * dx + dy * dy > rr * rr)
+          continue;
+        const bool shade = ph != 4 && (dx - off) * (dx - off) + dy * dy <= rr * rr;
+        wput(x, y, shade ? mix(row[y], 0x28304A, 160) : 0xECEACE);
+      }
+  }
+  // Cloud colours by the light
+  uint32_t clit = 0xFAFCFF, cshade = 0xA8BCDC;
+  if (storm)
+    clit = 0x5C5A76, cshade = 0x2E2C46;
+  else if (fall == 2 && night)
+    clit = 0x262C44, cshade = 0x10141F;
+  else if (fall != 0)
+    clit = 0x6E7A92, cshade = 0x3A4256;
+  else if (night)
+    clit = 0x3A4260, cshade = 0x1E243C;
+  else if (cover >= 3)
+    clit = dimc(0xBEC6D4, lit), cshade = dimc(0x76829A, lit);
+  else if (elev <= 10)
+    clit = 0xFFBA8C, cshade = 0x966078;
+  const int per = wind ? 87 : 260;
+  // An overcast deck, its underside rolling
+  if (cover >= 3) {
+    const int base = H * 26 / 100;
+    const uint32_t drift = t / (uint32_t) per, deck = mix(cshade, clit, 140);
+    for (int x = 0; x < W; x++) {
+      const uint32_t wx = kWorld + (uint32_t) x + drift;
+      const int yb = base + vnoise(21, wx, 7) * 5 / 256 + vnoise(22, wx, 3) * 2 / 256;
+      for (int y = 0; y < yb && y < hy; y++)
+        wput(x, y, mix(deck, cshade, y * y * 256 / (yb * yb)));
+      if (yb - 1 < hy)
+        wput(x, yb - 1, dimc(cshade, 205));
+    }
+  }
+  // Puffs in two layers, the near one faster
+  int np = storm || fog ? 0 : kPuffs[cover];
+  if (W < 100)
+    np = (np + 1) / 2;
+  for (int i = 0; i < np; i++) {
+    const int layer = i & 1;
+    int pw = layer ? 16 + (int) pick(seed, 400 + i, 10) : 11 + (int) pick(seed, 410 + i, 7);
+    if (H < 34)
+      pw = pw * 3 / 4;
+    const int span = W + pw + 20, step = (layer ? 400 : 667) / (wind ? 3 : 1);
+    const int x0 = (int) (((uint32_t) (i * span / np) + pick(seed, 420 + i, 12) + t / (uint32_t) step) % (uint32_t) span) -
+                   pw - 6;
+    const int yb = clampi(5 + (int) pick(seed, 430 + i, (uint32_t) (hy / 3 > 1 ? hy / 3 : 1)) + (layer ? 4 : 2), 4,
+                          hy - 6);
+    const float lx[3] = {pw * 0.22f, pw * 0.5f, pw * 0.78f}, lr[3] = {pw * 0.17f, pw * 0.27f, pw * 0.19f};
+    for (int y = yb - pw * 32 / 100; y <= yb; y++)
+      for (int x = x0; x <= x0 + pw; x++) {
+        if (!inside(x, y) || y >= hy)
+          continue;
+        bool in = false;
+        for (int j = 0; j < 3 && !in; j++) {
+          const float dx = (float) (x - x0) - lx[j], dy = (float) (y - yb) * 1.25f + lr[j] * 0.25f;
+          in = dx * dx + dy * dy <= lr[j] * lr[j];
+        }
+        if (in)
+          wput(x, y, y >= yb - 1 ? cshade : y < yb - 2 ? clit : mix(clit, cshade, 128));
+      }
+  }
+  // Seeded strikes 6 to 14 s apart, none at 0
+  int flash = 0, bolt = 0;
+  uint32_t strike = 0;
+  if (storm && t > 0) {
+    strike = t / 10000;
+    const uint32_t at0 = strike * 10000 + 2000 + pick(seed, 900 + strike, 4001);
+    if (t >= at0 && t < at0 + 500) {
+      const uint32_t q = t - at0;
+      flash = q < 100 ? 90 : q < 200 ? 31 : q < 300 ? 64 : 18;
+      bolt = q < 100 ? 2 : q >= 200 && q < 300 ? 1 : 0;
+    }
+  }
+  if (flash > 0)
+    for (int y = 0; y < hy; y++)
+      for (int x = 0; x < W; x++)
+        wput(x, y, mix(dec(at(x, y)), 0xD2CDFF, flash));
+  // The land: far ridge, then the home's scenery
+  const bool snow = ground == 2;
+  // Rain and storms darken the land more than cloud
+  const int dl = lit * (storm || (fall != 0 && fall != 2) ? 154 : cover >= 3 ? 205 : 256) / 256;
+  const uint32_t white = night ? 0x96ACE0 : elev <= 4 ? 0xDCC8D2 : 0xECF4FF;
+  const uint32_t grass = kGrass[land == 4][season & 3];
+  const uint32_t near = snow ? white : night ? mix(dimc(grass, 51), 0x060E1E, 77) : dimc(grass, dl);
+  const uint32_t mid = mix(dimc(near, 159), hor, 46);
+  const uint32_t bld = storm ? 0x0C0C1A : night ? 0x03040C : 0x1A1E38;
+  const uint32_t rock = night ? (snow ? 0x2C3660 : 0x34406C) : 0x4E5878;
+  const uint32_t far = land == 1 ? mix(hor, rock, 218) : mix(hor, land == 2 ? bld : near, land == 2 ? 120 : 90);
+  const bool warm = night || storm || elev < 6;
+  for (int x = 0; x < W; x++) {
+    int fr = hy - 1 - rise(30, x, 14, 12);
+    if (land == 1) {
+      // Ridged noise: sharp peaks
+      const int v = vnoise(33, kWorld + (uint32_t) x, 13), r = 255 - (2 * v > 255 ? 2 * v - 255 : 255 - 2 * v);
+      fr = hy - 1 - (r * 3 + vnoise(34, kWorld + (uint32_t) x, 4)) * H * 38 / (1024 * 100);
+    }
+    const int cap = land == 1 && fr < hy - H * 20 / 100 ? fr + 2 + (x & 1) : fr;
+    for (int y = fr < 0 ? 0 : fr; y < H; y++)
+      wput(x, y, y < cap ? mix(far, white, 230) : far);
+    if (land == 3) {
+      // The sea mirrors the sky; glints and the sun's path
+      for (int y = hy + 2; y < H; y++) {
+        const int d = (y - hy - 2) * 256 / (H - hy - 2 > 0 ? H - hy - 2 : 1);
+        uint32_t c = mix(mix(hor, top, d), 0x082460, 102);
+        if (pick(seed, (uint32_t) (x / 2) + (t / 400) * 7 + (uint32_t) y * 4099u, 7) == 0)
+          c = mix(c, 0xFFFFFF, 77);
+        const int ax = x > sx ? x - sx : sx - x;
+        if (disc && elev > -4 && ax < 3 + (y - hy) / 2 && pick(seed, (uint32_t) x + t / 300 + (uint32_t) y * 131u, 2))
+          c = mix(c, 0xFFDC78, 141);
+        wput(x, y, c);
+      }
+      continue;
+    }
+    if (land == 2) {
+      // Buildings on a 7 px pitch, none by the number
+      const int b = x / 7, street = hy + 2;
+      const int bh = 3 + (int) pick(seed, 600 + (uint32_t) b, (uint32_t) (H * 30 / 100 > 2 ? H * 30 / 100 : 2));
+      const int ny = x % 7 == 6 || x < cr + 3 ? street : street - bh;
+      for (int y = ny; y < H; y++)
+        wput(x, y, y >= H - 2 ? (snow ? white : mix(bld, 0x32323C, 154)) : snow && y == ny && ny < street ? white : bld);
+      if (ny < street && (x % 7 == 1 || x % 7 == 3))
+        for (int y = ny + 2; y < H - 2; y += 3) {
+          const uint32_t flick = pick(seed, 610 + (uint32_t) (x * 61 + y), 9) == 0 ? t / 4000 : 0;
+          if (pick(seed, 620 + (uint32_t) (b * 8 + x % 7 + y * 977) + flick * 7919u, 5) < 2)
+            wput(x, y, warm ? 0xFFC450 : 0x5A6E96);
+        }
+      continue;
+    }
+    // Mid hills, then the near ground with a lit rim
+    const int my = hy + 1 - rise(31, x, 15, 14), ny = hy + 6 - rise(32, x, 21, 12);
+    for (int y = my < 0 ? 0 : my; y < H; y++) {
+      if (y < ny)
+        wput(x, y, mid);
+      else if (y == ny)
+        wput(x, y, mix(near, 0xFFFFFF, 64));
+      else
+        wput(x, y, mix(near, dimc(near, 179), (y - ny) * 256 / (H - ny)));
+    }
+    if (ground == 1 && H - 2 > ny && pick(seed, 640 + (uint32_t) (x / 3), 4) == 0)
+      wput(x, H - 2, mix(near, hor, 154));
+  }
+  // Pines on the hills, right of the number
+  if (land != 2 && land != 3) {
+    const int k0 = cr > 0 ? cr + 3 : 0, nt = (W - k0) / 14 > 2 ? (W - k0) / 14 : 2;
+    const uint32_t trunk = dimc(0x5A381E, dl > 102 ? dl : 102);
+    for (int i = 0; i < nt && W - k0 > 6; i++) {
+      const int tx = k0 + 2 + (int) pick(seed, 700 + i, (uint32_t) (W - k0 - 4)), ty = hy + 2 - rise(31, tx, 15, 14);
+      const int th = H >= 34 ? 4 + (int) pick(seed, 710 + i, 3) : 4;
+      const int sway = wind && ((t / 300 + (uint32_t) i) % 3) == 0 && t != 0 ? 1 : 0;
+      uint32_t leaf = night ? 0x081E1E : dimc(0x0E602C, dl);
+      if (season == 2 && (i & 1))
+        leaf = night ? 0x2A1608 : dimc(0xE66E18, dl);
+      for (int r = 0; r < th; r++)
+        for (int xx = tx - (r + 1) / 2; xx <= tx + (r + 1) / 2; xx++)
+          wset(xx + (r < th / 2 ? sway : 0), ty - th + r, snow && (r == 0 || (r % 2 == 0 && xx < tx)) ? white : leaf);
+      wset(tx, ty, trunk);
+    }
+  }
+  // Fog: the whole box greyed, then drifting bands
+  if (fog) {
+    const uint32_t fc = dimc(0xB0B8BE, dl > 90 ? dl : 90), fb = dimc(0xD6DCE2, dl > 102 ? dl : 102);
+    for (int y = 0; y < H; y++)
+      for (int x = 0; x < W; x++)
+        wput(x, y, mix(dec(at(x, y)), fc, 77));
+    static const int8_t kBand[3][3] = {{-9, 4, 1}, {-2, 5, -1}, {7, 4, 1}};
+    for (int b = 0; b < 3; b++) {
+      const int by = hy + kBand[b][0], bh = kBand[b][1];
+      const uint32_t drift = t / 350;
+      for (int x = 0; x < W; x++) {
+        const uint32_t wx = kWorld + (uint32_t) x + (kBand[b][2] > 0 ? drift : 0u - drift);
+        const int a = clampi((vnoise(40 + b, wx, 9) - 72) * 8 / 5, 0, 256);
+        for (int y = by; y < by + bh; y++)
+          if (y >= 0 && y < H)
+            wput(x, y, mix(dec(at(x, y)), fb, clampi(a * (y > by && y < by + bh - 1 ? 256 : 141) >> 8, 0, 218)));
+      }
+    }
+  }
+  // The bolt, jagged, right of the calm box
+  if (bolt != 0) {
+    const int lo = cr + 5 > W / 2 ? cr + 5 : W / 2, hi = W - 6;
+    if (hi > lo) {
+      const uint32_t c = bolt == 2 ? 0xFFFFEB : 0xC8BEFF;
+      int x = lo + (int) pick(seed, 950 + strike, (uint32_t) (hi - lo));
+      for (int y = H * 12 / 100, n = 1; y < hy + 2; y++, n++) {
+        wset(x, y, c);
+        if (bolt == 2) {
+          wset(x + 1, y, c);
+          for (int gx : {x - 1, x + 2})
+            if (inside(gx, y))
+              blend(gx, y, 0xA89CF0, 110);
+        }
+        if (n % 3 == 0) {
+          static const int8_t kJag[4] = {-2, 2, -1, 1};
+          x = clampi(x + kJag[pick(seed, 960 + strike * 31 + (uint32_t) n, 4)], cr + 3, W - 2);
+        }
+        if (n == 6 && bolt == 2)
+          for (int j = 1; j < 6; j++)
+            if (y + j / 2 + 1 < hy)
+              wset(x + j, y + j / 2 + 1, c);
+      }
+    }
+  }
+  // Rain streaks lean with the wind; sleet's ice dots
+  if (fall == 1 || fall == 3) {
+    const int n = rate == 0 ? W / 6 : rate == 1 ? W / 3 : W * 2 / 3, slant = wind ? 2 : 4, len = rate == 2 ? 5 : 2 + rate, fh = H + 6;
+    for (int i = 0; i < n; i++) {
+      const uint32_t v = 45 + 12 * (uint32_t) (i % 3) + (rate == 2 ? 20 : 0);
+      const uint32_t pos = pick(seed, 1000 + i, (uint32_t) fh) + (uint32_t) ((uint64_t) t * v / 1000);
+      const int y0 = (int) (pos % (uint32_t) fh) - 4;
+      const int x0 = (int) pick(seed, 1100 + i + (pos / (uint32_t) fh) * 977u, (uint32_t) (W + 12));
+      const bool ice = fall == 3 && i % 3 == 0;
+      for (int j = 0; j < (ice ? 1 : len); j++) {
+        const int yy = y0 - j, xx = x0 - fdiv(yy, slant);
+        if (inside(xx, yy))
+          blend(xx, yy, ice ? 0xFFFFFF : j == 0 ? 0xD2E8FF : 0x8CB4FF, j < 3 ? 243 : 154);
+      }
+      if (rate > 0) {
+        const int gy = hy + 7 + (int) pick(seed, 1200 + i, (uint32_t) (H - hy - 8 > 1 ? H - hy - 8 : 1));
+        if (y0 - gy <= 1 && gy - y0 <= 1)
+          for (int dx = -1; dx <= 1; dx += 2)
+            if (inside(x0 - fdiv(gy, slant) + dx, gy - 1))
+              blend(x0 - fdiv(gy, slant) + dx, gy - 1, 0xC8E1FF, 205);
+      }
+    }
+  }
+  // Snow: near flakes bigger and faster, all swaying
+  if (fall == 2) {
+    const int n = rate == 0 ? W / 5 : rate == 1 ? W / 3 : W / 2, fh = H + 4;
+    for (int i = 0; i < n; i++) {
+      const bool front = i % 3 == 0;
+      const uint32_t v = (front ? 16u : 10u) * (wind ? 3u : 2u) / 2;
+      const uint32_t pos = pick(seed, 1300 + i, (uint32_t) fh) + (uint32_t) ((uint64_t) t * v / 1000);
+      const int y = (int) (pos % (uint32_t) fh) - 2;
+      int x = (int) pick(seed, 1400 + i + (pos / (uint32_t) fh) * 977u, (uint32_t) W) +
+              (int) lroundf(1.6f * sinf((float) t / 600.0f + (float) i)) -
+              (wind ? (int) ((uint64_t) t * 20 / 1000 % (uint32_t) W) : 0);
+      x = (x % W + W) % W;
+      const uint32_t c = front ? 0xFFFFFF : night ? 0xC8D4EA : 0xBECCE2;
+      wset(x, y, c);
+      if (front && H >= 34 && i % 2 == 0)
+        wset(x + 1 < W ? x + 1 : 0, y, c);
+    }
+  }
+  // Dry wind: a few fast streaks
+  if (wind && fall == 0)
+    for (int i = 0; i < 3; i++) {
+      const int ln = 8 + (int) pick(seed, 1500 + i, 6), span = W + ln + 20;
+      const int x0 = (int) ((pick(seed, 1510 + i, (uint32_t) span) + (uint32_t) ((uint64_t) t * 60 / 1000)) %
+                            (uint32_t) span) -
+                     ln;
+      const int y = 4 + (int) pick(seed, 1520 + i, (uint32_t) (H - 8 > 1 ? H - 8 : 1));
+      for (int j = 0; j < ln; j++)
+        if (inside(x0 + j, y))
+          blend(x0 + j, y, 0xE6EEFA, 64 + 128 * j / ln);
+    }
+  // The calm box: brighter pixels dim more; edges ramp
+  if (calm_at)
+    for (int y = cy; y < cy + ch && y < H; y++)
+      for (int x = cx; x < cr && x < W; x++) {
+        int e = clampi(cr - 1 - x, 0, 12) * 256 / 12;
+        if (cy > 0)
+          e = e < (y - cy + 1) * 64 ? e : (y - cy + 1) * 64;
+        if (cy + ch < H)
+          e = e < (cy + ch - y) * 64 ? e : (cy + ch - y) * 64;
+        const uint32_t p = dec(at(x, y));
+        wput(x, y, dimc(p, 256 - (56 + 123 * peak(p) / 255) * e / 256));
+      }
+  // A wide panel: the last columns fade to black
+  if (s.flags & kSkyFade)
+    for (int x = W - 8 > 0 ? W - 8 : 0; x < W; x++)
+      for (int y = 0; y < H; y++)
+        wdim(x, y, (W - x) * 256 / 9);
+}
+
 void sky_paint(Px565 &out, const AppSky &s, uint32_t t) {
   const int sc = s.scale < 1 ? 1 : s.scale;
   const int W = out.w, H = out.h;
@@ -693,6 +1146,10 @@ void sky_paint(Px565 &out, const AppSky &s, uint32_t t) {
   }
   if (s.scene == kSkyOval) {
     oval_paint(out, s, t);
+    return;
+  }
+  if (s.scene == kSkyWeather) {
+    wx_paint(out, s, t);
     return;
   }
   scene_setup(s, out.px, W, H, out.stride);
@@ -742,7 +1199,7 @@ void sky_paint(Px565 &out, const AppSky &s, uint32_t t) {
   if (s.fall != 0)
     for (int k = 0, n = 3 + r(9, 4) + W * H / 400; k < n; k++) {
       const int x = k * W / n + r(80 + k, W / n > 0 ? W / n : 1);
-      if (s.fall == 1)
+      if (s.fall != 2)
         p.vline(x, (int) ((r(90 + k, H + 2) + t / 150) % (H + 2)) - 2, 2, enc(0x466096, 8));
       else
         p.put(x + (int) ((t / 1200 + k) & 1), (int) ((r(90 + k, H) + t / 400) % H), enc(0xB8C0D0, 8));
