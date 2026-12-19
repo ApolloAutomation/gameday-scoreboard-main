@@ -51,6 +51,11 @@ void race_sky(AppSky &k, AppBox box, uint8_t track, uint8_t race, const uint32_t
               int cars, uint16_t follow, const char *seed, int64_t now);
 // "+13.078" or "+1:20.588" in hundredths; -1 none
 int32_t race_gap_cs(const char *gap);
+// NASCAR's car number badge; key the number
+size_t nascar_badge_url(const char *key, uint8_t kind, uint8_t k, char *out, size_t n);
+// A fetched logo; alt words show until it draws
+void race_logo(AppFrame &out, int x, int y, int px, AppIconUrl url, const char *key, uint8_t kind,
+               esphome::gameday::BoardFont f, uint32_t color, const std::string &alt);
 // A maker's color: Chevrolet, Ford, Toyota; gray otherwise
 uint32_t nascar_make_color(uint8_t make);
 // "Chevrolet" is 1, "Ford" 2, "Toyota" 3, else 0

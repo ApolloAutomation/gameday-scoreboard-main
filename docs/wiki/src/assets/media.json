@@ -2140,13 +2140,13 @@
  {
   "file": "panel/f1-standings-bars-128x64.png",
   "alt": "F1 drivers' standings with points bars",
-  "shows": "Six drivers with a team bar at the left and a dim bar in team color as long as their points.",
+  "shows": "Three drivers, each with a chip in the team's color, their points and a points bar under the row.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1946,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "bytes": 2101,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
   "source": "make -C tests review",
   "for": [
    {
@@ -2691,6 +2691,96 @@
   "for": [
    {
     "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-standings-chips-128x64.png",
+  "alt": "F1 constructors' standings with team chips",
+  "shows": "Three teams, each with a chip in its color, its points and a points bar under the row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2025,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-last-race-winner-128x64.png",
+  "alt": "F1 last race with the winner beside the team's chip",
+  "shows": "NORRIS in gold beside McLaren's chip, the team and race time, places 2 and 3 with team bars.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1612,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-final-badge-128x64.png",
+  "alt": "NASCAR final with the winner's car number",
+  "shows": "#24 in its maker's color, BYRON, led 362 laps, places 2 and 3 with maker bars.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2400,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-anim-lights-128x64.gif",
+  "alt": "F1 lights out animation on a 128x64 panel",
+  "shows": "Five pairs of red lights come on one by one, go out, then LIGHTS OUT and the cars pull away.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 43290,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/race-anim-caution-128x64.gif",
+  "alt": "Caution flag animation on a 128x64 panel",
+  "shows": "CAUTION over a yellow flag unfurling and waving on its pole.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 342082,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
     "heading": "Animations"
    }
   ]

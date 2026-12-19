@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "app_board.h"
 #include "apps.h"
 #include "f1.h"
 
@@ -97,6 +98,14 @@ class F1App final : public App {
   void apply(bool ok, int64_t now) override;
   void frame(int w, int h, int64_t now, AppFrame &out) const override;
   uint32_t redraw_ms() const override { return this->redraw_; }
+  bool cue(AppCue &out) override { return this->cues_.take(out); }
+  void cue_played(AnimKind k) override { this->cues_.played(k); }
+  void shown(bool on) override {
+    if (!on)
+      this->cues_.armed = false;
+  }
+  // The live read as cues see it
+  CueView cue_view() const;
 
   // The screens to rotate now, in order.
   size_t rotation(int64_t now, F1Screen *out, size_t cap) const;
@@ -124,14 +133,16 @@ class F1App final : public App {
   void next_frame_(int w, int64_t now, AppFrame &out) const;
   void circuit_frame_(int w, int h, int64_t now, AppFrame &out) const;
   void weather_frame_(int w, int64_t now, AppFrame &out) const;
-  void standings_frame_(const F1Standings &s, int w, int64_t now, AppFrame &out) const;
-  void results_frame_(int w, AppFrame &out) const;
+  // left: the card's seconds to go, for its pages
+  void standings_frame_(const F1Standings &s, int w, int64_t now, uint32_t left, AppFrame &out) const;
+  void results_frame_(int w, int64_t now, AppFrame &out) const;
   // Full screen: the rows spread, the next session big.
   void tall_(F1Screen s, int w, int64_t now, AppFrame &out) const;
   std::string ticker_(int64_t now, std::vector<esphome::gameday::TickerSpan> &spans) const;
   std::string place_(int64_t now) const;
 
   F1Prefs prefs_;
+  CueTrack cues_;
   F1Live live_;
   F1Schedule sched_, head_sched_, cal_sched_;
   F1Standings drivers_, teams_;

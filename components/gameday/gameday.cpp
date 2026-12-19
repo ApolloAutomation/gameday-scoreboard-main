@@ -2139,8 +2139,9 @@ void GamedayComponent::try_anim_(const std::string &play) {
   }
   const UpdateFields &f = this->last_fields_;
   const ::espn::AnimSample a = ::espn::anim_sample(play);
-  if (!scene_play(v->splash, a.args, f.team_color, f.opponent_color, millis(), nullptr, a.say.c_str(),
-                  a.score.c_str()))
+  const bool own = ::espn::course_kind(a.args.kind);
+  if (!scene_play(v->splash, a.args, own ? a.color : f.team_color, own ? a.other : f.opponent_color, millis(), nullptr,
+                  a.say.c_str(), a.score.c_str()))
     ESP_LOGI(TAG, "Play animation: shows on the Scoreboard page only");
 #endif
 }
@@ -2162,7 +2163,7 @@ void GamedayComponent::app_cue_(::espn::Display d) {
     ESP_LOGD(TAG, "%s: %s not played", ::espn::display_name(d), ::espn::anim_name(c.args.kind));
     return;
   }
-  if (!scene_play(bv->splash, c.args, 0xFFD000, 0, millis(), nullptr, c.say.c_str(), c.score.c_str()))
+  if (!scene_play(bv->splash, c.args, c.color, c.other, millis(), nullptr, c.say.c_str(), c.score.c_str()))
     return;
   a->cue_played(c.args.kind);
   ESP_LOGI(TAG, "%s: %s", ::espn::display_name(d), ::espn::anim_name(c.args.kind));

@@ -129,6 +129,101 @@ void test_nascar_detector() {
   ACHECK(nascar_cue(view(2, 4), fin, 4, nullptr) == AnimKind::RACE_WIN, "the winner a read after the final");
 }
 
+// F1's and NASCAR's starts, flags and colors
+void test_race_cues() {
+  AppCue c;
+  CueView pre = view(0, 3), go = view(1, 3);
+  go.start = 5000;
+  go.lap = 1;
+  go.lead.rgb = 0x00D2BE;
+  ACHECK(race_cue(pre, go, 3, &c, true) == AnimKind::RACE_START && c.say == "LIGHTS OUT" &&
+             (c.args.flags & kAnimOpen) && c.color == 0x00D2BE,
+         "F1: lights out in the leader's color");
+  ACHECK(race_cue(pre, go, 3, &c, false) == AnimKind::RACE_FLAG && c.say == "GREEN FLAG" && c.args.dist == kWaveGreen &&
+             !(c.args.flags & kAnimOpen) && c.score == "LEADER",
+         "NASCAR: the green flag and the leader: %s", c.score.c_str());
+  CueView unread = pre;
+  unread.valid = false;
+  ACHECK(race_cue(unread, go, 3, nullptr, true) == AnimKind::NONE, "no start without a read before it");
+  // Qualifying's result on the board, then the race on
+  CueView qual = view(0, 0);
+  qual.start = 4000;
+  ACHECK(race_cue(qual, go, 3, nullptr, true) == AnimKind::RACE_START, "qualifying, then lights out");
+  ACHECK(race_cue(go, go, 3, nullptr, true) == AnimKind::NONE, "the same session on: no start");
+  // Held on the grid, then away
+  CueView hold = go;
+  hold.held = true;
+  hold.lap = 0;
+  ACHECK(race_cue(qual, hold, 3, nullptr, true) == AnimKind::NONE, "delayed before the start: none");
+  ACHECK(race_cue(hold, go, 3, nullptr, true) == AnimKind::RACE_START, "the delay over: lights out");
+  // A sprint's finish: its winner, not a flag
+  CueView sprint = view(2, 3);
+  sprint.start = 5000;
+  sprint.winner = row(3, "Leader", 0, 0);
+  ACHECK(race_cue(go, sprint, 3, &c, true) == AnimKind::RACE_WIN && c.say == "WINNER!", "the sprint's winner");
+  CueView race_fin = sprint;
+  race_fin.start = 9000;
+  CueView race_go = go;
+  race_go.start = 9000;
+  ACHECK(race_cue(race_go, race_fin, 3, nullptr, true) == AnimKind::RACE_WIN, "the race's winner after the sprint's");
+  ACHECK(race_cue(sprint, race_fin, 3, nullptr, true) == AnimKind::RACE_WIN, "another session's final: a new win");
+  CueView yel = go;
+  yel.flag = 'Y';
+  yel.lap = 34;
+  ACHECK(race_cue(go, yel, 3, &c, true) == AnimKind::RACE_FLAG && c.say == "CAUTION" && c.args.dist == kWaveYellow &&
+             c.score == "LAP 34",
+         "caution, its lap: %s", c.score.c_str());
+  CueView red = yel;
+  red.flag = 'R';
+  ACHECK(race_cue(yel, red, 3, &c, true) == AnimKind::RACE_FLAG && c.say == "RED FLAG" && c.args.dist == kWaveRed,
+         "red flag");
+  ACHECK(race_cue(red, go, 3, &c, true) == AnimKind::RACE_FLAG && c.say == "GREEN FLAG", "back to green");
+  ACHECK(race_cue(yel, yel, 3, nullptr, true) == AnimKind::NONE, "the same flag twice: none");
+  CueView was = view(1, 3), now = view(1, 4);
+  was.lead.rgb = 0xDC0000;
+  now.lead.rgb = 0xFF8700;
+  ACHECK(race_cue(was, now, 3, &c, true) == AnimKind::RACE_PASS && c.color == 0xFF8700 && c.other == 0xDC0000,
+         "a pass in both teams' colors");
+  CueView fin = view(2, 4);
+  fin.winner = row(4, "Norris", 0, 0);
+  fin.winner.rgb = 0xFF8700;
+  ACHECK(race_cue(red, fin, 4, &c, true) == AnimKind::RACE_WIN && c.color == 0xFF8700, "the winner beats the flag");
+  // Wins, starts and flags skip the 90 s wait
+  CueTrack t;
+  t.offer(AnimKind::RACE_PASS, AppCue{}, 1000);
+  AppCue got;
+  ACHECK(t.take(got) && !t.take(got), "a pass, once");
+  t.read = 1000;
+  t.played(AnimKind::RACE_PASS);
+  t.offer(AnimKind::RACE_PASS, AppCue{}, 1030);
+  ACHECK(!t.take(got), "another pass within 90 s: dropped");
+  t.offer(AnimKind::RACE_FLAG, AppCue{}, 1030);
+  ACHECK(t.take(got), "a caution right after: kept");
+  t.read = 1030;
+  t.played(AnimKind::RACE_FLAG);
+  t.offer(AnimKind::RACE_PASS, AppCue{}, 1091);
+  ACHECK(t.take(got), "a flag starts no wait");
+  // Yellow and green: one each 90 s; red always
+  AppCue wave;
+  wave.args.dist = kWaveGreen;
+  t.offer(AnimKind::RACE_FLAG, AppCue(wave), 1100);
+  ACHECK(!t.take(got), "a green flag 70 s after the yellow: dropped");
+  wave.args.dist = kWaveRed;
+  t.offer(AnimKind::RACE_FLAG, AppCue(wave), 1101);
+  ACHECK(t.take(got), "a red flag: kept");
+  wave.args.dist = kWaveYellow;
+  t.offer(AnimKind::RACE_FLAG, AppCue(wave), 1121);
+  ACHECK(t.take(got), "a yellow 91 s after the last: kept");
+  // The page's Try it plays
+  for (const char *p : {"f1start", "f1pass", "f1win", "flagyellow", "flagred", "flaggreen"}) {
+    const AnimSample a = anim_sample(p);
+    ACHECK(course_kind(a.args.kind) && a.score == kAnimSampleScore && a.color != 0 && scene_ms(a.args.kind) <= kAnimMaxMs,
+           "%s: a sample", p);
+  }
+  ACHECK(anim_sample("f1pass").args.flags & kAnimOpen, "F1's car");
+  ACHECK(anim_sample("nascarpass").color == 0, "NASCAR's sample keeps its own colors");
+}
+
 void test_gate() {
   CueGate g;
   g.main = true;
@@ -275,6 +370,31 @@ void test_app_cues() {
     ACHECK(read2(body(false, false, 140), now + 200) == AnimKind::NONE, "the third older copy: no pass");
     ACHECK(read2(body(true, false, 151), now + 330) == AnimKind::NONE, "the current read after it: no pass");
     ACHECK(read2(body(false, false, 155), now + 460) == AnimKind::RACE_PASS, "then cues again");
+  }
+}
+
+// Slow frames across the lamps' changes miss nothing
+void test_lights_slow_frames() {
+  for (const ScenePlay &play : kCoursePlays) {
+    if (std::string(play.play) != "f1start")
+      continue;
+    for (const auto &sz : kSceneScreens) {
+      const int w = sz[0], h = sz[1];
+      const Kit2 kit{"k", 0x14284B, 0, 0x9E1B32, 0};
+      const Scene sc = scene_of(play, w, h, kit, false, false);
+      for (uint32_t gap = 60; gap < 180; gap += 17) {
+        const size_t n = (size_t) w * h;
+        std::vector<uint16_t> inc(n), full(n);
+        scene_full(inc, sc, 0);
+        bool same = true;
+        for (uint32_t t = gap; t <= scene_ms(sc.args.kind); t += gap) {
+          scene_step(inc, sc, t - gap, t);
+          scene_full(full, sc, t);
+          same = same && inc == full;
+        }
+        ACHECK(same, "f1start %dx%d, frames %u ms apart: no lamp left lit", w, h, gap);
+      }
+    }
   }
 }
 
@@ -532,6 +652,8 @@ void test_scene_boxes() {
 int run_board_anim_tests(int &total_checks) {
   test_golf_detector();
   test_nascar_detector();
+  test_race_cues();
+  test_lights_slow_frames();
   test_gate();
   test_app_cues();
   test_course_scenes();

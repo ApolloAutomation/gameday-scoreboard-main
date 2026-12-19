@@ -31,6 +31,18 @@ build/test_networks: test_networks.cpp ../components/saved_networks/network_list
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -I../components/saved_networks test_networks.cpp -o $@ $(LDFLAGS)
 
+# Not in all: palette PNGs through a firmware build's pngle
+# PNGLE_DIR names one; LOGO_DIR=<dir> decodes real marks too
+PNGLE_DIR ?= $(firstword $(wildcard ../firmware/.esphome/pio_components/idf/*/kikuchan98/pngle/src))
+png: build/test_logo_png
+	./build/test_logo_png
+build/test_logo_png: test_logo_png.cpp logo_png.h ../components/gameday/logo_decode.h ../components/gameday/logo_icon.h
+	@mkdir -p build
+	@test -n "$(PNGLE_DIR)" || (echo "No pngle: build the firmware once or set PNGLE_DIR" && false)
+	$(CC) -O1 -w -I$(PNGLE_DIR) -c $(PNGLE_DIR)/pngle.c -o build/pngle.o
+	$(CC) -O1 -w -I$(PNGLE_DIR) -c $(PNGLE_DIR)/miniz.c -o build/miniz.o
+	$(CXX) $(CXXFLAGS) -I$(PNGLE_DIR) test_logo_png.cpp build/pngle.o build/miniz.o -o $@ $(LDFLAGS)
+
 # Not part of `all`: replays a folder of recorded single-event documents
 # (`.../scoreboard/<event id>`, named ev_<id>_<UTC time>.json) through the
 # parse, text and splash code and reports failures and odd splashes.
@@ -173,4 +185,4 @@ sanitize: build/test_parse_san
 
 clean:
 	rm -rf build
-.PHONY: review board all clean replay heap fuzz fuzz-long sanitize bench
+.PHONY: png review board all clean replay heap fuzz fuzz-long sanitize bench

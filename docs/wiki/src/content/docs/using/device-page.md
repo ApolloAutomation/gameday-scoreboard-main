@@ -349,7 +349,7 @@ A line at the bottom points to the other way, a tour or series as your team: **C
 ## The F1 card
 
 :::note[Coming in the next release]
-With the F1 display on, its card on the device page has one switch, **Track scene**. On, a drawing of the circuit sits beside the running order during a session, with the cars going round it in their team colors. Off, the board shows the full table with full names and pit stops instead, on every size. It starts on. See [The F1 display](/using/f1/#during-a-session).
+With the F1 display on, its card on the device page has one switch, **Animations**. On, a drawing of the circuit sits beside the running order during a session, with the cars going round it in their team colors, and the start, flag changes, a new leader and the winner each play a short scene across the panel. Off, the board shows the full table with full names and pit stops instead, on every size, and nothing plays. It starts on. **Try it** under it plays each scene now as a sample: **Lights out**, **New leader**, **Winner**, **Yellow flag**, **Red flag** and **Green flag**, as the Golf and NASCAR cards' do. See [The F1 display](/using/f1/#animations).
 :::
 
 ## The Creator Stats card

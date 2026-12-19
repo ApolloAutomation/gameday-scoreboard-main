@@ -85,12 +85,14 @@ const ROTATE_OPTIONS = '<option value="30">30 s</option>'
 + Array.from({ length: 30 }, (_, i) => '<option value="' + (i + 1) * 60 + '">' + (i + 1) + " min</option>").join("");
 const ANIM_HINTS = {
 golf: "A ball flies to the pin when the lead changes, a putt drops when a golfer you follow makes a birdie or better, and a trophy rises for the winner, each across the whole panel. Between them a green with a waving flag fills the room the cards leave. They play only while Golf is on the main board, never over a live game in the second area, and hold still in the night hours and while the panel is off or dim.",
-nascar: "A car takes the lead on the straightaway when the leader changes, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. They play only while NASCAR is on the main board, in the night hours only while a race keeps it there, never over a live game in the second area or while the panel is off or dim. While a race runs, a drawing of its track sits beside the running order, with the leading cars going round in order, colored by maker: Chevrolet gold, Ford blue, Toyota red. It shows the order, not where each car really is, and holds still in the night hours and while the panel is off or dim. Off: the full table and no track.",
+nascar: "A green flag waves as the race starts and a red flag when it stops, a car takes the lead on the straightaway when the leader changes, in its maker's color, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. They play only while NASCAR is on the main board, in the night hours only while a race keeps it there, never over a live game in the second area or while the panel is off or dim. While a race runs, a drawing of its track sits beside the running order, with the leading cars going round in order, colored by maker: Chevrolet gold, Ford blue, Toyota red. It shows the order, not where each car really is, and holds still in the night hours and while the panel is off or dim. Off: the full table and no track.",
 };
 const ANIM_TRIES = {
 golf: [["golflead", "New leader"], ["golfbirdie", "Birdie"], ["golfwin", "Winner"]],
-nascar: [["nascarpass", "New leader"], ["nascarwin", "Winner"]],
+nascar: [["nascarpass", "New leader"], ["nascarwin", "Winner"], ["flaggreen", "Green flag"], ["flagred", "Red flag"]],
+f1: [["f1start", "Lights out"], ["f1pass", "New leader"], ["f1win", "Winner"], ["flagyellow", "Yellow flag"], ["flagred", "Red flag"], ["flaggreen", "Green flag"]],
 };
+const tryRow = (k) => `<div class="ctl drop"><label>Try it<small>Plays a sample now on the Scoreboard page, its name line marked SAMPLE, then the panel goes back to what it showed.</small></label><span class="trybtns">${ANIM_TRIES[k].map(([p, n]) => `<button class="btn" data-anim="${p}">${n}</button>`).join("")}</span></div>`;
 const boardCard = (k, title, about, extra, who, find, team) => `
       <details class="card boardcard" id="${k}Card" hidden>
         <summary><h2>${title}</h2><span class="peek sum" id="${k}Sum"></span></summary>
@@ -100,7 +102,7 @@ const boardCard = (k, title, about, extra, who, find, team) => `
         <div class="ctl" id="${k}AreaRow" hidden><label>Second area<small id="${k}AreaHint"></small></label><button class="btn" id="${k}Area">Show there</button></div>
         ${extra}
         <div class="ctl"><label>Animations<small>${ANIM_HINTS[k]}</small></label><button class="sw" id="${k}Anim" aria-label="${title} animations"></button></div>
-        <div class="ctl drop"><label>Try it<small>Plays a sample now on the Scoreboard page, its name line marked SAMPLE, then the panel goes back to what it showed.</small></label><span class="trybtns">${ANIM_TRIES[k].map(([p, n]) => `<button class="btn" data-anim="${p}">${n}</button>`).join("")}</span></div>
+        ${tryRow(k)}
         <div class="sub">${who}</div>
         <div class="chips follows" id="${k}Chips"></div>
         <div class="ctl"><label for="${k}Find">${find}<small id="${k}FindHint"></small></label></div>
@@ -253,7 +255,8 @@ document.body.innerHTML = `
       <details class="card boardcard" id="f1Card" hidden>
         <summary><h2>F1</h2><span class="peek sum" id="f1Sum"></span></summary>
         <p class="hint">Formula 1 on a page of its own: the running order with each team's color, the next session, the circuit, the weather there, the standings and the last race.</p>
-        <div class="ctl"><label>Track scene<small>While a session runs, the circuit's outline sits beside the order, with the cars going round it in their team colors and the leader marked white. It shows the order and the gaps, not where each car really is, and holds still in the night hours and while the panel is off or dim. On one panel it takes 6 seconds of every 20. Off: the full table and no track.</small></label><button class="sw" id="f1Anim" aria-label="F1 track scene"></button></div>
+        <div class="ctl"><label>Animations<small>While a session runs, the circuit's outline sits beside the order, with the cars going round it in their team colors and the leader marked white. It shows the order and the gaps, not where each car really is, and holds still in the night hours and while the panel is off or dim. On one panel it takes 6 seconds of every 20. Across the whole panel the five red lights go out at a race's start, a yellow, red or green flag waves when the flag changes, a car in its team's colors takes the lead when the leader changes, and the winner's car does a burnout under a checkered flag. They play only while F1 is on the main board, never over a live game in the second area or while the panel is off or dim. Off: the full table, no track and no animations.</small></label><button class="sw" id="f1Anim" aria-label="F1 animations"></button></div>
+        ${tryRow("f1")}
       </details>
       <details class="card boardcard" id="crCard" hidden>
         <summary><h2>Creator Stats</h2><span class="peek sum" id="crSum"></span></summary>
@@ -3377,7 +3380,7 @@ const card = $("#f1Card");
 card.hidden = !(S && S.f1 && S.f1.anim !== undefined) || !hasDisplay(F1_ID);
 if (card.hidden) return;
 setOn($("#f1Anim"), f1AnimOn(), "aria-checked");
-$("#f1Sum").textContent = f1AnimOn() ? "Track scene on" : "Full table";
+$("#f1Sum").textContent = f1AnimOn() ? "Animations on" : "Full table";
 };
 $("#f1Anim").setAttribute("role", "switch");
 $("#f1Anim").onclick = () => setGD({ f1anim: f1AnimOn() ? 0 : 1 });

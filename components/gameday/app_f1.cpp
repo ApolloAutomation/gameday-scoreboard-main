@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "board_layout.h"
+#include "logo_lru.h"
 #include "poll_timing.h"
 #include "racing_view.h"
 #include "timezones.h"
@@ -647,6 +648,10 @@ void F1App::apply(bool ok, int64_t now) {
       this->live_ = this->p_live_;
       this->head_sched_ = this->p_sched_;
       f1_live_codes(this->live_, this->drivers_);
+      this->cues_.step(this->cue_view(), this->live_.snap.event_id, now, this->anim_on(),
+                       [this](const CueView &p, const CueView &c, AppCue *o) {
+                         return race_cue(p, c, this->cues_.lead, o, true);
+                       });
       break;
     case Read::NEXT:
       this->sched_ = this->p_sched_;
@@ -811,24 +816,41 @@ static void put_title(AppFrame &out, int w, const std::string &title) {
   out.rows.title = room > 0 ? f1_fit(title, room) : std::string();
 }
 
-// A row's y on the board, as drawn
-static int row_y(bool tall, size_t i) { return tall ? 11 + 11 * (int) i : 8 + 8 * (int) i; }
-
-// A team's bar at a row's left, its points behind
-static void row_bar(AppFrame &out, int w, bool tall, size_t i, uint32_t color, int32_t part, int32_t whole) {
-  const int bx = w > 128 ? (w - 128) / 2 : 0, y = row_y(tall, i) + 1;
-  out.fills.push_back(AppFill{(int16_t) bx, (int16_t) y, 2, 7, color});
-  if (whole <= 0 || part <= 0)
-    return;
-  const int x0 = w >= 128 ? bx + 15 : 11, x1 = w >= 128 ? bx + 125 : w - 1;
-  const int len = (int) ((int64_t) (x1 - x0) * std::min(part, whole) / whole);
-  const uint32_t dim = (((color >> 16) & 255) / 4) << 16 | (((color >> 8) & 255) / 4) << 8 | (color & 255) / 4;
-  if (len > 0)
-    out.fills.push_back(AppFill{(int16_t) x0, (int16_t) y, (int16_t) len, 7, dim});
-}
 
 static uint32_t car_color(const F1Car &c) {
   return c.rgb != 0 ? esphome::gameday::lift_color(c.rgb, 0xC0) : f1_team_color(c.team);
+}
+
+CueView F1App::cue_view() const {
+  CueView v;
+  const GameSnapshot &g = this->live_.snap;
+  // Every session's start counts; only races cue
+  v.valid = g.valid;
+  v.start = (uint32_t) g.race.session_start;
+  if (!race_like(g.race.kind))
+    return v;
+  v.phase = race_cue_phase(g.race.phase);
+  v.lap = (uint16_t) std::max(0, g.period);
+  v.held = race_held(g.race.status);
+  v.flag = v.held && v.lap > 0 ? 'R' : g.race.flag;
+  auto row = [this](CueRow &c, size_t i) {
+    const RaceRow &r = this->live_.snap.race.rows[i];
+    c.id = logo_key(r.name, strlen(r.name));
+    c.known = true;
+    c.rgb = car_color(this->live_.cars[i]);
+    put(c.name, sizeof(c.name), r.name);
+  };
+  const size_t n = std::min(g.race.rows.size(), kRaceRows);
+  if (n > 0 && g.race.rows[0].place == 1)
+    row(v.lead, 0);
+  // A finished sprint's first is its winner
+  const bool sprint = g.race.phase == RacePhase::BREAK;
+  for (size_t i = 0; i < n; i++)
+    if (g.race.rows[i].winner || (sprint && g.race.rows[i].place == 1)) {
+      row(v.winner, i);
+      break;
+    }
+  return v;
 }
 
 // The race's state as the band and track show it
@@ -1125,16 +1147,57 @@ static std::string points_fit(int32_t p10, size_t max) {
   return glyphs(p) <= max ? p : std::to_string(p10 / 10);
 }
 
-void F1App::standings_frame_(const F1Standings &s, int w, int64_t now, AppFrame &out) const {
-  const bool wide = w >= 128;
-  out.rows.value_narrow = wide;
+// The season's last two digits, for the logos' folder
+static uint8_t logo_year(uint16_t season, int64_t now) {
+  const int y = season > 2000 ? season : app_local(now).tm_year + 1900;
+  return (uint8_t) (y > 2000 && y < 2100 ? y - 2000 : 0);
+}
+
+// A team's chip: its color, its logo, its code meanwhile
+static void team_chip(AppFrame &out, int x, int y, int side, int px, const std::string &team, uint8_t year) {
+  const F1Team *t = f1_team(team);
+  out.fills.push_back(AppFill{(int16_t) x, (int16_t) y, (int16_t) side, (int16_t) side,
+                              t != nullptr ? f1_chip_color(t->rgb) : 0x1C2028});
+  if (t == nullptr)
+    return;
+  const int at = (side - px) / 2;
+  race_logo(out, x + at, y + at, px, f1_logo_url, t->slug, year, esphome::gameday::BoardFont::S8, kWhite, t->code);
+}
+
+static void label(AppFrame &out, int x, int y, int w, AppAlign al, uint32_t color, const std::string &s,
+                  esphome::gameday::BoardFont f = esphome::gameday::BoardFont::S8) {
+  if (s.empty() || w <= 0)
+    return;
+  AppText t;
+  t.x = (int16_t) x;
+  t.y = (int16_t) y;
+  t.w = (int16_t) w;
+  t.font = f;
+  t.align = al;
+  t.color = color;
+  t.text = s;
+  out.texts.push_back(std::move(t));
+}
+
+void F1App::standings_frame_(const F1Standings &s, int w, int64_t now, uint32_t left, AppFrame &out) const {
+  const bool wide = w >= 128, tall = this->tall_now_;
+  const int cols = w >= 256 && !tall ? 2 : 1, per_col = tall ? 7 : 3;
+  const size_t per = (size_t) (cols * per_col);
+  const size_t n = std::min<size_t>(s.n, tall ? per : 2 * per);
+  // Two pages share the card's time
+  const bool paged = n > per, second = paged && left <= card_s(F1Screen::DRIVERS) / 2;
+  if (paged && !second)
+    this->redraw_ = std::min<uint32_t>(this->redraw_, (left - card_s(F1Screen::DRIVERS) / 2) * 1000);
+  const std::string page = paged ? (second ? " 2/2" : " 1/2") : "";
   const int64_t at = this->ok_[(int) (s.drivers ? Read::DRIVERS : Read::CONSTRUCTORS)];
   const char *what = s.drivers ? "Drivers" : "Teams";
   if (this->stale_standings_(now) && at != 0) {
     const std::string age = f1_age_text(now - at);
     put_status(out, w, wide ? age + " ago" : std::string(what) + " " + age, kAmber);
   } else {
-    put_status(out, w, !wide ? std::string(what) : s.round > 0 ? "Round " + std::to_string(s.round) : "", wide ? kGray : kWhite);
+    const std::string r = s.round > 0 ? "Round " + std::to_string(s.round) : "";
+    put_status(out, w, !wide ? std::string(what) + page : r + (r.empty() ? page.substr(paged ? 1 : 0) : page),
+               wide ? kGray : kWhite);
   }
   if (wide) {
     std::string t = w >= 256 ? std::string(s.drivers ? "Driver standings" : "Constructor standings") : what;
@@ -1142,44 +1205,100 @@ void F1App::standings_frame_(const F1Standings &s, int w, int64_t now, AppFrame 
       t = std::to_string(s.season) + " " + t;
     out.rows.title = detail::whole_words(t, title_room(out, w));
   }
-  for (size_t i = 0; i < s.n && i < this->rows_; i++) {
+  app_rows_texts(out, w, 0, 0);
+  const uint8_t year = logo_year(s.season, now);
+  const int32_t best = s.n > 0 ? s.rows[0].points10 : 0;
+  const size_t from = second ? per : 0;
+  for (size_t i = from; i < n && i < from + per; i++) {
     const F1Standing &st = s.rows[i];
-    const F1Team *team = f1_team(st.team);
+    const int k = (int) (i - from), c = k / per_col, r = k % per_col;
+    const int cw = w / cols, x0 = c * cw, y = (tall ? 11 : 10) + 15 * r;
+    team_chip(out, x0 + 1, y, 14, 14, st.team, year);
+    const int tx = x0 + (wide ? 18 : 16), right = x0 + cw - (wide ? 3 : 1);
     const std::string pos = st.pos > 0 && st.pos < 100 ? std::to_string(st.pos) : "-";
     const std::string pts = points_fit(st.points10, kDetail);
-    if (wide) {
-      const std::string name = s.drivers ? racing_name_fit(st.name, kNameWide) : team_fit(st, kNameWide);
-      const std::string wins = st.wins > 0 ? std::to_string(st.wins) + "W" : "";
-      add_row(out, pos, name, f1_fit(wins, kValue), pts, kWhite);
+    const int pw = (int) glyphs(pts) * 5;
+    label(out, right - pw, y, pw, AppAlign::LEFT, i == 0 ? kGold : kGray, pts);
+    label(out, tx, y, 10, AppAlign::RIGHT, kGray, pos);
+    const int nx = tx + 13, room = right - pw - 4 - nx;
+    std::string name;
+    if (!wide) {
+      const F1Team *team = f1_team(st.team);
+      name = s.drivers ? std::string(st.code) : team != nullptr ? team->code : "";
+      if (name.empty())
+        name = f1_code(st.name);
     } else {
-      std::string code = s.drivers ? std::string(st.code) : team != nullptr ? team->code : "";
-      if (code.empty())
-        code = f1_code(st.name);
-      add_row(out, pos, f1_cell(code, pts, kCellNarrow), "", "", kWhite);
+      name = s.drivers ? racing_name_fit(st.name, (size_t) room / 5) : team_fit(st, (size_t) room / 5);
     }
-    row_bar(out, w, this->tall_now_, i, f1_team_color(st.team), st.points10, s.rows[0].points10);
+    label(out, nx, y, room, AppAlign::LEFT, kWhite, name);
+    // Points against the leader's, under the line
+    out.fills.push_back(AppFill{(int16_t) tx, (int16_t) (y + 10), (int16_t) (right - tx), 4, 0x141418});
+    const int len = best > 0 && st.points10 > 0 ? (int) ((int64_t) (right - tx) * std::min(st.points10, best) / best) : 0;
+    if (len > 0)
+      out.fills.push_back(AppFill{(int16_t) tx, (int16_t) (y + 10), (int16_t) len, 4, f1_team_color(st.team)});
   }
 }
 
-void F1App::results_frame_(int w, AppFrame &out) const {
+void F1App::results_frame_(int w, int64_t now, AppFrame &out) const {
+  using esphome::gameday::BoardFont;
   const F1Results &res = this->results_;
-  put_status(out, w, "Last race", kGold);
-  put_title(out, w, racing_event_name(res.race, title_room(out, w)));
-  const bool wide = w >= 128;
-  out.rows.value_narrow = wide;
-  for (size_t i = 0; i < res.n && i < this->rows_; i++) {
-    const F1Result &x = res.rows[i];
-    const std::string pos = x.pos > 0 && x.pos < 100 ? std::to_string(x.pos) : "-";
-    const std::string detail = f1_result_detail(x, res.laps, kDetail);
-    if (wide) {
-      const std::string pts = x.points10 > 0 ? points_fit(x.points10, kValue) : "";
-      add_row(out, pos, racing_name_fit(x.name, kNameWide), pts, detail, kWhite);
-    } else {
-      const std::string code = x.code[0] != '\0' ? std::string(x.code) : f1_code(x.name);
-      add_row(out, pos, f1_cell(code, detail, kCellNarrow), "", "", kWhite);
-    }
-    row_bar(out, w, this->tall_now_, i, f1_team_color(x.team), 0, 0);
+  const bool wide = w >= 128, tall = this->tall_now_;
+  const size_t room = wide ? (size_t) std::max(0, (w - 12 - 5 * 9) / 5) : 0;
+  race_band(out, w, racing_event_name(res.race, room), "Last race", kTrackDone, true, 0, 0);
+  if (res.n == 0)
+    return;
+  const uint8_t year = logo_year(res.season, now);
+  const F1Result &win = res.rows[0];
+  const int side = tall ? 32 : wide ? 24 : 15;
+  team_chip(out, 1, tall ? 11 : 10, side, side, win.team, year);
+  // The winner big beside the chip
+  const int nx = side + (wide ? 5 : 3), lw = (w >= 192 ? 128 : w) - nx - 1;
+  std::string name = win.name;
+  for (char &ch : name)
+    ch = (char) toupper((unsigned char) ch);
+  const BoardFont big = !wide ? BoardFont::S8 : (int) glyphs(name) * 8 <= lw ? BoardFont::S16 : BoardFont::S12;
+  const int fp = esphome::gameday::font_px(big);
+  label(out, nx, tall ? 12 : wide ? 9 : 9, lw, AppAlign::LEFT, kGold, f1_fit(name, (size_t) lw / fp), big);
+  const F1Team *team = f1_team(win.team);
+  const std::string time = f1_result_detail(win, res.laps, 11);
+  const std::string team_name = team != nullptr ? team->name : "";
+  const int ly = tall ? 30 : wide ? 26 : 18;
+  if (wide) {
+    // The time alone when both won't fit
+    const size_t fit = (size_t) lw / 5;
+    std::string line = team_name;
+    if (!time.empty() && time != "Winner")
+      line = glyphs(team_name) + 1 + glyphs(time) <= fit || team_name.empty() ? line + (line.empty() ? "" : " ") + time
+                                                                              : time;
+    label(out, nx, ly, lw, AppAlign::LEFT, kGray, f1_fit(line, fit));
+  } else {
+    label(out, nx, ly, w - nx - 1, AppAlign::LEFT, kGray, f1_fit(time != "Winner" ? time : team_name, 9));
   }
+  // The places after, as bar rows
+  const bool side_list = w >= 192 && !tall;
+  const int y0 = side_list ? 10 : tall ? 48 : wide ? 37 : 28, pitch = tall ? 10 : side_list ? 9 : wide ? 9 : 9;
+  const size_t last = tall ? 8 : side_list ? 6 : wide ? 3 : 4;
+  const int lx = side_list ? 128 : 0, lw2 = std::min(128, w - lx);
+  const bool narrow = lw2 < 128;
+  std::vector<RaceLine> rows;
+  for (size_t i = 1; i < res.n && i < last; i++) {
+    const F1Result &x = res.rows[i];
+    RaceLine l;
+    l.pos = x.pos > 0 && x.pos < 100 ? std::to_string(x.pos) : "-";
+    l.bar = f1_team_color(x.team);
+    const std::string d = f1_result_detail(x, res.laps, kDetail);
+    if (narrow) {
+      l.name = x.code[0] != '\0' ? std::string(x.code) : f1_code(x.name);
+      l.value = f1_fit(d, 6);
+    } else {
+      l.name = racing_name_fit(x.name, kNameWide);
+      l.value = x.points10 > 0 ? points_fit(x.points10, kValue) : "";
+      l.detail = d;
+      l.detail_color = d == "DNF" || d == "DNS" || d == "DSQ" ? kRed : kGray;
+    }
+    rows.push_back(std::move(l));
+  }
+  race_rows(out, rows, lx, y0, pitch, lw2, narrow);
 }
 
 // One line for the whole rotation, so it scrolls through.
@@ -1286,6 +1405,8 @@ void F1App::tall_(F1Screen s, int w, int64_t now, AppFrame &out) const {
     out.texts.push_back(std::move(t));
     return;
   }
+  if (s == F1Screen::DRIVERS || s == F1Screen::CONSTRUCTORS || s == F1Screen::LAST_RACE)
+    return;
   if (s != F1Screen::NEXT) {
     app_rows_texts(out, w, 11, 11);
     return;
@@ -1382,13 +1503,13 @@ void F1App::frame(int w, int h, int64_t now, AppFrame &out) const {
       this->weather_frame_(w, now, out);
       break;
     case F1Screen::DRIVERS:
-      this->standings_frame_(this->drivers_, w, now, out);
+      this->standings_frame_(this->drivers_, w, now, left, out);
       break;
     case F1Screen::CONSTRUCTORS:
-      this->standings_frame_(this->teams_, w, now, out);
+      this->standings_frame_(this->teams_, w, now, left, out);
       break;
     case F1Screen::LAST_RACE:
-      this->results_frame_(w, out);
+      this->results_frame_(w, now, out);
       break;
   }
   // On track the order's ticker, else the rotation's.
@@ -1399,7 +1520,7 @@ void F1App::frame(int w, int h, int64_t now, AppFrame &out) const {
   if (tall)
     this->tall_(s, w, now, out);
   // The other cards' plain band under their words
-  if (s != F1Screen::LIVE) {
+  if (s != F1Screen::LIVE && s != F1Screen::LAST_RACE) {
     out.fills.insert(out.fills.begin(), AppFill{0, 0, 2, 8, 0x808080});
     out.fills.insert(out.fills.begin(), AppFill{0, 0, (int16_t) w, 8, 0x181818});
   }

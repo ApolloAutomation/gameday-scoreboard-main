@@ -124,6 +124,15 @@ The track is a drawing of the venue's shape, not a map: a paperclip for Martinsv
 
 The other cards keep the free room for the track: the next race's venue with a gold marker lapping it, and the final's cars parked in order. On the **Following** card the followed driver's car is outlined in gold too.
 
+**Car numbers.** The **Final** and **Last race** cards put the winner's car number badge, the one NASCAR shows for each car, beside the winner's name, with the laps they led under it and places 2 and on with a bar in each car's maker color. On 128 wide and up the **Following** card shows the badge of each driver you follow beside the track, in the same order as their rows. On 64-row panels with four drivers followed their rows fill the card, so the badges are left out. The badges are downloaded from NASCAR's own website when the panel can reach it, one at a time and only for the cars on screen, and kept until the panel restarts. Until a badge arrives, or for a number NASCAR has no badge for, the panel shows the number itself, like "#24", in the car's maker color. NASCAR doesn't offer its team or maker logos for the panel to download, so those stay as the maker colors. Nothing has to be set up.
+
+<figure class="panel-shot" data-panel="128x64">
+
+![NASCAR final with the winner's car number](../../../assets/panel/nascar-final-badge-128x64.png)
+
+<figcaption>The final before the badge arrives, 128x64. Drawn by the panel's software.</figcaption>
+</figure>
+
 **Animations** in the NASCAR card turns the track off as well and brings back the full table on every size.
 
 <figure class="panel-row">
@@ -185,6 +194,10 @@ Between them, where a card leaves room, a small oval fills it with six cars draf
 Nothing plays on the first read after the panel starts, after you change who you follow, after NASCAR has been off the panel, or when a read comes long after the last one. Nothing plays when NASCAR is only in the second area, in the [night hours](/using/brightness-and-clock/#night-hours) unless a race keeps NASCAR on the panel, while the panel is off or dim, or while the second area shows a live game or another display that's busy. In the night hours and while the panel is off or dim the oval holds still.
 
 **Animations** in the NASCAR card turns them all off, the oval too. It starts on. **Try it** under it plays each one now as a sample, its name line marked **SAMPLE**: **New leader** and **Winner**. See [The Golf and NASCAR cards](/using/device-page/#the-golf-and-nascar-cards).
+
+:::note[Coming in the next release]
+Two more moments play: a **green flag** waves as the race starts, under **GREEN FLAG** and the leader's name, and a **red flag** when ESPN says the race is stopped after it started, under **RED FLAG** and the lap, then the green flag again with the lap when it restarts. A rain delay before the start plays no red flag; the green flag waits for the start. The red flag always plays, as the winner does; a green flag plays at most once every 90 seconds. The new leader's car and the winner's car are drawn in their maker's color: Chevrolet gold, Ford blue, Toyota red. ESPN doesn't say when NASCAR is under caution, so there's no caution scene during a race. **Try it** adds **Green flag** and **Red flag**.
+:::
 
 ### Following drivers
 

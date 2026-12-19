@@ -67,6 +67,7 @@ const int kWidths[] = {64, 128, 192, 256};
 struct Net {
   std::string header = "fixtures/f1_header_vegas_pre.json";
   std::string next_body;  // set: next.json's answer
+  std::string header_body;  // set: the header's answer
   std::set<std::string> down;
   int status = 500;
   bool refused = false;
@@ -124,7 +125,9 @@ bool serve(F1App &a, int64_t now, Net &net) {
     return true;
   }
   const bool next = !net.next_body.empty() && rq.url.find("next.json") != std::string::npos;
-  const bool ok = read_body(a, next ? net.next_body : slurp(fixture_for(rq.url, net)), now);
+  const bool head = !net.header_body.empty() && rq.url.find("scoreboard/header") != std::string::npos;
+  const bool ok =
+      read_body(a, next ? net.next_body : head ? net.header_body : slurp(fixture_for(rq.url, net)), now);
   a.ended(AppResult{200, false, 0});
   a.apply(ok, now);
   return true;
@@ -416,7 +419,10 @@ void test_reads_and_screens() {
     a.frame(128, 64, t, f);
     uint32_t left = 0;
     a.screen(t, &left);
-    PCHECK(a.redraw_ms() == left * 1000 && left >= 1 && left <= 10, "redraw with the card: %u", a.redraw_ms());
+    // Standings turn their page at half time
+    const bool page = left > 5 && a.redraw_ms() == (left - 5) * 1000;
+    PCHECK((a.redraw_ms() == left * 1000 || page) && left >= 1 && left <= 10, "redraw with the card: %u",
+           a.redraw_ms());
   }
   PCHECK(!a.busy(t0), "not busy days out");
 
@@ -438,7 +444,9 @@ void test_reads_and_screens() {
   }
   AppFrame tall;
   frame_of(a, F1Screen::DRIVERS, t0, 128, tall, 128);
-  PCHECK(text_of(tall, "10") != nullptr && text_of(tall, "Antonelli") != nullptr, "ten drivers");
+  PCHECK(text_of(tall, "7") != nullptr && text_of(tall, "8") == nullptr && text_of(tall, "Antonelli") != nullptr &&
+             tall.icons.size() == 7,
+         "seven drivers, each with a team chip");
   frame_of(a, F1Screen::NEXT, t0, 128, tall, 128);
   const AppText *when = text_of(tall, "7d 20h"), *what = text_of(tall, "Practice 1");
   PCHECK(when != nullptr && when->font == esphome::gameday::BoardFont::S16 && what != nullptr &&
@@ -452,7 +460,7 @@ void test_reads_and_screens() {
   // A 64-row card after a tall one: six rows again
   AppFrame f;
   frame_of(a, F1Screen::DRIVERS, t0, 128, f);
-  PCHECK(f.rows.name.size() == 6 && f.texts.empty(), "six rows at 128x64");
+  PCHECK(f.rows.name.empty() && f.icons.size() == 3 && text_of(f, "Antonelli") != nullptr, "three chips at 128x64");
   frame_of(a, F1Screen::NEXT, t0, 128, f);
   PCHECK_EQ(f.rows.name[0], "Practice 1");
   PCHECK_EQ(f.rows.value[0], "Fri");
@@ -511,13 +519,41 @@ void test_reads_and_screens() {
   PCHECK(f.fills.size() >= 2 && f.fills[0].w == 256 && f.fills[0].h == 8, "the plain band under the name");
 
   frame_of(a, F1Screen::DRIVERS, t0, 64, f);
-  PCHECK(f.rows.name[0].size() == 10 && f.rows.name[0].substr(0, 3) == "ANT", "code, then points: %s",
-         f.rows.name[0].c_str());
+  PCHECK(text_of(f, "ANT") != nullptr && text_of(f, "390") != nullptr && text_of(f, "390")->color == 0xFFD000,
+         "code, then the leader's points in gold");
+  // Chips: the team's mark, its code until it loads
+  const AppIcon &chip = f.icons[0];
+  char url[200];
+  PCHECK(chip.px == 14 && std::string(chip.key) == "mercedes" && chip.kind == 26 && chip.alt >= 0 &&
+             f.texts[chip.alt].text == "MER",
+         "Mercedes' chip: %d %s %d", chip.px, chip.key, chip.kind);
+  PCHECK(chip.url(chip.key, chip.kind, 0, url, sizeof url) > 0 &&
+             std::string(url) ==
+                 "https://media.formula1.com/image/upload/c_fit,w_64,h_64/common/f1/2026/mercedes/2026mercedeslogowhite.png",
+         "this season's mark: %s", url);
+  PCHECK(chip.url(chip.key, chip.kind, 1, url, sizeof url) > 0 && std::string(url).find("/2025/mercedes/2025") != std::string::npos &&
+             chip.url(chip.key, chip.kind, 2, url, sizeof url) == 0,
+         "then last season's, then none");
   frame_of(a, F1Screen::CONSTRUCTORS, t0, 128, f);
-  for (const std::string &name : f.rows.name)
-    PCHECK(glyphs(name) <= 11, "a team's name fits: %s", name.c_str());
+  for (const AppText &t : f.texts)
+    PCHECK(t.x + (int) glyphs(t.text) * 5 <= 128, "a team's name fits: %s", t.text.c_str());
+  PCHECK(text_of(f, "Mercedes") != nullptr && text_of(f, "Round 20 1/2") != nullptr, "names, the page in the band");
+  bool second = false;
+  for (int64_t t = t0; t < t0 + 60 && !second; t++) {
+    uint32_t left = 0;
+    if (a.screen(t, &left) != F1Screen::CONSTRUCTORS || left > 5)
+      continue;
+    AppFrame g2;
+    a.frame(128, 64, t, g2);
+    second = text_of(g2, "4") != nullptr && text_of(g2, "1") == nullptr && text_of(g2, "Round 20 2/2") != nullptr;
+  }
+  PCHECK(second, "the second page in the card's last five seconds");
   frame_of(a, F1Screen::LAST_RACE, t0, 128, f);
-  PCHECK(f.rows.status == "Last race" && !f.rows.detail[0].empty(), "the last race: %s", f.rows.detail[0].c_str());
+  PCHECK(text_of(f, "Last race") != nullptr && text_of(f, "NORRIS") != nullptr && f.icons.size() == 1 &&
+             f.icons[0].px == 24 && std::string(f.icons[0].key) == "mclaren" && f.art.size() == 1,
+         "the winner beside McLaren's chip, under a checkered band");
+  PCHECK(text_of(f, "Verstappen") != nullptr && text_of(f, "Hadjar") != nullptr && text_of(f, "Russell") == nullptr,
+         "two places under the winner");
 
   JsonDocument doc;
   a.state(doc.to<JsonObject>(), 0);
@@ -678,6 +714,79 @@ void test_live() {
   PCHECK(c.live().snap.race.phase == RacePhase::FINAL && !c.busy(after + 3600), "still the final");
 }
 
+// The weekend's reads: lights out, a stop, the sprint's winner
+void test_cues() {
+  app_env().tz = 13;
+  const std::string live = slurp("fixtures/racing_header_f1_live.json");
+  auto edit = [&live](int at_ev, const char *state, const char *name, int other, const char *other_state,
+                      const char *other_name, bool sprint) {
+    JsonDocument d;
+    PCHECK(!deserializeJson(d, live, DeserializationOption::NestingLimit(40)), "the live copy");
+    JsonArray ev = d["sports"][0]["leagues"][0]["events"].as<JsonArray>();
+    auto put = [](JsonObject e, const char *st, const char *nm) {
+      e["status"] = st;
+      e["fullStatus"]["type"]["state"] = st;
+      e["fullStatus"]["type"]["name"] = nm;
+    };
+    put(ev[at_ev], state, name);
+    if (other >= 0)
+      put(ev[other], other_state, other_name);
+    if (sprint) {
+      ev[3]["competitionType"]["id"] = "6";
+      ev[3]["competitionType"]["abbreviation"] = "Sprint";
+    }
+    std::string out;
+    serializeJson(d, out);
+    return out;
+  };
+  F1App a;
+  Net net;
+  int64_t t = at("2026-10-25T19:56:00Z");
+  auto step = [&](const std::string &body) {
+    net.header_body = body;
+    for (int i = 0; i < 40; i++) {
+      t += 31;
+      const size_t was = net.asked.size();
+      settle(a, t, net);
+      for (size_t k = was; k < net.asked.size(); k++)
+        if (net.asked[k].url.find("scoreboard/header") != std::string::npos)
+          return;
+    }
+  };
+  net.header_body = edit(4, "pre", "STATUS_SCHEDULED", -1, "", "", false);
+  settle(a, t, net);
+  AppCue c;
+  PCHECK(a.live().snap.race.phase == RacePhase::BREAK && a.live().snap.race.kind == RaceKind::QUALIFYING && !a.cue(c),
+         "qualifying's result up, no cue");
+  step(live);
+  PCHECK(a.live().snap.race.phase == RacePhase::LIVE && a.cue(c) && c.args.kind == AnimKind::RACE_START &&
+             c.say == "LIGHTS OUT",
+         "the race on: lights out");
+  step(live);
+  PCHECK(!a.cue(c), "running: none");
+  step(edit(4, "in", "STATUS_SUSPENDED", -1, "", "", false));
+  PCHECK(a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveRed && c.say == "RED FLAG",
+         "stopped: the red flag");
+  step(live);
+  PCHECK(a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.say == "GREEN FLAG", "the restart");
+
+  // A sprint weekend: the sprint on, then its finish
+  F1App b;
+  Net sn;
+  int64_t ts = at("2026-10-24T21:20:00Z");
+  sn.header_body = edit(3, "in", "STATUS_IN_PROGRESS", 4, "pre", "STATUS_SCHEDULED", true);
+  settle(b, ts, sn);
+  PCHECK(b.live().snap.race.phase == RacePhase::LIVE && b.live().snap.race.kind == RaceKind::SPRINT, "the sprint on");
+  sn.header_body = edit(3, "post", "STATUS_FINAL", 4, "pre", "STATUS_SCHEDULED", true);
+  for (int i = 0; i < 40 && b.live().snap.race.phase != RacePhase::BREAK; i++) {
+    ts += 31;
+    settle(b, ts, sn);
+  }
+  PCHECK(b.live().snap.race.phase == RacePhase::BREAK && b.cue(c) && c.args.kind == AnimKind::RACE_WIN &&
+             c.say == "WINNER!",
+         "the sprint's finish: its winner, not a red flag: %d %s", (int) c.args.kind, c.say.c_str());
+}
+
 void test_failover() {
   app_env().tz = 13;
   app_env().version = "2026.11.2";
@@ -704,11 +813,18 @@ void test_failover() {
            a.schedule(now).race);
     AppFrame f;
     PCHECK(frame_of(a, F1Screen::DRIVERS, now, 128, f), "the standings stay");
-    PCHECK(f.rows.status.find("ago") != std::string::npos && f.rows.status_color == 0xFFA000, "with their age: %s",
-           f.rows.status.c_str());
+    const AppText *age = nullptr;
+    for (const AppText &t : f.texts)
+      if (t.text.find("ago") != std::string::npos)
+        age = &t;
+    PCHECK(age != nullptr && age->color == 0xFFA000, "with their age");
     PCHECK(f.ticker.find("ago)") != std::string::npos, "the ticker says so");
     frame_of(a, F1Screen::DRIVERS, now, 64, f);
-    PCHECK(f.rows.status.find("Drivers ") == 0 && glyphs(f.rows.status) <= 12, "one panel: %s", f.rows.status.c_str());
+    const AppText *was = nullptr;
+    for (const AppText &t : f.texts)
+      if (t.text.find("Drivers ") == 0)
+        was = &t;
+    PCHECK(was != nullptr && glyphs(was->text) <= 12, "one panel: its age in the band");
     JsonDocument doc;
     a.state(doc.to<JsonObject>(), 0);
     PCHECK(std::string(doc["schedule"] | "") == "espn", "the state says so");
@@ -880,6 +996,7 @@ int run_app_f1_tests(int &total_checks) {
   test_reads_and_screens();
   test_espn_wait();
   test_live();
+  test_cues();
   test_failover();
   test_off_season();
   test_nothing();
