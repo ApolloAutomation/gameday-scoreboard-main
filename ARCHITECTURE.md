@@ -707,10 +707,12 @@ display's read now always counts as that display's in `open_`, so two
 displays can share a host, as F1 and Weather share Open-Meteo.
 Weather's pages draw with the same `kSkyWeather` scene as its Now page
 (`scene_`): the Warning page a band dressed for the alert's hazard
-(`hazard_sky`, by keyword), the Air quality page a band whose `AppSky::haze`
+(`hazard_sky`, by keyword; `AppSky::wind` 2 is a gale's streaks and haze 6
+heat's orange cast), the Air quality page a band whose `AppSky::haze`
 tints the still layer toward smog by band, and F1's weather card one under
-its rows (`sky_of`, a WMO code's weather). Weather's scene is at most 64
-rows (`kWxMaxH`), the Now page's height on 128x128. The Hours page's bars,
+its rows (`sky_of`, a WMO code's weather). Weather's scene is at most 48
+rows (`kWxMaxH`), the Now page's height on 128x128; every box shares the
+one kept still layer, so a page change rebuilds it once. The Hours page's bars,
 the Days page's range bars and the air scale are `AppFrame::fills`, painted
 once into the sunk backdrop canvas, and the Hours curve is the frame's one
 `AppLine`, two points a bar.

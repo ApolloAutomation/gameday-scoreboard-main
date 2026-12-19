@@ -262,7 +262,7 @@ struct AppSky {
   uint8_t ground{0};  // SkyNow's, the season in the top 2 bits
   // kSkyTrack's venue, cars and race (track.h)
   uint8_t track{0}, cars{0}, race{0};
-  uint8_t haze{0};  // kSkyWeather's smoggy air, 0 clear to 5
+  uint8_t haze{0};  // kSkyWeather's smog 1 to 5; 6 heat
   uint16_t car[10]{};  // RGB565, the leader first
   uint8_t gap[10]{};   // behind the car ahead, 1/256 lap
   uint16_t follow{0};  // followed cars, a bit each

@@ -1610,12 +1610,12 @@
  {
   "file": "panel/weather-now-128x128.png",
   "alt": "Weather now filling a 2x2 panel",
-  "shows": "The temperature with the high and low on a taller scene, over the sky in words and a table of feels-like, wind, sunrise, sunset and air.",
+  "shows": "The temperature on a taller scene over the sky in words and a table of feels-like, wind, sunrise, sunset and air.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 7373,
+  "bytes": 6569,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1736,12 +1736,12 @@
  {
   "file": "panel/weather-hourly-128x128.png",
   "alt": "Hourly forecast filling a 2x2 panel",
-  "shows": "The next 24 hours as tall bars, the temperature over them every four hours.",
+  "shows": "The hours from now to 20 hours ahead as tall bars, the temperature over them every four hours.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 3403,
+  "bytes": 3387,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [

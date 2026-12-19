@@ -87,13 +87,12 @@ int main() {
     printf("%-11s %9.1f %9.1f %9.1f %9.1f %9.1f %6.1f\n", k.name, direct, worst_d, kept, worst_k, build, direct / kept);
   }
   printf("mean us a frame: direct %.1f, kept %.1f, %.1fx\n", all_d / 10, all_k / 10, all_d / all_k);
-  // Weather's other boxes: bands, hazed air, the tall scene
+  // Weather's other boxes: bands and hazed air
   std::vector<uint16_t> big((size_t) kAppSkyMaxW * kAppSkyMaxH);
   p.px = big.data();
-  for (const auto &b : {std::pair<int, int>{128, 64}, std::pair<int, int>{128, 18}, std::pair<int, int>{64, 14},
-                        std::pair<int, int>{128, 40}})
+  for (const auto &b : {std::pair<int, int>{128, 18}, std::pair<int, int>{64, 14}, std::pair<int, int>{128, 40}})
     for (uint8_t haze : {0, 4}) {
-      double sum = 0, worst = 0;
+      double sum = 0, worst = 0, build = 0;
       int n = 0;
       for (const Case &k : kCases) {
         AppSky s;
@@ -112,7 +111,7 @@ int main() {
         s.haze = haze;
         s.seed = 0x5EED * 7;
         s.home = 0xBEEF01u;
-        s.tail = b.second == 64 ? sky_calm(0, 2, 72, 54) : 0;
+        s.tail = 0;
         p.w = p.stride = (int16_t) b.first;
         p.h = (int16_t) b.second;
         p.clip = PxBox{0, 0, (int16_t) b.first, (int16_t) b.second};
@@ -122,9 +121,12 @@ int main() {
           const double d = now_us() - a;
           if (!fresh)
             sum += d, n++, worst = d > worst ? d : worst;
+          else
+            build = d > build ? d : build;
         }
       }
-      printf("weather %3dx%-2d haze %d kept %6.1f worst %6.1f us\n", b.first, b.second, haze, sum / n, worst);
+      printf("weather %3dx%-2d haze %d kept %6.1f worst %6.1f build %6.1f us\n", b.first, b.second, haze, sum / n,
+             worst, build);
     }
   p.px = buf.data();
   // The racing track: still layer kept, ten cars over

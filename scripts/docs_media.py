@@ -308,8 +308,8 @@ MEDIA = [
       "The temperature on the night scene over the sky in words, the high, low, humidity and feels-like.",
       "using/weather.md#What the panel shows", "weather"),
     R("weather_now_128x128.png", "weather-now-128x128", "Weather now filling a 2x2 panel",
-      "The temperature with the high and low on a taller scene, over the sky in words and a table of feels-like, "
-      "wind, sunrise, sunset and air.",
+      "The temperature on a taller scene over the sky in words and a table of feels-like, wind, sunrise, sunset "
+      "and air.",
       "using/weather.md#What the panel shows", "weather"),
     R("wxscene_storm_128x64.gif", "weather-scene-storm-128x64", "A thunderstorm over a city on the Now page",
       "Rain leaning in the wind over a skyline, and a lightning strike with its flash.",
@@ -334,7 +334,7 @@ MEDIA = [
     R("weather_hourly_256x64.png", "weather-hourly-256x64", "Hourly forecast across four panels",
       "A day of hourly bars across 256x64.", "using/weather.md#What the panel shows", "weather"),
     R("weather_hourly_128x128.png", "weather-hourly-128x128", "Hourly forecast filling a 2x2 panel",
-      "The next 24 hours as tall bars, the temperature over them every four hours.",
+      "The hours from now to 20 hours ahead as tall bars, the temperature over them every four hours.",
       "using/weather.md#What the panel shows", "weather"),
     R("weather_daily_128x64.png", "weather-daily-128x64", "Daily forecast with the week's range bars",
       "Five days, each with a picture, the low and the high either side of a bar in cool to warm colors, and the "

@@ -24,7 +24,7 @@ static_assert(sizeof(Prefs) == 8, "Prefs is saved as it is: a new size resets th
 enum class Page : uint8_t { ALERTS = 0, NOW, HOURLY, DAILY, RADAR, AIR };
 static const int kPages = 6;
 
-// Words wrapped to max glyphs a line; long words cut.
+// Words wrapped to max glyphs a line; long words hyphenated.
 std::vector<std::string> wrap(const std::string &text, size_t max);
 // A WMO code's weather to draw; gusts bring wind.
 void sky_of(uint8_t code, int16_t gust_kmh10, espn::SkyNow &out);

@@ -502,8 +502,8 @@ void test_reads_and_screens() {
       bool under = k.y >= rows_end;
       for (const AppText &t : f.texts)
         under = under && t.y + esphome::gameday::font_rows(t.font) <= k.y;
-      PCHECK(k.scene == kSkyWeather && k.cover == 0 && k.fall == 0 && k.w == std::min(w, 128) &&
-                 k.x == (w - k.w) / 2 && k.h >= 10 && k.y + k.h <= h - 8 && under,
+      PCHECK(k.scene == kSkyWeather && k.cover == 0 && k.fall == 0 && k.w == std::min(w, 128) && k.x == 0 &&
+                 ((k.flags & kSkyFade) != 0) == (w > 128) && k.h >= 10 && k.h <= 48 && k.y + k.h <= h - 8 && under,
              "%dx%d: the weather's scene %dx%d at %d,%d under the words", w, h, k.w, k.h, k.x, k.y);
     }
   frame_of(a, F1Screen::WEATHER, t0, 64, f);

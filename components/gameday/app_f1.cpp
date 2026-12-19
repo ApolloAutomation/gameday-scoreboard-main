@@ -1109,11 +1109,13 @@ void F1App::weather_sky_(int w, int h, int64_t now, AppFrame &out) const {
   wx::sky_of(this->weather_.code, this->weather_.wind_kmh10 > 250 ? 301 : 0, n);
   AppSky &k = out.sky;
   k = AppSky{};
-  k.x = (int16_t) ((w - bw) / 2);
   k.y = (int16_t) top;
   k.w = (uint8_t) bw;
-  k.h = (uint8_t) std::min(bh, 64);
+  k.h = (uint8_t) std::min(bh, 48);
   espn::sky_weather(k, n, this->weather_lat_, this->weather_lon_, now);
+  // Wide: from the left, fading out
+  if (w > bw)
+    k.flags |= espn::kSkyFade;
 }
 
 void F1App::weather_frame_(int w, int64_t now, AppFrame &out) const {

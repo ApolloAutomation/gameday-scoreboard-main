@@ -309,6 +309,7 @@ constexpr WxPageCase kWxPageCases[] = {
     {"alert_wind", wx::Page::ALERTS, "High Wind Warning", -1, 0, 30, 0},
     {"alert_freeze", wx::Page::ALERTS, "Freeze Warning", -1, 0, -10, 0},
     {"alert_ice", wx::Page::ALERTS, "Ice Storm Warning", -1, 0, 12, 0},
+    {"alert_two", wx::Page::ALERTS, "Severe Thunderstorm Watch", -1, 0, 15, 2},
     {"air_good", wx::Page::AIR, nullptr, 35, 0, 35, 0},
     {"air_moderate", wx::Page::AIR, nullptr, 72, 0, 35, 2},
     {"air_sensitive", wx::Page::AIR, nullptr, 128, 0, 30, 4},
@@ -345,6 +346,15 @@ inline int render_weather_pages(const std::string &dir, const std::string &fixtu
     read_mod(a, fixtures, now, [&c](const std::string &file, JsonDocument &d) {
       if (file == "weather_nws_tahoe.json" && c.event != nullptr)
         d["features"][0]["properties"]["event"] = c.event;
+      // A second alert behind the first
+      if (file == "weather_nws_tahoe.json" && strcmp(c.name, "alert_two") == 0) {
+        JsonDocument next;
+        next.set(d["features"][0]);
+        next["id"] = "second";
+        next["properties"]["id"] = "second";
+        next["properties"]["event"] = "Flood Watch";
+        d["features"].add(next);
+      }
       if (file == "weather_aq_tahoe.json" && c.aqi >= 0) {
         d["current"]["us_aqi"] = c.aqi;
         d["current"]["us_aqi_pm2_5"] = c.aqi;
