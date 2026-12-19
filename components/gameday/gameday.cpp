@@ -82,7 +82,11 @@ bool boot_was_planned() { return ::espn::boot_log_valid(boot_log) && boot_log.pl
 
 // Read once, before any change at boot overwrites it
 static bool panel_off_at_start() {
+#ifdef USE_GAMEDAY_ARCADE
+  static const bool off = ::espn::arcade_panel_off(boot_log, GAMEDAY_RESET_REASON, arcade_returned());
+#else
   static const bool off = ::espn::boot_log_panel_off(boot_log, GAMEDAY_RESET_REASON);
+#endif
   return off;
 }
 

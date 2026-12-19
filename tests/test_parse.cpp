@@ -6519,6 +6519,41 @@ static void test_boot_log_panel() {
   BootLog old{};
   CHECK(boot_log_start(old, kResetPowerOn, build_a, 0) == Restart::POWER);
   CHECK(!boot_log_panel_off(old, kResetSoftware));
+  // Off here, then a start on older firmware: the byte is stale.
+  BootLog mixed{};
+  boot_log_start(mixed, kResetPowerOn, build_a, 0);
+  boot_log_panel(mixed, false);
+  mixed.boots++;  // what an older build's start does
+  mixed.build = build_b;
+  boot_log_seal(mixed);
+  CHECK(!boot_log_panel_off(mixed, kResetSoftware));
+  CHECK(boot_log_start(mixed, kResetSoftware, build_a, 0) == Restart::RESTART);
+  CHECK_EQ((int) mixed.panel_off, 0);
+  CHECK(!boot_log_panel_off(mixed, kResetSoftware));
+  // Every reason, against off, on and an invalid log
+  const struct {
+    int reason;
+    bool keeps;
+  } table[] = {
+      {kResetUnknown, false},   {kResetPowerOn, false},    {kResetExternal, false}, {kResetSoftware, true},
+      {kResetPanic, true},      {kResetIntWdt, true},      {kResetTaskWdt, true},   {kResetWdt, true},
+      {kResetDeepSleep, false}, {kResetBrownout, true},    {kResetSdio, false},     {kResetUsb, false},
+      {kResetJtag, false},      {kResetEfuse, false},      {kResetPowerGlitch, true}, {kResetCpuLockup, true},
+  };
+  for (const auto &t : table) {
+    BootLog l{};
+    CHECK(!boot_log_panel_off(l, t.reason));
+    boot_log_start(l, kResetPowerOn, build_a, 0);
+    CHECK(!boot_log_panel_off(l, t.reason));
+    boot_log_panel(l, false);
+    CHECK(boot_log_panel_off(l, t.reason) == t.keeps);
+    // The same answer once this start is recorded
+    BootLog after = l;
+    boot_log_start(after, t.reason, build_a, 0);
+    CHECK(boot_log_panel_off(after, t.reason) == t.keeps);
+    boot_log_panel(l, true);
+    CHECK(!boot_log_panel_off(l, t.reason));
+  }
 }
 
 static void test_boot_log() {

@@ -69,6 +69,10 @@ Home Assistant sorts the panel's entities into four groups on its device page.
 | **Refresh Now** | Reads your team again right away, the same as **Refresh scores** on the device page. |
 | **Microphone Enabled** | Only on the firmware for the MoonHub75 pinout, which the Apollo M-1 uses, because that board carries a microphone. The panel doesn't use it. |
 
+:::note[Coming in the next release]
+**Power** stays off through a restart, an update or a crash when you turned it off. Plugging the panel in, or the power coming back after a cut, turns it back on. See [Panel on](/using/brightness-and-clock/).
+:::
+
 <figure class="page-shot">
 
 ![The Controls card for the panel in Home Assistant](../../../assets/ha/ha-controls.png)

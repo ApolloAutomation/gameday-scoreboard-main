@@ -120,7 +120,7 @@ struct BootLog {
   uint8_t planned;      // 1 from on_shutdown until the next start
   uint8_t fault;        // Restart of the last crash, watchdog or brownout
   uint8_t panel_off;    // 1 while Panel on is off
-  uint8_t pad[1];
+  uint8_t panel_boots;  // boots' low byte; older builds leave it
   uint32_t check;
 };
 static_assert(sizeof(BootLog) == 32, "BootLog has padding");
@@ -158,7 +158,11 @@ inline Restart boot_log_start(BootLog &log, int reason, uint32_t build, int64_t 
     log = BootLog{};
     log.magic = kBootLogMagic;
   }
+  // An older build ran since: its off byte is stale
+  if (log.panel_boots != (uint8_t) log.boots)
+    log.panel_off = 0;
   log.boots++;
+  log.panel_boots = (uint8_t) log.boots;
   log.build = build;
   log.planned = 0;
   if (restart_is_fault(r)) {
@@ -183,9 +187,9 @@ inline bool restart_keeps_panel_off(Restart r) {
   return r != Restart::POWER && r != Restart::USB && r != Restart::OTHER;
 }
 
-// Panel was off and stays off. Read before boot_log_start.
+// Panel was off and stays off
 inline bool boot_log_panel_off(const BootLog &log, int reason) {
-  return boot_log_valid(log) && log.panel_off != 0 &&
+  return boot_log_valid(log) && log.panel_off != 0 && log.panel_boots == (uint8_t) log.boots &&
          restart_keeps_panel_off(classify_restart(reason, false, false));
 }
 
