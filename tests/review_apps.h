@@ -143,6 +143,121 @@ inline int render_weather_views(const std::string &dir, const std::string &fixtu
 
 namespace review_apps {
 
+// One Now card's weather: code, temperature, the light and land
+struct WxCase {
+  const char *name;
+  uint8_t code;
+  float temp_c, gust_kmh;
+  int8_t elev;
+  uint8_t land, season;
+  bool am;
+};
+constexpr WxCase kWxCases[] = {
+    {"clear", 0, 23.0f, 10, 42, 0, 1, false},      {"partly_wind", 2, 17.0f, 50, 30, 4, 0, false},
+    {"overcast", 3, 12.0f, 15, 25, 0, 2, false},   {"drizzle", 53, 10.0f, 12, 20, 3, 0, true},
+    {"heavy_rain", 65, 12.0f, 25, 25, 0, 0, false}, {"storm", 95, 20.0f, 40, 20, 2, 1, false},
+    {"sleet", 66, 0.5f, 15, 15, 4, 3, false},       {"snow_day", 73, -2.0f, 12, 20, 4, 3, false},
+    {"snow_night", 73, -1.0f, 12, -20, 1, 3, false}, {"fog", 45, 8.0f, 5, 8, 0, 2, true},
+    {"sunset_coast", 1, 22.0f, 14, 3, 3, 1, false}, {"night_city", 0, 14.0f, 6, -30, 2, 1, false},
+    {"partly_night", 2, 9.0f, 8, -25, 0, 2, false}, {"mountain_day", 1, 6.0f, 10, 35, 1, 2, false},
+};
+
+// The Tahoe reads, the current weather swapped in
+inline void read_case(wx::WeatherApp &a, const std::string &fx, int64_t now, const WxCase &c) {
+  for (int k = 0; k < 8; k++) {
+    AppRequest req;
+    if (!a.request(now, req))
+      break;
+    const std::string &u = req.url;
+    const bool om = u.find("api.open-meteo.com") != std::string::npos;
+    const char *file = u.find("air-quality") != std::string::npos ? "weather_aq_tahoe.json"
+                       : om                                       ? "weather_om_tahoe.json"
+                       : u.find("weather.gov") != std::string::npos ? "weather_nws_outside.json"
+                                                                    : "weather_rainviewer.json";
+    std::string body = review_map::slurp(fx + "/" + file);
+    if (om) {
+      JsonDocument raw;
+      deserializeJson(raw, body);
+      JsonObject cur = raw["current"];
+      cur["weather_code"] = c.code;
+      cur["temperature_2m"] = c.temp_c;
+      cur["apparent_temperature"] = c.temp_c - 2;
+      cur["wind_gusts_10m"] = c.gust_kmh;
+      cur["is_day"] = c.elev > 0 ? 1 : 0;
+      raw["daily"]["weather_code"][0] = c.code;
+      body.clear();
+      serializeJson(raw, body);
+    }
+    JsonDocument filter, doc;
+    const bool ok = a.filter(filter) &&
+                    !deserializeJson(doc, body, DeserializationOption::Filter(filter),
+                                     DeserializationOption::NestingLimit(40)) &&
+                    a.parse_doc(doc.as<JsonObjectConst>(), now);
+    AppResult r;
+    r.status = ok ? 200 : 404;
+    a.ended(r);
+    a.apply(ok, now);
+  }
+}
+
+}  // namespace review_apps
+
+// Weather's Now card: every weather, size, motion
+inline int render_weather_scenes(const std::string &dir, const std::string &fixtures, const ReviewFonts &fonts) {
+  using namespace review_apps;
+  AppEnv &env = app_env();
+  env.local = review_map::local_of;
+  env.ms = review_map::ms_now;
+  env.tz = 4;
+  set_home("38.9399,-119.9772");
+  const int64_t now = 1794630600;
+  int n = 0;
+  for (const WxCase &c : kWxCases) {
+    wx::WeatherApp a;
+    a.shown(true);
+    read_case(a, fixtures, now, c);
+    AppFrame start;
+    a.frame(64, 64, now, start);
+    int64_t at = now;
+    while (a.page(at) != wx::Page::NOW && at < now + 300)
+      at++;
+    for (const auto &sz : kSizes) {
+      AppFrame f;
+      a.frame(sz[0], sz[1], at, f);
+      app_frame_trim(f);
+      // The case's light and scenery over the read's
+      AppSky &k = f.sky;
+      k.elev = c.elev;
+      k.flags = (uint8_t) ((k.flags & (kSkyStill | kSkyWx | kSkyFade)) | (c.elev > 0 ? kSkyDay : 0) |
+                           (c.am ? kSkyAm : 0) | c.land << kSkyLandShift);
+      k.ground = (uint8_t) ((k.ground & 3) | c.season << 6);
+      k.moon = 3;
+      char name[96];
+      review_map::g_ms = c.code >= 95 ? 2050 : 2300;
+      snprintf(name, sizeof name, "/wxscene_%s_%dx%d.png", c.name, sz[0], sz[1]);
+      still(dir, name, review_map::compose(f, sz[0], sz[1], nullptr, false, fonts), n);
+      // The held frame of night hours and dim
+      AppFrame held = f;
+      held.sky.flags |= kSkyStill;
+      review_map::g_ms = 0;
+      snprintf(name, sizeof name, "/wxscene_%s_%dx%d_still.png", c.name, sz[0], sz[1]);
+      still(dir, name, review_map::compose(held, sz[0], sz[1], nullptr, false, fonts), n);
+      if (sz[0] != 128 || sz[1] != 64)
+        continue;
+      std::vector<Canvas> shots;
+      for (review_map::g_ms = 0; review_map::g_ms < 6000; review_map::g_ms += kSkyFrameMs)
+        shots.push_back(review_map::compose(f, sz[0], sz[1], nullptr, false, fonts));
+      snprintf(name, sizeof name, "/wxscene_%s_%dx%d.gif", c.name, sz[0], sz[1]);
+      cycle(dir, name, sz[0], sz[1], shots, 10, n);
+    }
+  }
+  review_map::g_ms = 0;
+  env = AppEnv{};
+  return n;
+}
+
+namespace review_apps {
+
 inline std::string f1_file(const std::string &url, const std::string &header) {
   auto has = [&url](const char *s) { return url.find(s) != std::string::npos; };
   if (has("scoreboard/header"))

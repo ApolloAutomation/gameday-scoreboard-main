@@ -14,10 +14,28 @@ struct GifWriter {
   std::vector<std::vector<uint8_t>> frames;
   std::vector<int> delays_cs;
 
+  std::vector<int16_t> memo;  // a colour's index, -1 unseen
   int index_of(uint16_t c) {
+    if (memo.empty())
+      memo.assign(65536, -1);
+    if (memo[c] >= 0)
+      return memo[c];
+    memo[c] = (int16_t) find(c);
+    return memo[c];
+  }
+  int find(uint16_t c) {
     for (size_t i = 0; i < pal.size(); i++)
       if (pal[i] == c) return (int) i;
-    if (pal.size() >= 256) return 0;
+    if (pal.size() >= 256) {
+      // Table full: the nearest entry
+      int best = 0, bd = 1 << 30;
+      for (size_t i = 0; i < pal.size(); i++) {
+        const int dr = (pal[i] >> 11) - (c >> 11), dg = ((pal[i] >> 5) & 63) - ((c >> 5) & 63), db = (pal[i] & 31) - (c & 31);
+        const int d = 4 * dr * dr + dg * dg + 4 * db * db;
+        if (d < bd) bd = d, best = (int) i;
+      }
+      return best;
+    }
     pal.push_back(c);
     return (int) pal.size() - 1;
   }

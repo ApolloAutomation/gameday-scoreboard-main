@@ -183,7 +183,14 @@ inline Canvas compose(const AppFrame &in, int w, int h, const LandSet *set, bool
     p.w = p.stride = sk.w;
     p.h = sk.h;
     p.clip = PxBox{0, 0, sk.w, sk.h};
-    sky_paint(p, sk, g_ms);
+    // Kept between frames, as the panel keeps it
+    static std::vector<uint64_t> kept((wx_cache_size() + 7) / 8);
+    static WxCache *cache = nullptr;
+    if (cache == nullptr) {
+      cache = reinterpret_cast<WxCache *>(kept.data());
+      wx_cache_clear(cache);
+    }
+    sky_paint(p, sk, g_ms, cache);
     for (int y = 0; y < sk.h; y++)
       for (int x = 0; x < sk.w; x++)
         cv.put(sk.x + x, sk.y + y, buf[(size_t) y * sk.w + x]);

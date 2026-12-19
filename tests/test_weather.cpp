@@ -466,8 +466,9 @@ void test_app() {
          "the forecast first: %s", url.c_str());
   // The Flight Tracker's sky: overcast, after sunset, calm
   espn::SkyNow sky;
-  WCHECK(a->sky(kNow, sky) && !sky.day && sky.cover == 3 && sky.fall == 0 && !sky.fog && !sky.wind,
-         "the sky now: day %d cover %d fall %d", sky.day, sky.cover, sky.fall);
+  WCHECK(a->sky(kNow, sky) && !sky.day && sky.cover == 3 && sky.fall == 0 && !sky.fog && !sky.wind && !sky.storm &&
+             sky.ground == 2,
+         "the sky now: day %d cover %d fall %d ground %d", sky.day, sky.cover, sky.fall, sky.ground);
   WCHECK(!a->sky(kNow + WeatherApp::kOldS, sky), "an old forecast: no sky");
   espn::AppRequest alerts;
   WCHECK(a->request(kNow, alerts) && alerts.url.find("api.weather.gov") != std::string::npos, "then alerts");
@@ -635,6 +636,101 @@ void test_app() {
   a->apply(true, now);  // answered for Seattle, after the move back
   WCHECK(a->forecast().valid && a->rotation(now, list, kPages) > 0, "a read for the old home is dropped");
   delete a;
+}
+
+// Every read due now, the forecast's weather swapped
+void read_code(WeatherApp &a, int64_t now, int code, float temp_c) {
+  for (int k = 0; k < 8; k++) {
+    espn::AppRequest req;
+    if (!a.request(now, req))
+      break;
+    std::string body = slurp(fixture_for(req.url));
+    if (req.url.find("api.open-meteo.com") != std::string::npos) {
+      JsonDocument raw;
+      deserializeJson(raw, body);
+      raw["current"]["weather_code"] = code;
+      raw["current"]["temperature_2m"] = temp_c;
+      body.clear();
+      serializeJson(raw, body);
+    }
+    JsonDocument filter, doc;
+    const bool ok = a.filter(filter) &&
+                    !deserializeJson(doc, body, DeserializationOption::Filter(filter),
+                                     DeserializationOption::NestingLimit(40)) &&
+                    a.parse_doc(doc.as<JsonObjectConst>(), now);
+    espn::AppResult r;
+    r.status = 200;
+    a.ended(r);
+    a.apply(ok, now);
+  }
+}
+
+// The Now card's moving scene: weather, layout, calm box
+void test_scene() {
+  espn::AppEnv &env = espn::app_env();
+  env.local = local_of;
+  env.ms = ms_now;
+  env.tz = 4;
+  set_home("38.9399,-119.9772");
+  for (int c = 0; c < 100; c++)
+    for (bool day : {false, true})
+      for (size_t max : {12, 14, 16})
+        WCHECK(sky_text((uint8_t) c, day, max).size() <= max, "code %d: \"%s\" fits %d", c,
+               sky_text((uint8_t) c, day, max).c_str(), (int) max);
+  WCHECK(sky_text(56, true, 14) == "Frz drizzle" && sky_text(67, true, 12) == "Frz rain" &&
+             sky_text(57, true, 11) == "Ice" && sky_text(66, true, 20) == "Freezing rain",
+         "freezing words: %s", sky_text(56, true, 14).c_str());
+  struct Case {
+    int code;
+    float temp;
+    uint8_t fall, rate, storm, ground, fog;
+  };
+  // Tahoe's day is snowy: snow lies when it freezes
+  const Case cases[] = {{0, 15.0f, 0, 0, 0, 0, 0},  {0, -0.4f, 0, 0, 0, 2, 0}, {2, 15.0f, 0, 0, 0, 0, 0},
+                        {45, 9.0f, 0, 0, 0, 0, 1},  {51, 9.0f, 1, 0, 0, 1, 0}, {61, 9.0f, 1, 0, 0, 1, 0},
+                        {63, 9.0f, 1, 1, 0, 1, 0},  {65, 9.0f, 1, 2, 0, 1, 0}, {66, 2.0f, 3, 0, 0, 1, 0},
+                        {67, 2.0f, 3, 2, 0, 1, 0},  {73, -2.0f, 2, 1, 0, 2, 0}, {75, -2.0f, 2, 2, 0, 2, 0},
+                        {82, 12.0f, 1, 2, 0, 1, 0}, {95, 20.0f, 1, 2, 1, 1, 0}, {99, 20.0f, 1, 2, 1, 1, 0}};
+  static const int kSizes[][2] = {{64, 64}, {128, 64}, {192, 64}, {256, 64}, {128, 128}};
+  for (const Case &k : cases) {
+    WeatherApp a;
+    a.shown(true);
+    read_code(a, kNow, k.code, k.temp);
+    espn::SkyNow n;
+    WCHECK(a.sky(kNow, n) && n.fall == k.fall && n.rate == k.rate && n.storm == k.storm && n.ground == k.ground &&
+               n.fog == k.fog,
+           "code %d: fall %d rate %d storm %d ground %d fog %d", k.code, n.fall, n.rate, n.storm, n.ground, n.fog);
+    espn::AppFrame start;
+    a.frame(64, 64, kNow, start);
+    int64_t at = kNow;
+    while (a.page(at) != Page::NOW && at < kNow + 300)
+      at++;
+    for (const auto &sz : kSizes) {
+      espn::AppFrame f;
+      a.frame(sz[0], sz[1], at, f);
+      espn::app_frame_trim(f);
+      for (const std::string &why : app_frame_problems(f, sz[0], sz[1]))
+        WCHECK(false, "code %d %dx%d now: %s", k.code, sz[0], sz[1], why.c_str());
+      const espn::AppSky &s = f.sky;
+      const int sw = sz[0] < 128 ? 64 : 128, sh = sz[1] >= 128 ? 48 : sz[0] < 128 ? 30 : 36;
+      WCHECK(s.scene == espn::kSkyWeather && s.x == 0 && s.y == 0 && s.w == sw && s.h == sh && s.kind == 0 &&
+                 s.storm == k.storm && (s.ground & 3) == k.ground && ((s.flags & espn::kSkyFade) != 0) == (sz[0] > 128),
+             "code %d %dx%d: the scene %dx%d", k.code, sz[0], sz[1], s.w, s.h);
+      // The number on the scene, inside its calm box
+      const int cw = (int) (s.tail >> 16 & 255), ch = (int) (s.tail >> 24), cy = (int) (s.tail >> 8 & 255);
+      bool number = false, word = false;
+      for (const espn::AppText &t : f.texts) {
+        number = number || (t.y < s.h && t.text.find("\xC2\xB0") != std::string::npos && t.x + t.w <= cw &&
+                            t.y >= cy && t.y < cy + ch);
+        word = word || t.text == sky_text((uint8_t) k.code, a.forecast().now.day, sz[0] < 128 ? 12 : sz[1] >= 128 ? 16 : 14);
+      }
+      WCHECK(number && cw > 0 && cw < sw - 8, "code %d %dx%d: the number in a calm box %d wide", k.code, sz[0], sz[1],
+             cw);
+      WCHECK(word, "code %d %dx%d: the condition whole", k.code, sz[0], sz[1]);
+      WCHECK(f.art.empty() && f.icons.empty(), "code %d %dx%d: no icon over the scene", k.code, sz[0], sz[1]);
+    }
+  }
+  env = espn::AppEnv{};
 }
 
 void test_failover() {
@@ -925,6 +1021,7 @@ int run_weather_tests(int &total_checks) {
   test_parse();
   test_urls_map();
   test_app();
+  test_scene();
   test_failover();
   test_small_font();
   espn::app_env() = espn::AppEnv{};

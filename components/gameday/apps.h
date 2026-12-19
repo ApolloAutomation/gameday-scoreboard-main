@@ -235,11 +235,14 @@ constexpr int kAppMapMaxW = 128, kAppMapMaxH = 120;
 struct SkyNow {
   bool day{true};
   uint8_t cover{0};  // 0 clear to 3 overcast
-  uint8_t fall{0};   // 0 none, 1 rain, 2 snow
+  uint8_t fall{0};   // 0 none, 1 rain, 2 snow, 3 sleet
   uint8_t fog{0}, wind{0};
+  uint8_t storm{0};   // thunder, so lightning strikes
+  uint8_t rate{1};    // 0 light, 1 moderate, 2 heavy
+  uint8_t ground{0};  // 0 dry, 1 wet, 2 snow
 };
-// kSkyAm: the sun rising; top bits: the scenery
-enum : uint8_t { kSkyDay = 1, kSkyWx = 2, kSkyStill = 4, kSkyAm = 8, kSkyLandShift = 5 };
+// kSkyAm: the sun rising; kSkyFade: right edge to black
+enum : uint8_t { kSkyDay = 1, kSkyWx = 2, kSkyStill = 4, kSkyAm = 8, kSkyFade = 16, kSkyLandShift = 5 };
 // A drawn plane over a scene (sky.h); compared as bytes.
 struct AppSky {
   int16_t x{0}, y{0};  // area-local
@@ -251,11 +254,16 @@ struct AppSky {
   uint32_t tail{0};
   uint32_t seed{0};  // the plane's: clouds and stars
   uint32_t home{0};  // the home's: its land
-  uint8_t scene{0};  // kSkyPlane, kSkyGreen or kSkyOval
-  uint8_t pad2[3]{};
+  uint8_t scene{0};  // kSkyPlane, kSkyGreen, kSkyOval or kSkyWeather
+  uint8_t storm{0}, rate{0};
+  uint8_t ground{0};  // SkyNow's, the season in the top 2 bits
 };
-// The plane's sky, a golf green, a racing oval
-enum : uint8_t { kSkyPlane = 0, kSkyGreen = 1, kSkyOval = 2 };
+// The plane's sky, a golf green, a racing oval, Weather's
+enum : uint8_t { kSkyPlane = 0, kSkyGreen = 1, kSkyOval = 2, kSkyWeather = 3 };
+// kSkyWeather's tail: the calm box under the number
+constexpr uint32_t sky_calm(int x, int y, int w, int h) {
+  return (uint32_t) (x & 255) | (uint32_t) (y & 255) << 8 | (uint32_t) (w & 255) << 16 | (uint32_t) (h & 255) << 24;
+}
 static_assert(std::has_unique_object_representations_v<AppSky>, "AppSky compares as bytes");
 constexpr int kAppSkyMaxW = 128, kAppSkyMaxH = 48;
 
