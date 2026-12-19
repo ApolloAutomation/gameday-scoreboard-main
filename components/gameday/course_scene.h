@@ -8,6 +8,8 @@
 namespace espn {
 
 uint32_t course_ms(AnimKind k);
+// RACE_START's lights out; its caption waits for it
+uint32_t course_out_ms();
 // What moves at t; at most kSceneBoxes
 int course_boxes(const Scene &sc, uint32_t t, PxBox *out);
 // Background then art, inside p.clip only

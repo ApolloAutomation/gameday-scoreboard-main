@@ -169,8 +169,14 @@ struct F1Team {
   const char *name;
   const char *code;
   uint32_t rgb;  // ESPN's team color
+  const char *slug;  // formula1.com's picture folder
 };
 const F1Team *f1_team(const std::string &id_or_manufacturer);
+// A team's white mark; kind: the season's last two digits
+// Source 0 that season, 1 the one before.
+size_t f1_logo_url(const char *key, uint8_t kind, uint8_t k, char *out, size_t n);
+// A logo chip: the team color, dark enough for white
+uint32_t f1_chip_color(uint32_t rgb);
 // Lifted for the panel; gray when unknown.
 uint32_t f1_team_color(const std::string &id_or_manufacturer);
 // "de Vries" is "DEV".

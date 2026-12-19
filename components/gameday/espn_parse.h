@@ -224,6 +224,7 @@ struct RaceRowExt {
   uint32_t id{0};
   uint16_t laps_led{0};
   uint8_t start{0};  // startOrder, 0 unknown
+  uint8_t make{0};   // 1 Chevrolet, 2 Ford, 3 Toyota, 0 other
 };
 
 // The Golf and NASCAR displays' extras from one header read.

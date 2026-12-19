@@ -44,7 +44,7 @@ class NascarApp final : public BoardApp {
   void phase_state_(JsonObject out) const override;
   void lines_(size_t rows, bool wide, bool follow, BoardLines &l) const override;
   std::string strip_line_(size_t k, size_t chars) const override;
-  void band_(LbCard c, int w, AppFrame &out) const override;
+  void band_(LbCard c, int w, int h, AppFrame &out) const override;
   LbNext next_card_(int64_t now, int w) const override;
   const char *last_head_() const override { return "LAST RACE"; }
   bool checker_() const override { return true; }
@@ -52,6 +52,10 @@ class NascarApp final : public BoardApp {
   CueView cue_view_() const override;
   AnimKind cue_of_(const CueView &prev, const CueView &cur, AppCue *out) const override;
   uint8_t scene_() const override;
+  bool race_frame_(int w, int h, int64_t now, AppFrame &out) const override;
+  void scene_fill_(LbCard c, AppSky &k) const override;
+  // The track's cars: makers, followed bits; their count
+  size_t track_cars_(uint32_t *colors, uint16_t &follow) const;
 
  private:
   bool race_window_(int64_t now) const;

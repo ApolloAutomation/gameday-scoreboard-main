@@ -147,7 +147,7 @@ caches. CI builds with the ESPHome version pinned as `ESPHOME_VERSION` in
   `app_markets.cpp/.h` (the Stocks & Crypto display),
   `creators.cpp/.h` and `app_creators.cpp/.h` (the Creator Stats display),
   `leagues.h`, `poll_timing.h`, `offseason.h`, `recap.h`, `favorites.h`, `follow.h`, `idle.h`,
-  `bets.h`, `players.h`, `props.h`, `split.h`, `apps.h`, `app_list.cpp`, `f1.cpp/.h`, `f1_parse.cpp`, `circuits.h`, `app_f1.cpp/.h` (the F1 display),
+  `bets.h`, `players.h`, `props.h`, `split.h`, `apps.h`, `turns.h` (Rotate displays), `app_list.cpp`, `f1.cpp/.h`, `f1_parse.cpp`, `circuits.h`, `app_f1.cpp/.h` (the F1 display),
   `app_board.cpp/.h`, `app_golf.h` and `app_nascar.h` (the Golf and NASCAR displays, one `.cpp` so shared template copies stay single), `course_scene.cpp/.h` (their celebrations), `anim_kind.h` (the play animations' kinds),
   `flights.cpp/.h`, `flight_airlines.h`, `plane_art.cpp/.h`, `sky.cpp/.h` and `app_flights.cpp/.h` (the Flight Tracker),
   `weather.cpp/.h`, `weather_art.cpp`, `map_canvas.h` and `app_weather.cpp/.h` (Weather), `startup.h`, `panel_text.h`, `badge.h`, `board_layout.h`, `set_request.h`, `captive.h`,
@@ -374,6 +374,57 @@ the health block. The scoreboard's own reads, splashes and Home Assistant's
 sensors carry on whatever the areas show; its splash shows only where the
 scoreboard is on screen.
 
+**Rotate displays.** `turns.h` moves the main area from display to
+display by itself. It's saved in `SplitPrefs`' spare bytes (still 16, so
+older blobs read off, unticked, 30 s each): `turns` (`kTurnsOn`, and
+`kTurnsChosen` once the owner ticked anything or turned it on), `turn_mask`
+(a bit per `Display`) and `turn_secs` (2 bits each, `turn_code`: 30, 15, 60
+or 300 s). The first on ticks every display the firmware has. In memory,
+`Turns` holds the display up (`cur`), the one a live game interrupted
+(`back`), the one up next reading ahead (`warm`), the one reading to
+join or rejoin (`probe`) and a pick's hold. `turns_tick_`
+runs first in `idle_tick_`, each second, and only moves `cur`;
+`main_display_()` returns it while the rotation is on, so every reader of
+"what the main board shows" (`idle_update_`, `a2_compute_`, the state
+document's `display`) follows, and the saved pick stays `display_pick`.
+Each second `turns_step` gets the eligible displays (`turn_eligible`: ticked,
+in the firmware, not the second area's own, and no Scoreboard under Full
+screen beside an area, since each Scoreboard turn would relayout and
+reset the area's reads), which have something to show (`App::content`:
+`READY`, `UNREAD` when it can't tell until it reads, `NONE`), and, under the
+night hours or Off or dim, which are `busy` or `lit`. In priority order:
+parked (the demo, no clock, the board's first read for at most
+`kTurnBoardMs`, a relayout due, the Clock page: nothing moves); a pick's 5-minute hold (`turns_hold`, from `set_display` and
+the remote's numbered buttons, which hold the Scoreboard; `turns=1` while on
+ends it); a live game (`idle_busy_` or the board's splash, unless the
+second area shows the Scoreboard: the Scoreboard, resuming after `back`);
+nothing to show (the night clock or the dim panel as before, else the
+Scoreboard); else the next
+ready display in `Display` order once the turn's time is up, or after 3 s
+when the one up has nothing any more. A scene or splash on the board defers
+any move. Reads stay on each display's own timestamps, so a display seen
+part of the time never reads more than one always up: in the last 20 s of
+a turn (`kTurnWarmMs`), the next display counts as on screen
+(`app_reading_`: `shown(true)`, `start_app_job_` tries it first, and
+`board_share_`), so its turn starts fresh. Outside a live game, `turns_probe`
+gives one more display a 20 s window the same way: unread ones back to
+back in turn, so one that never answers can't starve the rest; under the
+night hours or Off or dim every display not lit or busy back to back, so
+planes can light the panel; otherwise a `NONE` display (failing, capped, empty)
+one window every `kTurnProbeMs`, so it rejoins when it has something. At
+night the probe reads on `night_poll_ms` (`app_night_`), as a display behind
+the clock does. F1 and Golf/NASCAR stay `UNREAD` until their follow-up read
+(Jolpica's next race, the calendar) has been tried, and the host tests run each
+display 30 s in every 120 s against always on (`test_rotation`). Set keys
+`turnshow`, `turnsec` and `turns` come before `display` in `kSetKeys`, so
+a request with all of them holds the pick. The state document adds
+`turns`, `turns_now` (`why`: run, live, hold, night, dim, page, wait or none,
+wait being parked with the Scoreboard page up;
+`next`; a hold's `until`) and each display's `turn`, `secs` and `has`. Home
+Assistant gets a template switch, **Rotate Displays**, and a `gameday`
+select of type `showing` (`DISPLAY_OPTIONS` in `select.py`, `display_name`
+order) published whenever `main_display_()` changes.
+
 **The F1 display.** `F1App` (`app_f1.h`) reads ESPN's F1 header (the running
 order, and the weekend's sessions as a backup schedule), Jolpica's next race,
 standings and last result, ESPN's circuit facts and lap record, and the
@@ -434,14 +485,33 @@ set keys `golfanim` and `nascaranim`, `"anim"` in the state document). Each
 frame, `lb_free_box` finds the biggest box clear of the card's words (a
 label sharing its line with another, a table row's, by its whole cell, so
 the box never sits between columns or moves with their text), rows
-and art (at least 24 by 16, at most `AppSky`'s 128 by 48, under the title
+and art (at least 24 by 16, at most 128 by 48, under the title
 row and over the ticker), and `scene_box_` fills it with an `AppSky` whose
 `scene` is `kSkyGreen` (`paint_green` in `sky.cpp`: the home's sky, a
 fairway, a green, a waving pin flag, a ball every 12 s; at night each
-colour dims to about 40% with its hue kept) or `kSkyOval`
-(`oval_paint`: a stadium-shaped track, six cars a lap every 6 s), drawn by
+colour dims to about 40% with its hue kept) or `kSkyTrack` (below), drawn by
 the same canvas and timer as the Flight Tracker's sky, so the card's labels
-redraw only when the card does. After every header read (its own or the
+redraw only when the card does.
+
+F1's and NASCAR's LIVE cards place their own boxes instead (`race_layout`
+in `racing_view.cpp`): a band whose fill lights up with the laps run, rows
+with a 2 px team or maker bar, and a `kSkyTrack` scene beside or over them
+(58 by 45 at 128x64, 128 by 48 at 128x128, the right side at 192 wide and
+the last panel at 256, with gap or laps-led bars beside it; a 64x64 panel
+shows it 6 s of every 20). `track.cpp` draws it: an F1
+layout from `circuits.h`, or a NASCAR venue by ESPN's location from a short
+hand-written table of stylized shapes (paperclip, tri-oval, D, triangle and
+so on, road courses as circuits), built once into a PSRAM still layer that
+shares Weather's cache block (`AppSky key` first in both, so each sees the
+other as stale), with only the cars copied over it each frame. Tangents are worked out once
+per build. Without that block the track draws black rather than taking
+heap each frame, and the view tries the block again at each new box. Cars
+are drawn up to half a lap long, so a small track never rings. Cars are
+placed by order: F1's from ESPN's gaps in 1/256 lap, NASCAR's by position,
+since its gaps are always zero. `AppFrame::fills` are boxes painted into
+one canvas under everything (`put_back`), so bands and bars cost one LVGL
+object. `f1anim` (`F1Prefs`) and `nascaranim` turn the scene off and bring
+back the full table. After every header read (its own or the
 shared one) `BoardApp::cue_step` compares a small `CueView` (the sole
 leader, the winner, the followed rows' holes and score) with the last
 read's through the pure `golf_cue` and `nascar_cue`: a new sole leader
@@ -635,6 +705,17 @@ board's ticker (`board_ticker_lead`) unless that ticker already says them;
 after a display's setting changes, like the switch or the shared home. A
 display's read now always counts as that display's in `open_`, so two
 displays can share a host, as F1 and Weather share Open-Meteo.
+Weather's pages draw with the same `kSkyWeather` scene as its Now page
+(`scene_`): the Warning page a band dressed for the alert's hazard
+(`hazard_sky`, by keyword; `AppSky::wind` 2 is a gale's streaks and haze 6
+heat's orange cast), the Air quality page a band whose `AppSky::haze`
+tints the still layer toward smog by band, and F1's weather card one under
+its rows (`sky_of`, a WMO code's weather). Weather's scene is at most 48
+rows (`kWxMaxH`), the Now page's height on 128x128; every box shares the
+one kept still layer, so a page change rebuilds it once. The Hours page's bars,
+the Days page's range bars and the air scale are `AppFrame::fills`, painted
+once into the sunk backdrop canvas, and the Hours curve is the frame's one
+`AppLine`, two points a bar.
 
 **Map landmarks.** Under the radar the canvas Football's field uses
 (`put_field`, now the field or a map, never both) draws towns, state lines,

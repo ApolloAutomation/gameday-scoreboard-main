@@ -486,7 +486,14 @@ std::string sky_text(uint8_t code, bool day, size_t max) {
   if (code >= 95)
     return max >= 12 ? "Thunderstorm" : "T-storm";
   const std::string l = espn::f1_weather_long(code), w = espn::f1_weather_word(code);
-  return l.size() <= max ? l : w;
+  if (l.size() <= max)
+    return l;
+  // Freezing kept where it fits
+  if (max >= 12 && (code == 56 || code == 57))
+    return "Frz drizzle";
+  if (max >= 12 && (code == 66 || code == 67))
+    return "Frz rain";
+  return w;
 }
 
 int aqi_band(int aqi) { return aqi <= 50 ? 0 : aqi <= 100 ? 1 : aqi <= 150 ? 2 : aqi <= 200 ? 3 : aqi <= 300 ? 4 : 5; }

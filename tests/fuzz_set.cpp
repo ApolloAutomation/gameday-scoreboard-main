@@ -304,6 +304,15 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
       case SetKind::MAIN_DISPLAY:
         require(op.value >= 0 && op.value < kDisplayCount, "the display is past Display", k, v);
         break;
+      case SetKind::TURN_SHOW:
+        require(op.value >= 0 && op.value < kDisplayCount && op.value < kTurnSlots, "the tick is past Display", k, v);
+        require(v == std::to_string(op.value) + (op.on ? ",1" : ",0"), "a tick is plain <display>,<0|1>", k, v);
+        break;
+      case SetKind::TURN_SECS:
+        require(op.value >= 0 && op.value < kDisplayCount && op.slot <= 3, "the time is past the saved bits", k, v);
+        require(v == std::to_string(op.value) + "," + std::to_string(turn_secs((uint16_t) (op.slot << (2 * op.value)), op.value)),
+                "a time is plain <display>,<15|30|60|300>", k, v);
+        break;
       case SetKind::SPLIT:
         require(op.value >= 0 && op.value < kSplitCount, "the area's choice is past SplitShow", k, v);
         break;

@@ -37,7 +37,13 @@ constexpr ScenePlay kCoursePlays[] = {{"golflead", "", 0, "Golfer"},
                                       {"golfbirdie", "", 0, "Golfer"},
                                       {"golfwin", "", 0, "Golfer"},
                                       {"nascarpass", "", 0, "Driver"},
-                                      {"nascarwin", "", 0, "Driver"}};
+                                      {"nascarwin", "", 0, "Driver"},
+                                      {"f1start", "", 0, "Driver"},
+                                      {"f1pass", "", 0, "Driver"},
+                                      {"f1win", "", 0, "Driver"},
+                                      {"flagyellow", "", 0, "Driver"},
+                                      {"flagred", "", 0, "Driver"},
+                                      {"flaggreen", "", 0, "Driver"}};
 
 // Named: a real play's caption; else the Try it's
 inline Scene scene_of(const ScenePlay &p, int w, int h, const Kit2 &kit, bool named, bool mirror, int feet = 0) {
@@ -50,7 +56,9 @@ inline Scene scene_of(const ScenePlay &p, int w, int h, const Kit2 &kit, bool na
     a.args.dist = (int16_t) feet;
     a = AnimSample{a.args, say_words(a.args, Say::PLAIN, named ? p.name : "", 2), a.score, a.gain};
   }
-  Scene sc = scene_make(a.args, w, h, kit.color, kit.alt, kit.other, kit.other_alt, 7);
+  const bool own = course_kind(a.args.kind);
+  Scene sc = scene_make(a.args, w, h, own ? a.color : kit.color, own ? 0 : kit.alt, own ? a.other : kit.other,
+                        own ? 0 : kit.other_alt, 7);
   scene_say(sc, a.say.c_str(), a.score.c_str());
   return sc;
 }

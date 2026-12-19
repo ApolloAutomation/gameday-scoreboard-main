@@ -4,11 +4,13 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <strings.h>
 
 #include "board_layout.h"
 #include "app_flights.h"
 #include "flights.h"
 #include "landmarks.h"
+#include "sky.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC optimize("Os")
@@ -70,6 +72,8 @@ struct Stats {
   bool beside;
   int max;
   int n{0};
+  int y0{74};
+  int pitch{10};
   __attribute__((format(printf, 4, 5))) void add(const char *label, uint32_t color, const char *fmt, ...) {
     if (this->n >= this->max)
       return;
@@ -80,7 +84,7 @@ struct Stats {
     va_end(ap);
     const int i = this->n++;
     if (this->beside) {
-      const int x = (i % 2) * 67, y = 74 + (i / 2) * 10;
+      const int x = (i % 2) * 67, y = this->y0 + (i / 2) * this->pitch;
       put(this->f, x, y, 25, BoardFont::S8, AppAlign::LEFT, kGray, label);
       put(this->f, x + 26, y, 35, BoardFont::S8, AppAlign::RIGHT, color, buf);
     } else {
@@ -105,6 +109,11 @@ uint32_t temp_color(int16_t c10) {
   while (i < 6 && c10 > kTo[i])
     i++;
   return kColor[i];
+}
+
+// c toward black: k of 256 kept
+uint32_t shade(uint32_t c, int k) {
+  return (((c >> 16 & 255) * k >> 8) << 16) | (((c >> 8 & 255) * k >> 8) << 8) | ((c & 255) * k >> 8);
 }
 
 std::string pct(int p) {
@@ -140,13 +149,24 @@ std::vector<std::string> wrap(const std::string &text, size_t max) {
     at = sp + 1;
     if (word.empty())
       continue;
+    // A word past a line: hyphenated, filling this one
     while (glyphs(word) > max) {
-      if (!line.empty()) {
-        lines.push_back(line);
-        line.clear();
+      const size_t left = line.empty() ? max : max > glyphs(line) + 1 ? max - glyphs(line) - 1 : 0;
+      if (left < 4 || max < 6) {
+        if (!line.empty()) {
+          lines.push_back(line);
+          line.clear();
+          continue;
+        }
+        const std::string head = espn::f1_fit(word, max);
+        lines.push_back(head);
+        word = word.substr(head.size());
+        continue;
       }
-      const std::string head = espn::f1_fit(word, max);
-      lines.push_back(head);
+      // Three letters at least on the next line
+      const std::string head = espn::f1_fit(word, std::min(left - 1, glyphs(word) - 3));
+      lines.push_back(line + (line.empty() ? "" : " ") + head + "-");
+      line.clear();
       word = word.substr(head.size());
     }
     if (!line.empty() && glyphs(line) + 1 + glyphs(word) > max) {
@@ -158,6 +178,24 @@ std::vector<std::string> wrap(const std::string &text, size_t max) {
   if (!line.empty())
     lines.push_back(line);
   return lines;
+}
+
+uint32_t heat_color(int16_t c10) {
+  static const int16_t kAt[] = {-150, -50, 50, 130, 200, 270, 340};
+  static const uint32_t kC[] = {0x7860FF, 0x3C82FF, 0x30C8E8, 0x50D25A, 0xF0D040, 0xFF8C28, 0xFF4028};
+  if (c10 <= kAt[0])
+    return kC[0];
+  for (int i = 1; i < 7; i++)
+    if (c10 <= kAt[i]) {
+      const int t = (c10 - kAt[i - 1]) * 256 / (kAt[i] - kAt[i - 1]);
+      uint32_t out = 0;
+      for (int sh = 0; sh < 24; sh += 8) {
+        const int x = (int) (kC[i - 1] >> sh & 255), y = (int) (kC[i] >> sh & 255);
+        out |= (uint32_t) (x + (y - x) * t / 256) << sh;
+      }
+      return out;
+    }
+  return kC[6];
 }
 
 // ---- Settings and state --------------------------------------------------------------
@@ -184,6 +222,62 @@ bool WeatherApp::for_home_(Read r, int32_t lat, int32_t lon) const {
   return r == Read::RADAR || (this->lat_[(int) r] == lat && this->lon_[(int) r] == lon);
 }
 
+void sky_of(uint8_t c, int16_t gust_kmh10, espn::SkyNow &out) {
+  out.cover = c <= 3 ? c : 3;
+  out.fog = c == 45 || c == 48;
+  const Icon i = icon_for(c, true);
+  out.storm = i == Icon::THUNDER;
+  out.fall = i == Icon::SNOW ? 2 : i == Icon::SLEET ? 3 : c >= 51 ? 1 : 0;
+  // WMO codes carry the rate: light, moderate, heavy
+  out.rate = c == 65 || c == 67 || c == 75 || c == 82 || c == 86 || c >= 95                 ? 2
+             : c <= 57 || c == 61 || c == 66 || c == 71 || c == 77 || c == 80 || c == 85 ? 0
+                                                                                           : 1;
+  out.ground = out.fall == 2 ? 2 : out.fall != 0 ? 1 : 0;
+  out.wind = gust_kmh10 > 300;
+}
+
+namespace {
+
+// Whether event holds word, case aside
+bool has(const char *event, const char *word) {
+  const size_t n = strlen(word);
+  for (const char *p = event; *p != '\0'; p++)
+    if (strncasecmp(p, word, n) == 0)
+      return true;
+  return false;
+}
+
+}  // namespace
+
+uint8_t hazard_sky(const char *event, espn::SkyNow &n) {
+  using espn::SkyNow;
+  if (has(event, "tornado") || has(event, "thunder")) {
+    n = SkyNow{n.day, 3, 1, 0, 1, 1, 2, 1};
+  } else if (has(event, "ice") || has(event, "freezing rain") || has(event, "sleet")) {
+    n = SkyNow{n.day, 3, 3, 0, 0, 0, 1, 1};
+  } else if (has(event, "winter") || has(event, "snow") || has(event, "blizzard") || has(event, "lake effect")) {
+    n = SkyNow{n.day, 3, 2, 0, 1, 0, 2, 2};
+  } else if (has(event, "hurricane") || has(event, "tropical") || has(event, "typhoon")) {
+    n = SkyNow{n.day, 3, 1, 0, 1, 0, 2, 1};
+  } else if (has(event, "flood") || has(event, "rain")) {
+    n = SkyNow{n.day, 3, 1, 0, 0, 0, 2, 1};
+  } else if (has(event, "heat")) {
+    n = SkyNow{n.day, 0, 0, 0, 0, 0, 1, 0};
+    return 6;
+  } else if (has(event, "fire") || has(event, "red flag") || has(event, "smoke") || has(event, "air quality") || has(event, "dust")) {
+    n = SkyNow{n.day, 1, 0, 0, 1, 0, 1, 0};
+    return 4;
+  } else if (has(event, "fog")) {
+    n = SkyNow{n.day, 3, 0, 1, 0, 0, 1, 0};
+  } else if (has(event, "wind") || has(event, "gale")) {
+    // A gale: racing clouds, many streaks
+    n = SkyNow{n.day, 2, 0, 0, 2, 0, 1, 0};
+  } else if (has(event, "freeze") || has(event, "frost") || has(event, "cold") || has(event, "chill")) {
+    n = SkyNow{n.day, 0, 0, 0, 0, 0, 1, 2};
+  }
+  return 0;
+}
+
 bool WeatherApp::sky(int64_t now, espn::SkyNow &out) const {
   if (!this->fresh_(Read::FORECAST, now))
     return false;
@@ -194,11 +288,10 @@ bool WeatherApp::sky(int64_t now, espn::SkyNow &out) const {
     if (d.sunrise > 0 && d.sunset > d.sunrise && now >= d.at && now < d.at + 86400)
       out.day = now >= d.sunrise && now < d.sunset;
   }
-  const uint8_t c = n.code;
-  out.cover = c <= 3 ? c : 3;
-  out.fog = c == 45 || c == 48;
-  out.fall = snowy(c) ? 2 : c >= 51 ? 1 : 0;
-  out.wind = n.gust_kmh10 > 300;
+  sky_of(n.code, n.gust_kmh10, out);
+  // Snow lies on a snowy, freezing day
+  if (this->fc_.n_days > 0 && snowy(this->fc_.days[0].code) && n.temp_c10 <= 10)
+    out.ground = 2;
   return true;
 }
 
@@ -278,6 +371,13 @@ void WeatherApp::state(JsonObject out, int64_t now) const {
   std::string urls[1];
   if (this->radar_urls(now, 64, 56, urls, 1) > 0)
     put_s(out, "radar", this->rv_(now) ? "rainviewer" : "iem");
+}
+
+espn::AppContent WeatherApp::content(int64_t now) const {
+  int32_t lat, lon;
+  if (this->fresh_(Read::FORECAST, now))
+    return espn::AppContent::READY;
+  return this->home_(lat, lon) && this->fails_ < kNoDataFails ? espn::AppContent::UNREAD : espn::AppContent::NONE;
 }
 
 bool WeatherApp::lit(int64_t now) const {
@@ -741,12 +841,30 @@ void WeatherApp::frame(int w, int h, int64_t now, AppFrame &out) const {
       this->radar_(w, h, now, out);
       break;
     case Page::AIR:
-      this->aqi_(w, h, out);
+      this->aqi_(w, h, now, out);
       break;
     default:
       this->now_(w, h, now, out);
       break;
   }
+}
+
+// The moving scene, its calm box under the number
+bool WeatherApp::scene_(int w, int h, int calm_y, int calm_w, int calm_h, int64_t now, AppFrame &out,
+                        const char *hazard, uint8_t haze) const {
+  espn::SkyNow n;
+  int32_t lat, lon;
+  if (!this->sky(now, n) || !this->home_(lat, lon))
+    return false;
+  if (hazard != nullptr)
+    haze = hazard_sky(hazard, n);
+  espn::AppSky &k = out.sky;
+  k.w = (uint8_t) w;
+  k.h = (uint8_t) h;
+  espn::sky_weather(k, n, lat, lon, now);
+  k.tail = calm_w > 0 ? espn::sky_calm(0, calm_y, calm_w, calm_h) : 0;
+  k.haze = haze;
+  return true;
 }
 
 void WeatherApp::now_(int w, int h, int64_t now, AppFrame &out) const {
@@ -768,14 +886,17 @@ void WeatherApp::now_(int w, int h, int64_t now, AppFrame &out) const {
   const bool air = this->fresh_(Read::AIR, now);
   const int band = aqi_band(this->air_.aqi);
   if (h >= 128) {
-    art(out, now_icon(n), true, 0, 0, 3);
-    put(out, 50, 2, 78, big_font(t, 78, BoardFont::S32), AppAlign::CENTER, tc, t);
+    const BoardFont f = big_font(t, 96, BoardFont::S32);
+    const int tw = px_of(t, f);
+    this->scene_(128, 48, 4, 8 + tw, 40, now, out);
+    put(out, 4, 8, tw, f, AppAlign::LEFT, tc, t);
+    put(out, 0, 50, 128, BoardFont::S16, AppAlign::CENTER, kWhite, sky_text(n.code, n.day, 16));
     if (today != nullptr) {
-      putf(out, 50, 34, 39, BoardFont::S8, AppAlign::CENTER, kWarm, "H %d", temp_of(today->hi_c10, u.f));
-      putf(out, 89, 34, 39, BoardFont::S8, AppAlign::CENTER, kCool, "L %d", temp_of(today->lo_c10, u.f));
+      putf(out, 0, 66, 62, BoardFont::S8, AppAlign::RIGHT, kWarm, "H %d", temp_of(today->hi_c10, u.f));
+      putf(out, 68, 66, 60, BoardFont::S8, AppAlign::LEFT, kCool, "L %d", temp_of(today->lo_c10, u.f));
     }
-    put(out, 0, 52, 128, BoardFont::S16, AppAlign::CENTER, kSky, sky_text(n.code, n.day, 16));
     Stats st{out, true, 8};
+    st.y0 = 78;
     st.add("Feels", temp_color(n.feels_c10), "%d", feels);
     if (n.humidity >= 0)
       st.add("Humid", kWet, "%d%%", n.humidity);
@@ -792,35 +913,47 @@ void WeatherApp::now_(int w, int h, int64_t now, AppFrame &out) const {
     return;
   }
   const std::string hum = n.humidity >= 0 ? pct(n.humidity) : std::string();
+  const int hw = px_of(hum, BoardFont::S8);
   if (w < 128) {
-    art(out, now_icon(n), true, 0, 2);
-    const BoardFont f = big_font(t, 48, BoardFont::S24);
-    put(out, 16, f == BoardFont::S24 ? 0 : 4, 48, f, AppAlign::RIGHT, tc, t);
-    put(out, 0, 21, 64, BoardFont::S8, AppAlign::LEFT, kSky, sky_text(n.code, n.day, 12));
+    const BoardFont f = big_font(t, 52, BoardFont::S24);
+    const int tw = px_of(t, f);
+    this->scene_(64, 30, 0, 5 + tw, 30, now, out);
+    put(out, 1, f == BoardFont::S24 ? 3 : 7, tw, f, AppAlign::LEFT, tc, t);
+    put(out, 0, 31, 64, BoardFont::S8, AppAlign::LEFT, kWhite, sky_text(n.code, n.day, 12));
     if (today != nullptr) {
-      putf(out, 0, 29, 32, BoardFont::S8, AppAlign::LEFT, kWarm, "H%d", temp_of(today->hi_c10, u.f));
-      putf(out, 32, 29, 32, BoardFont::S8, AppAlign::RIGHT, kCool, "L%d", temp_of(today->lo_c10, u.f));
+      putf(out, 0, 39, 22, BoardFont::S8, AppAlign::LEFT, kWarm, "H%d", temp_of(today->hi_c10, u.f));
+      putf(out, 22, 39, 22, BoardFont::S8, AppAlign::LEFT, kCool, "L%d", temp_of(today->lo_c10, u.f));
     }
-    const int hw = px_of(hum, BoardFont::S8);
-    put(out, 0, 37, 64 - hw - 3, BoardFont::S8, AppAlign::LEFT, kWhite, wind_text(n.wind_kmh10, n.wind_dir, u, true));
-    put(out, 64 - hw, 37, hw, BoardFont::S8, AppAlign::RIGHT, kWet, hum);
-    putf(out, 0, 45, 64, BoardFont::S8, AppAlign::LEFT, kGray, "Feels %d", feels);
+    put(out, 64 - hw, 39, hw, BoardFont::S8, AppAlign::RIGHT, kWet, hum);
+    const int temp = temp_of(n.temp_c10, u.f), off = feels > temp ? feels - temp : temp - feels;
+    if (off >= 3)
+      putf(out, 0, 47, 64, BoardFont::S8, AppAlign::LEFT, kGray, "Feels %d", feels);
+    else
+      put(out, 0, 47, 64, BoardFont::S8, AppAlign::LEFT, kGray, wind_text(n.wind_kmh10, n.wind_dir, u, false));
     return;
   }
   // The 128 card, then extras on wide boards
-  art(out, now_icon(n), true, 0, 0, 2);
-  const BoardFont f = big_font(t, 62, BoardFont::S32);
-  put(out, 33, f == BoardFont::S32 ? 0 : 4, 62, f, AppAlign::CENTER, tc, t);
+  const BoardFont f = big_font(t, 80, BoardFont::S32);
+  const int tw = px_of(t, f);
+  this->scene_(128, 36, 0, 8 + tw, 36, now, out);
+  if (w > 128)
+    out.sky.flags |= espn::kSkyFade;
+  put(out, 2, f == BoardFont::S32 ? 2 : 6, tw, f, AppAlign::LEFT, tc, t);
+  put(out, 0, 36, 84, BoardFont::S12, AppAlign::LEFT, kWhite, sky_text(n.code, n.day, 14));
   if (today != nullptr) {
-    putf(out, 96, 3, 32, BoardFont::S8, AppAlign::RIGHT, kWarm, "H%d", temp_of(today->hi_c10, u.f));
-    putf(out, 96, 13, 32, BoardFont::S8, AppAlign::RIGHT, kCool, "L%d", temp_of(today->lo_c10, u.f));
+    putf(out, 84, 38, 22, BoardFont::S8, AppAlign::RIGHT, kWarm, "H%d", temp_of(today->hi_c10, u.f));
+    putf(out, 108, 38, 20, BoardFont::S8, AppAlign::RIGHT, kCool, "L%d", temp_of(today->lo_c10, u.f));
   }
-  put(out, 96, 23, 32, BoardFont::S8, AppAlign::RIGHT, kWet, hum);
-  put(out, 0, 33, 128, BoardFont::S12, AppAlign::LEFT, kSky, sky_text(n.code, n.day, 21));
-  const std::string wind = wind_text(n.wind_kmh10, n.wind_dir, u, false);
-  const int ww = px_of(wind, BoardFont::S8);
-  putf(out, 0, 47, 127 - ww - 4, BoardFont::S8, AppAlign::LEFT, kGray, "Feels %d", feels);
-  put(out, 127 - ww, 47, ww + 1, BoardFont::S8, AppAlign::RIGHT, kWhite, wind);
+  char fl[16];
+  snprintf(fl, sizeof fl, "Feels %d", feels);
+  const int fw = px_of(fl, BoardFont::S8), gap = 128 - fw - hw - 8;
+  put(out, 0, 48, fw, BoardFont::S8, AppAlign::LEFT, kGray, fl);
+  put(out, 128 - hw, 48, hw, BoardFont::S8, AppAlign::RIGHT, kWet, hum);
+  std::string wind = wind_text(n.wind_kmh10, n.wind_dir, u, false);
+  if (px_of(wind, BoardFont::S8) > gap)
+    wind = wind_text(n.wind_kmh10, n.wind_dir, u, true);
+  if (px_of(wind, BoardFont::S8) <= gap)
+    put(out, fw + 4, 48, gap, BoardFont::S8, AppAlign::CENTER, kSky, wind);
   if (w < 192)
     return;
   Stats col{out, false, (w - 128) / 64 * 3};
@@ -843,108 +976,116 @@ void WeatherApp::hourly_(int w, int h, int64_t now, AppFrame &out) const {
   size_t first = 0;
   while (first + 1 < fc.n_hours && fc.hours[first + 1].at <= now)
     first++;
-  auto when = [&](size_t i) { return i == first ? std::string("Now") : hour_text(espn::app_local(fc.hours[i].at)); };
-  if (w < 128 && h < 128) {
-    // A row every three hours
-    for (int r = 0; r < 5; r++) {
-      const size_t i = first + (size_t) r * 3;
-      if (i >= fc.n_hours)
-        break;
-      const Hour &hr = fc.hours[i];
-      const int y = r * 11;
-      put(out, 0, y + 1, 17, BoardFont::S8, AppAlign::LEFT, kGray, when(i));
-      art(out, icon_for(hr.code, hr.day), false, 18, y);
-      putf(out, 28, y + 1, 15, BoardFont::S8, AppAlign::RIGHT, temp_color(hr.temp_c10), "%d", temp_of(hr.temp_c10, u.f));
-      if (hr.pop >= 10)
-        put(out, 44, y + 1, 20, BoardFont::S8, AppAlign::RIGHT, kWet, pct(hr.pop));
-    }
-    return;
-  }
   const bool tall = h >= 128;
-  const int cols = tall ? 4 : w < 192 ? 6 : 8;
-  const int step = tall || w >= 256 ? 3 : 2;
-  const int cw = w / cols, x0 = (w - cw * cols) / 2;
-  for (int r = 0; r < (tall ? 2 : 1); r++) {
-    const int y0 = r * 60;
-    for (int c = 0; c < cols; c++) {
-      const size_t i = first + (size_t) ((r * cols + c) * step);
-      if (i >= fc.n_hours)
-        break;
-      const Hour &hr = fc.hours[i];
-      const int x = x0 + c * cw;
-      put(out, x, y0, cw, BoardFont::S8, AppAlign::CENTER, kGray, when(i));
-      if (tall) {
-        art(out, icon_for(hr.code, hr.day), true, x + (cw - 32) / 2, y0 + 8, 2);
-        put(out, x, y0 + 40, cw, BoardFont::S12, AppAlign::CENTER, temp_color(hr.temp_c10), deg(hr.temp_c10, u));
-        if (hr.pop >= 10)
-          put(out, x, y0 + 51, cw, BoardFont::S8, AppAlign::CENTER, kWet, pct(hr.pop));
-        continue;
-      }
-      art(out, icon_for(hr.code, hr.day), true, x + (cw - 16) / 2, 9);
-      putf(out, x, 26, cw, BoardFont::S8, AppAlign::CENTER, temp_color(hr.temp_c10), "%d", temp_of(hr.temp_c10, u.f));
-      if (hr.pop >= 10)
-        put(out, x, 34, cw, BoardFont::S8, AppAlign::CENTER, kWet, pct(hr.pop));
-    }
-  }
-  if (tall)
-    return;
-  // The temperature's line under the columns, an hour a step
-  const int top = 44, bottom = 53;
+  const int cols = w < 128 ? 3 : w < 192 || tall ? 6 : 8;
+  const int step = tall || w < 128 ? 4 : w >= 256 ? 3 : 2;
+  const int cw = w / cols, x0 = (w - cw * cols) / 2, span = (cols - 1) * step + 1;
+  const size_t last = std::min<size_t>(fc.n_hours, first + (size_t) span);
+  // One scale for every bar, at least 6 degrees C
   int16_t lo = INT16_MAX, hi = INT16_MIN;
-  const size_t span = (size_t) (cols * step);
-  for (size_t i = first; i < fc.n_hours && i < first + span; i++) {
+  for (size_t i = first; i < last; i++) {
     lo = std::min(lo, fc.hours[i].temp_c10);
     hi = std::max(hi, fc.hours[i].temp_c10);
   }
-  for (size_t i = first; i < fc.n_hours && i < first + span; i++) {
-    const int x = x0 + cw / 2 + (int) (i - first) * cw / step;
-    if (x >= w)
-      break;
-    const int y = hi > lo ? bottom - (fc.hours[i].temp_c10 - lo) * (bottom - top) / (hi - lo) : (top + bottom) / 2;
-    out.line.pts.push_back({(int16_t) x, (int16_t) y});
+  if (hi - lo < 60) {
+    lo = (int16_t) ((lo + hi) / 2 - 30);
+    hi = (int16_t) (lo + 60);
   }
-  out.line.color = 0xC07838;
+  const BoardFont tf = tall ? BoardFont::S12 : BoardFont::S8;
+  const int lh = esphome::gameday::font_rows(tf) + 1;
+  const int bw = cw / step - (cw / step > 6 ? 2 : 1);
+  const int ymin = tall ? 28 : 20, yb = tall ? 105 : 47;
+  int top[24];
+  // Bars first: each label sits over its neighbours
+  for (int j = 0; j < span && first + j < last; j++) {
+    const int16_t t = fc.hours[first + j].temp_c10;
+    const int hmax = yb - ymin - lh + 1, bh = 3 + (t - lo) * (hmax - 3) / (hi - lo);
+    top[j] = yb - bh + 1;
+    const int xl = x0 + cw / 2 + j * cw / step - bw / 2;
+    out.fills.push_back(espn::AppFill{(int16_t) xl, (int16_t) (top[j] + 1), (int16_t) bw, (int16_t) (bh - 1),
+                                      shade(heat_color(t), 185)});
+    // The curve along the tops, a lit edge
+    out.line.pts.push_back({(int16_t) xl, (int16_t) top[j]});
+    out.line.pts.push_back({(int16_t) (xl + bw - 1), (int16_t) top[j]});
+  }
+  out.line.color = 0xE0E0E0;
+  for (int c = 0; c < cols; c++) {
+    const int j = c * step;
+    const size_t i = first + (size_t) j;
+    if (i >= last)
+      break;
+    const Hour &hr = fc.hours[i];
+    const int x = x0 + c * cw, xc = x + cw / 2;
+    put(out, x, 0, cw, BoardFont::S8, AppAlign::CENTER, kGray,
+        i == first ? std::string("Now") : hour_text(espn::app_local(hr.at)));
+    art(out, icon_for(hr.code, hr.day), tall, tall ? xc - 8 : xc - 5, tall ? 10 : 9);
+    const std::string num = std::to_string(temp_of(hr.temp_c10, u.f));
+    const int half = px_of(num, tf) / 2 + 1;
+    int ty = top[j];
+    for (int k = std::max(0, j - step + 1); k < j + step && k < span && first + k < last; k++) {
+      const int kx = x0 + cw / 2 + k * cw / step;
+      if (kx + bw / 2 >= xc - half && kx - bw / 2 <= xc + half)
+        ty = std::min(ty, top[k]);
+    }
+    put(out, x, std::max(ymin, ty - lh), cw, tf, AppAlign::CENTER, temp_color(hr.temp_c10), num);
+    if (hr.pop >= 10)
+      put(out, x, yb + (tall ? 3 : 1), cw, BoardFont::S8, AppAlign::CENTER, kWet, pct(hr.pop));
+  }
 }
 
 void WeatherApp::daily_(int w, int h, int64_t now, AppFrame &out) const {
   (void) now;
   const Units u = units_for_zone(espn::app_env().tz);
   const Forecast &fc = this->fc_;
-  auto day = [&](const Day &d) { return day_name(espn::app_local(d.at + kDaySecs / 2)); };
-  if (h >= 128 || w < 128) {
-    // A row a day
-    const bool tall = h >= 128;
-    for (int i = 0; i < (tall ? 7 : 5) && i < fc.n_days; i++) {
-      const Day &d = fc.days[i];
-      if (tall) {
-        const int y = i * 16;
-        put(out, 0, y + 2, 24, BoardFont::S12, AppAlign::LEFT, kGray, day(d));
-        art(out, icon_for(d.code, true), true, 26, y);
-        put(out, 44, y + 2, 30, BoardFont::S12, AppAlign::RIGHT, kWarm, deg(d.hi_c10, u));
-        put(out, 76, y + 2, 30, BoardFont::S12, AppAlign::RIGHT, kCool, deg(d.lo_c10, u));
-        if (d.pop >= 10)
-          put(out, 108, y + 4, 20, BoardFont::S8, AppAlign::RIGHT, kWet, pct(d.pop));
-        continue;
-      }
-      const int y = i * 11;
-      put(out, 0, y + 1, 15, BoardFont::S8, AppAlign::LEFT, kGray, day(d));
-      art(out, icon_for(d.code, true), false, 17, y);
-      putf(out, 28, y + 1, 17, BoardFont::S8, AppAlign::RIGHT, kWarm, "%d", temp_of(d.hi_c10, u.f));
-      putf(out, 46, y + 1, 18, BoardFont::S8, AppAlign::RIGHT, kCool, "%d", temp_of(d.lo_c10, u.f));
-    }
-    return;
+  const bool tall = h >= 128;
+  // A row a day; wide boards two columns
+  const int ncol = !tall && w >= 192 ? 2 : 1;
+  const int rows = tall ? 7 : ncol == 2 ? 4 : 5, pitch = tall ? 16 : ncol == 2 ? 14 : 11;
+  const int colw = ncol == 2 ? (w - 6) / 2 : w;
+  const int n = std::min<int>(fc.n_days, rows * ncol);
+  const BoardFont f = tall ? BoardFont::S12 : BoardFont::S8;
+  const int fp = font_px(f), fr = esphome::gameday::font_rows(f);
+  int16_t wlo = INT16_MAX, whi = INT16_MIN;
+  int nw = 2;
+  for (int i = 0; i < n; i++) {
+    const Day &d = fc.days[i];
+    wlo = std::min(wlo, d.lo_c10);
+    whi = std::max(whi, d.hi_c10);
+    for (int16_t t : {d.lo_c10, d.hi_c10})
+      nw = std::max(nw, (int) std::to_string(temp_of(t, u.f)).size());
   }
-  const int cols = w < 192 ? 6 : 7;
-  const int cw = w / cols, x0 = (w - cw * cols) / 2;
-  for (int c = 0; c < cols && c < fc.n_days; c++) {
-    const Day &d = fc.days[c];
-    const int x = x0 + c * cw;
-    put(out, x, 0, cw, BoardFont::S8, AppAlign::CENTER, kGray, day(d));
-    art(out, icon_for(d.code, true), true, x + (cw - 16) / 2, 9);
-    putf(out, x, 26, cw, BoardFont::S8, AppAlign::CENTER, kWarm, "%d", temp_of(d.hi_c10, u.f));
-    putf(out, x, 34, cw, BoardFont::S8, AppAlign::CENTER, kCool, "%d", temp_of(d.lo_c10, u.f));
-    if (d.pop >= 10)
-      put(out, x, 44, cw, BoardFont::S8, AppAlign::CENTER, kWet, pct(d.pop));
+  nw *= fp;
+  const int iw = tall ? 16 : 10, pw = colw >= 90 ? 3 * font_px(BoardFont::S8) : 0;
+  // One panel: two-letter names, tighter, for a longer bar
+  const bool narrow = colw < 90;
+  const int dn = narrow ? 2 : 3, gap = narrow ? 1 : 2;
+  for (int i = 0; i < n; i++) {
+    const Day &d = fc.days[i];
+    const int x = (i / rows) * (colw + 6), y = (i % rows) * pitch, ty = y + (pitch - fr) / 2;
+    put(out, x, ty, dn * fp, f, AppAlign::LEFT, kGray,
+        std::string(day_name(espn::app_local(d.at + kDaySecs / 2))).substr(0, dn));
+    const int ix = x + dn * fp + 2;
+    art(out, icon_for(d.code, true), tall, ix, y + (pitch - iw) / 2);
+    const int lx = ix + iw + gap, hx = x + colw - (pw > 0 ? pw + 2 : 0) - nw;
+    putf(out, lx, ty, nw, f, AppAlign::RIGHT, kCool, "%d", temp_of(d.lo_c10, u.f));
+    putf(out, hx, ty, nw, f, AppAlign::LEFT, kWarm, "%d", temp_of(d.hi_c10, u.f));
+    if (pw > 0 && d.pop >= 10)
+      put(out, x + colw - pw, y + (pitch - 8) / 2, pw, BoardFont::S8, AppAlign::RIGHT, kWet, pct(d.pop));
+    // The week's span, this day's part lit
+    const int bx0 = lx + nw + gap + 1, bx1 = hx - gap - 1, bl = bx1 - bx0, bh = tall ? 4 : 3, by = y + (pitch - bh) / 2;
+    if (bl < 6)
+      continue;
+    out.fills.push_back(espn::AppFill{(int16_t) bx0, (int16_t) by, (int16_t) bl, (int16_t) bh, 0x1C2230});
+    const int range = whi > wlo ? whi - wlo : 1;
+    int xa = bx0 + (d.lo_c10 - wlo) * (bl - 1) / range, xb = bx0 + (d.hi_c10 - wlo) * (bl - 1) / range + 1;
+    if (xb - xa < 3)
+      xb = std::min(bx1, xa + 3), xa = xb - 3;
+    const int segs = std::max(1, std::min(4, (xb - xa) / 5));
+    for (int k = 0; k < segs; k++) {
+      const int sa = xa + (xb - xa) * k / segs, sb = xa + (xb - xa) * (k + 1) / segs;
+      const int16_t t = (int16_t) (d.lo_c10 + (d.hi_c10 - d.lo_c10) * (2 * k + 1) / (2 * segs));
+      out.fills.push_back(espn::AppFill{(int16_t) sa, (int16_t) by, (int16_t) (sb - sa), (int16_t) bh, heat_color(t)});
+    }
   }
 }
 
@@ -1036,53 +1177,82 @@ void WeatherApp::alerts_(int w, int h, int64_t now, AppFrame &out) const {
     return;
   const Alert &al = *a[0];
   const uint32_t c = level_color(al.level);
-  const bool small = w < 128;
-  // A warning sign at the top right, room kept
-  const int room = small ? w : w - 18;
-  if (!small) {
-    const IconArt *ia = hazard_art();
-    espn::AppArt sign;
-    sign.x = (int16_t) (w - 16);
-    sign.w = ia->w;
-    sign.h = ia->h;
-    sign.bits = ia->bits;
-    sign.ink[0] = c;
-    out.art.push_back(sign);
-  }
-  BoardFont f = small ? BoardFont::S12 : BoardFont::S16;
+  const bool small = w < 128, tall = h >= 128, wide = w >= 192;
+  const int room = small ? w : 128, limit = h - 8;
+  // The biggest letters its name fits in two lines of
+  BoardFont f = small ? BoardFont::S8 : tall ? BoardFont::S16 : BoardFont::S12;
   std::vector<std::string> lines = wrap(al.event, (size_t) room / font_px(f));
-  if (lines.size() > 3) {
-    f = BoardFont::S8;
-    lines = wrap(al.event, (size_t) room / 5);
+  while (lines.size() > 2 && f != BoardFont::S8) {
+    f = (BoardFont) ((int) f - 1);
+    lines = wrap(al.event, (size_t) room / font_px(f));
   }
-  const int lh = esphome::gameday::font_rows(f);
-  int y = 0;
-  for (size_t i = 0; i < lines.size() && i < 3; i++, y += lh)
-    put(out, 0, y, room, f, AppAlign::LEFT, c, lines[i]);
-  y += 2;
+  const int nl = std::min<int>((int) lines.size(), 3), lh = esphome::gameday::font_rows(f);
+  std::string until;
   if (al.ends != 0) {
     const std::string head = alert_head(al, now);
     const size_t at = head.find(" until ");
-    if (at != std::string::npos) {
-      putf(out, 0, y, w, BoardFont::S8, AppAlign::LEFT, kWhite, "%s%s", small ? "Ends" : "Until", head.c_str() + at + 6);
-      y += 9;
-    }
+    if (at != std::string::npos)
+      until = std::string(small ? "Ends" : "Until") + (head.c_str() + at + 6);
   }
-  const int limit = h - 8 - (n > 1 ? 9 : 0);
-  if (h >= 128 || w >= 192) {
-    // Its words, as many lines as fit
+  // The band gives up rows for the name and the next
+  const int need = nl * lh + 1 + (until.empty() ? 0 : 9) + (n > 1 ? 9 : 0);
+  const int bw = small ? w : 128, bh = std::max(10, std::min(small ? 16 : tall ? 40 : 18, limit - need - 3));
+  int y = 0;
+  if (this->scene_(bw, bh, 0, 0, 0, now, out, al.event)) {
+    if (w > 128)
+      out.sky.flags |= espn::kSkyFade;
+    out.fills.push_back(espn::AppFill{0, (int16_t) bh, (int16_t) bw, 2, c});
+    y = bh + 3;
+  }
+  for (int i = 0; i < nl && y + lh <= limit; i++, y += lh)
+    put(out, 0, y, room, f, AppAlign::LEFT, c, lines[i]);
+  y += 1;
+  if (!until.empty() && y + 8 <= limit) {
+    put(out, 0, y, room, BoardFont::S8, AppAlign::LEFT, kWhite, until);
+    y += 9;
+  }
+  const int keep = n > 1 ? 9 : 0;
+  if (wide) {
+    // Its words beside the band
+    int ty = 0;
+    for (const std::string &l : wrap(al.text, (size_t) (w - 132) / 5)) {
+      if (ty + 8 > limit)
+        break;
+      put(out, 132, ty, w - 132, BoardFont::S8, AppAlign::LEFT, kSky, l);
+      ty += 8;
+    }
+  } else {
     for (const std::string &l : wrap(al.text, (size_t) w / 5)) {
-      if (y + 8 > limit)
+      if (y + 8 > limit - keep)
         break;
       put(out, 0, y, w, BoardFont::S8, AppAlign::LEFT, kSky, l);
       y += 8;
     }
   }
-  if (n > 1 && y + 8 <= h - 8)
-    putf(out, 0, h - 16, w, BoardFont::S8, AppAlign::LEFT, kGray, "+%d more: %s", (int) n - 1, a[1]->event);
+  if (n > 1 && y + 8 <= limit) {
+    if (small)
+      putf(out, 0, std::max(y, limit - 8), room, BoardFont::S8, AppAlign::LEFT, kGray, "+%d more", (int) n - 1);
+    else
+      putf(out, 0, std::max(y, limit - 8), room, BoardFont::S8, AppAlign::LEFT, kGray, "+%d more: %s", (int) n - 1,
+           a[1]->event);
+  }
 }
 
-void WeatherApp::aqi_(int w, int h, AppFrame &out) const {
+// The scale's bands as a bar, this one lit
+static void gauge(AppFrame &out, int x, int y, int w, int bh, int aqi, int band) {
+  static const int kFrom[] = {0, 51, 101, 151, 201, 301, 501};
+  for (int i = 0; i < 6; i++) {
+    const int sx = x + w * i / 6, ex = x + w * (i + 1) / 6;
+    out.fills.push_back(espn::AppFill{(int16_t) sx, (int16_t) y, (int16_t) (ex - sx - (i < 5 ? 1 : 0)), (int16_t) bh,
+                                      i == band ? aqi_color(i) : shade(aqi_color(i), 64)});
+  }
+  const int sx = x + w * band / 6, sw = w / 6 - 1;
+  const int at = std::min(aqi, kFrom[band + 1] - 1) - kFrom[band];
+  const int mx = sx + std::max(0, std::min(sw - 1, at * sw / (kFrom[band + 1] - kFrom[band])));
+  out.fills.push_back(espn::AppFill{(int16_t) mx, (int16_t) (y - 1), 1, (int16_t) (bh + 2), kWhite});
+}
+
+void WeatherApp::aqi_(int w, int h, int64_t now, AppFrame &out) const {
   const Air &a = this->air_;
   const int b = aqi_band(a.aqi);
   const uint32_t c = aqi_color(b);
@@ -1091,39 +1261,49 @@ void WeatherApp::aqi_(int w, int h, AppFrame &out) const {
   char pm[16] = "";
   if (a.pm25_10 >= 0)
     snprintf(pm, sizeof pm, "PM2.5 %d", (a.pm25_10 + 5) / 10);
-  if (h >= 128) {
-    put(out, 0, 0, w, BoardFont::S12, AppAlign::CENTER, kGray, "Air quality");
-    put(out, 0, 14, w, BoardFont::S32, AppAlign::CENTER, c, num);
-    int y = 48;
+  // Sky band, smoggier by band, the scale under it
+  const bool tall = h >= 128, small = w < 128;
+  const int bw = small ? w : 128, bh = tall ? 40 : small ? 14 : 18;
+  const BoardFont tf = tall ? BoardFont::S12 : BoardFont::S8;
+  const int tw = small ? 0 : px_of("Air quality", tf);
+  this->scene_(bw, bh, 0, tw > 0 ? tw + 8 : 0, bh, now, out, nullptr, (uint8_t) b);
+  if (w > 128)
+    out.sky.flags |= espn::kSkyFade;
+  if (tw > 0)
+    put(out, 3, (bh - esphome::gameday::font_rows(tf)) / 2, tw, tf, AppAlign::LEFT, kWhite, "Air quality");
+  gauge(out, tall ? 4 : 0, bh + 2, tall ? bw - 8 : bw, tall ? 4 : 3, a.aqi, b);
+  const int top = bh + (tall ? 9 : 7);
+  if (tall) {
+    const int nw = px_of(num, BoardFont::S32);
+    put(out, 4, top, nw, BoardFont::S32, AppAlign::LEFT, c, num);
+    put(out, nw + 8, top + 16, 18, BoardFont::S12, AppAlign::LEFT, kSky, "AQI");
+    int y = top + 34;
     for (const std::string &l : wrap(aqi_name(b, false), (size_t) w / 8)) {
       put(out, 0, y, w, BoardFont::S16, AppAlign::CENTER, c, l);
       y += 16;
     }
-    put(out, 0, y + 4, w, BoardFont::S8, AppAlign::CENTER, kSky, main);
-    put(out, 0, y + 14, w, BoardFont::S8, AppAlign::CENTER, kGray, pm);
+    const std::string more[2] = {main, pm};
+    for (int i = 0; i < 2 && y + 10 <= h - 8; i++, y += 9)
+      put(out, 0, y + 2, w, BoardFont::S8, AppAlign::CENTER, i == 0 ? kSky : kGray, more[i]);
     return;
   }
-  if (w < 128) {
-    put(out, 0, 0, w, BoardFont::S8, AppAlign::CENTER, kGray, "Air quality");
-    put(out, 0, 6, w, BoardFont::S24, AppAlign::CENTER, c, num);
-    put(out, 0, 28, w, BoardFont::S8, AppAlign::CENTER, c, aqi_name(b, true));
-    put(out, 0, 37, w, BoardFont::S8, AppAlign::CENTER, kSky, main);
-    put(out, 0, 45, w, BoardFont::S8, AppAlign::CENTER, kGray, pm);
+  if (small) {
+    const int nw = px_of(num, BoardFont::S24);
+    put(out, 0, top - 3, nw, BoardFont::S24, AppAlign::LEFT, c, num);
+    put(out, nw + 2, top + 8, 64 - nw - 2, BoardFont::S8, AppAlign::LEFT, kSky, "AQI");
+    put(out, 0, top + 17, w, BoardFont::S8, AppAlign::LEFT, c, aqi_name(b, true));
+    put(out, 0, top + 25, w, BoardFont::S8, AppAlign::LEFT, kSky, main);
     return;
   }
-  put(out, 0, 0, 64, BoardFont::S8, AppAlign::CENTER, kGray, "Air quality");
-  put(out, 0, 10, 64, BoardFont::S32, AppAlign::CENTER, c, num);
-  std::vector<std::string> name = wrap(aqi_name(b, false), 10);
-  const BoardFont nf = name.size() <= 2 ? BoardFont::S12 : BoardFont::S8;
-  if (nf == BoardFont::S8)
-    name = wrap(aqi_name(b, false), 12);
-  int y = 2;
-  for (const std::string &l : name) {
-    put(out, 66, y, 62, nf, AppAlign::LEFT, c, l);
-    y += esphome::gameday::font_rows(nf) + 1;
-  }
-  put(out, 66, 38, 62, BoardFont::S8, AppAlign::LEFT, kSky, main);
-  put(out, 66, 47, 62, BoardFont::S8, AppAlign::LEFT, kGray, pm);
+  const int nw = px_of(num, BoardFont::S32);
+  put(out, 1, top - 6, nw, BoardFont::S32, AppAlign::LEFT, c, num);
+  const int rx = std::max(nw + 6, 44), rw = 128 - rx;
+  const char *name = aqi_name(b, false);
+  if (px_of(name, BoardFont::S12) > rw)
+    name = aqi_name(b, true);
+  put(out, rx, top, rw, BoardFont::S12, AppAlign::LEFT, c, name);
+  put(out, rx, top + 13, rw, BoardFont::S8, AppAlign::LEFT, kSky, main);
+  put(out, rx, top + 22, rw, BoardFont::S8, AppAlign::LEFT, kGray, pm);
   if (w < 192)
     return;
   // The scale beside it, this band lit

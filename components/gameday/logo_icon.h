@@ -189,6 +189,19 @@ inline bool logo_icon_usable(const uint8_t *img, int px) {
   return lit >= n * 5 / 64 && x1 - x0 + 1 >= px * 3 / 8 && y1 - y0 + 1 >= px / 4 && light;
 }
 
+// formula1.com's thin white marks
+inline bool logo_thin_mark(const char *url) {
+  static const char kHost[] = "https://media.formula1.com/";
+  return url != nullptr && strncmp(url, kHost, sizeof kHost - 1) == 0;
+}
+
+// Doubles coverage, so thin strokes survive shrinking
+inline void logo_icon_bold(uint8_t *img, int px) {
+  const int n = px * px;
+  for (int i = 0; i < n; i++)
+    img[2 * n + i] = (uint8_t) std::min(255, img[2 * n + i] * 2);
+}
+
 // A PNG's IHDR color type, or -1.
 inline int logo_png_color_type(const uint8_t *body, size_t n) {
   static const uint8_t sig[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};

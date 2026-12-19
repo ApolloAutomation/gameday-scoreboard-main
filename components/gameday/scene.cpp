@@ -1183,7 +1183,8 @@ CapAt cap_at(const Scene &sc, uint32_t t) {
   const StageGeom &g = sc.g;
   const int s = g.s;
   const bool word = play_ms(sc.args.kind) != 0 && t >= play_ms(sc.args.kind);
-  if (sc.say[0] && !word)
+  const bool dark = sc.args.kind == AnimKind::RACE_START && t < course_out_ms();
+  if (sc.say[0] && !word && !dark)
     c.a = cap_line(sc, sc.say, false, s);
   if (sc.score[0]) {
     if (word) {
@@ -1377,8 +1378,10 @@ Scene scene_make(const AnimArgs &a, int w, int h, uint32_t color, uint32_t alt, 
   sc.g = stage_geom(w, h);
   sc.seed = seed;
   if (course_kind(a.kind)) {
-    // Its own art; the caption's name in gold
-    sc.args.flags = 0;
+    // Its own art; the caption's name in gold; racing's colors
+    sc.args.flags &= kAnimOpen;
+    sc.ez_rgb = color;
+    sc.crowd_a = other;
     palette_word(sc.word, sc.word_hi, Kit{0xFFD000, 0x806800, 0});
     return sc;
   }

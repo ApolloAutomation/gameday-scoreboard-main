@@ -6,6 +6,7 @@
 // weekend. Parse, board columns, ticker, Home Assistant's Game Status and the
 // winner's splash, on golf's shared helpers. Pure, no ESPHome includes.
 #include "espn_parse.h"
+#include "racing_view.h"
 
 #include <algorithm>
 #include <cctype>
@@ -64,7 +65,9 @@ void fill_racing_filter(JsonDocument &f) {
 
 void fill_racing_filter_ext(JsonDocument &f) {
   fill_racing_filter(f);
-  keep(f["sports"][0]["leagues"][0]["events"][0]["competitors"][0].as<JsonObject>(), {"id", "lapsLed", "startOrder"});
+  JsonObject c = f["sports"][0]["leagues"][0]["events"][0]["competitors"][0].as<JsonObject>();
+  keep(c, {"id", "lapsLed", "startOrder"});
+  c["vehicle"]["manufacturer"] = true;
 }
 
 // The season calendar only. Its entries have no id: the event's is in $ref.
@@ -241,6 +244,7 @@ static RaceRowExt read_race_x(JsonVariantConst c, uint32_t id) {
   const long led = whole(field(c, "lapsLed"), 0);
   x.laps_led = (uint16_t) (led < 0 ? 0 : led > 9999 ? 9999 : led);
   x.start = (uint8_t) clamp_int(field(c, "startOrder"), 0, 255, 0);
+  x.make = nascar_make_of(text(field(c, "vehicle"), "manufacturer"));
   return x;
 }
 
