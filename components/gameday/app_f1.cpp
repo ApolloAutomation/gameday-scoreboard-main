@@ -824,12 +824,15 @@ static uint32_t car_color(const F1Car &c) {
 CueView F1App::cue_view() const {
   CueView v;
   const GameSnapshot &g = this->live_.snap;
-  v.valid = g.valid && race_like(g.race.kind);
-  const bool stop = g.race.phase == RacePhase::BREAK;
-  v.phase = g.race.phase == RacePhase::LIVE || stop ? 1 : g.race.phase == RacePhase::FINAL ? 2 : 0;
-  v.pre = g.race.phase == RacePhase::PRE;
-  v.flag = stop ? 'R' : g.race.flag;
+  // Every session's start counts; only races cue
+  v.valid = g.valid;
+  v.start = (uint32_t) g.race.session_start;
+  if (!race_like(g.race.kind))
+    return v;
+  v.phase = race_cue_phase(g.race.phase);
   v.lap = (uint16_t) std::max(0, g.period);
+  v.held = race_held(g.race.status);
+  v.flag = v.held && v.lap > 0 ? 'R' : g.race.flag;
   auto row = [this](CueRow &c, size_t i) {
     const RaceRow &r = this->live_.snap.race.rows[i];
     c.id = logo_key(r.name, strlen(r.name));
@@ -840,8 +843,10 @@ CueView F1App::cue_view() const {
   const size_t n = std::min(g.race.rows.size(), kRaceRows);
   if (n > 0 && g.race.rows[0].place == 1)
     row(v.lead, 0);
+  // A finished sprint's first is its winner
+  const bool sprint = g.race.phase == RacePhase::BREAK;
   for (size_t i = 0; i < n; i++)
-    if (g.race.rows[i].winner) {
+    if (g.race.rows[i].winner || (sprint && g.race.rows[i].place == 1)) {
       row(v.winner, i);
       break;
     }
@@ -1259,10 +1264,13 @@ void F1App::results_frame_(int w, int64_t now, AppFrame &out) const {
   const std::string team_name = team != nullptr ? team->name : "";
   const int ly = tall ? 30 : wide ? 26 : 18;
   if (wide) {
+    // The time alone when both won't fit
+    const size_t fit = (size_t) lw / 5;
     std::string line = team_name;
     if (!time.empty() && time != "Winner")
-      line += (line.empty() ? "" : " ") + time;
-    label(out, nx, ly, lw, AppAlign::LEFT, kGray, f1_fit(line, (size_t) lw / 5));
+      line = glyphs(team_name) + 1 + glyphs(time) <= fit || team_name.empty() ? line + (line.empty() ? "" : " ") + time
+                                                                              : time;
+    label(out, nx, ly, lw, AppAlign::LEFT, kGray, f1_fit(line, fit));
   } else {
     label(out, nx, ly, w - nx - 1, AppAlign::LEFT, kGray, f1_fit(time != "Winner" ? time : team_name, 9));
   }

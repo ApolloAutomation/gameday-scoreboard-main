@@ -15,6 +15,10 @@ namespace {
 
 constexpr uint32_t kLeadMs = 3600, kBirdieMs = 3000, kGolfWinMs = 4000, kPassMs = 3200, kRaceWinMs = 4200;
 constexpr uint32_t kStartMs = 4000, kOutMs = 2900, kFlagMs = 2600;
+// Outlasts any frame gap short of a resync
+constexpr uint32_t kWinMs = 200;
+// The cars go once the lights' repaint ends
+constexpr uint32_t kGoMs = kOutMs + kWinMs;
 constexpr uint32_t kFlagRed = 0xE02424, kFlagShade = 0xA01818, kPole = 0xE8E8E8, kBallRgb = 0xF4F4F4;
 constexpr uint32_t kSpark = 0xFFD84A;
 constexpr float kTau = 6.2831853f;
@@ -519,7 +523,7 @@ void draw_lights(Px565 &p, const Geo &G, uint32_t t) {
 // The grid's two cars: still, then away at lights out
 void start_cars(const Geo &G, uint32_t t, int &xa, int &xb) {
   const int cw = car_w(G), x0 = std::max(2, G.w / 5);
-  const float go = t > kOutMs ? (float) (t - kOutMs) / (kStartMs - kOutMs) : 0;
+  const float go = t > kGoMs ? (float) (t - kGoMs) / (kStartMs - kGoMs) : 0;
   const int run = (int) lroundf((G.w + cw) * go * go);
   xa = x0 + cw + 4 * G.cs + run;
   xb = x0 + (int) lroundf(run * 0.92f);
@@ -535,10 +539,14 @@ FlagGeo flag_geo(const Geo &G) {
   FlagGeo F{};
   F.fw = std::min(G.w * 5 / 8, 80 * G.s);
   F.pole_x = std::max(3, (G.w - F.fw) / 2 - 4 * G.s);
-  F.top = 15 * G.s;
+  // The crest stays under the caption's lines
+  const int clear = 15 * G.s;
+  int fh = std::min((G.h - clear - 2 * G.s) * 7 / 10, F.fw * 2 / 3);
+  F.amp = std::max(1, fh / 8);
+  F.top = clear + F.amp + 1;
   F.pole_h = G.h - F.top - 2 * G.s;
   F.fh = std::min(F.pole_h * 7 / 10, F.fw * 2 / 3);
-  F.amp = std::max(1, F.fh / 8);
+  F.amp = std::min(F.amp, std::max(1, F.fh / 8));
   return F;
 }
 
@@ -771,14 +779,14 @@ int course_boxes(const Scene &sc, uint32_t t, PxBox *out) {
       break;
     }
     case AnimKind::RACE_START: {
-      // Only as a lamp changes, then LIGHTS OUT's line
-      if (t < 34 || lamps_lit(t) != lamps_lit(t > 50 ? t - 50 : 0))
+      // A lamp change, then LIGHTS OUT's line, for 200 ms
+      if (t < 34 || lamps_lit(t) != lamps_lit(t > kWinMs ? t - kWinMs : 0))
         out[n++] = lights_box(G);
-      if (t >= kOutMs && t < kOutMs + 50)
+      if (t >= kOutMs && t < kOutMs + kWinMs)
         out[n++] = box_of(G.w / 2 - 24 * s, 0, 48 * s, 7 * s);
       int xa, xb;
       start_cars(G, t, xa, xb);
-      const bool trail = t > kOutMs + 100;
+      const bool trail = t > kGoMs + 100;
       out[n++] = trail ? box_join(car_box(G, xa, G.near), streak_box(G, xa, G.near)) : car_box(G, xa, G.near);
       out[n++] = trail ? box_join(car_box(G, xb, G.far), streak_box(G, xb, G.far)) : car_box(G, xb, G.far);
       break;
@@ -881,8 +889,8 @@ void course_draw(Px565 &p, const Scene &sc, uint32_t t) {
       draw_lights(p, G, t);
       int xa, xb;
       start_cars(G, t, xa, xb);
-      const int frame = t > kOutMs ? (int) (t / 50) : 0;
-      if (t > kOutMs + 150) {
+      const int frame = t > kGoMs ? (int) (t / 50) : 0;
+      if (t > kGoMs + 150) {
         draw_streaks(p, G, xb, G.far, t, 7);
         draw_streaks(p, G, xa, G.near, t, 3);
       }

@@ -274,7 +274,9 @@ static void race_win_frame(const LbWin &x, const char *head, bool checker, int w
     const int y = y0 + pitch * i;
     out.fills.push_back(AppFill{(int16_t) tx, (int16_t) (y + 1), 2, (int16_t) (font_rows(tf) - 1),
                                 nascar_make_color(x.top_make[i])});
-    put_text(out, tx + 4, y, tw - 4, tf, AppAlign::LEFT, kWhite, f1_cell(x.top_l[i], x.top_r[i], chars));
+    // The whole name before the number
+    const bool both = glyphs(x.top_l[i]) + 1 + glyphs(x.top_r[i]) <= chars;
+    put_text(out, tx + 4, y, tw - 4, tf, AppAlign::LEFT, kWhite, f1_cell(x.top_l[i], both ? x.top_r[i] : "", chars));
   }
   if (checker && (split || tall)) {
     AppArt a;
@@ -440,7 +442,8 @@ static void put_cue(AppCue *out, AnimKind k, const char *say, const CueRow &who,
 
 // The winner just known, the final's first read or later
 static bool won(const CueView &prev, const CueView &cur) {
-  return cur.phase == 2 && cur.winner.id != 0 && !(prev.phase == 2 && prev.winner.id != 0);
+  return cur.phase == 2 && cur.winner.id != 0 &&
+         !(prev.phase == 2 && prev.winner.id != 0 && prev.start == cur.start);
 }
 
 AnimKind golf_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out) {
@@ -476,14 +479,18 @@ AnimKind race_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue
   const char *say = "";
   int16_t wave = kWaveGreen;
   uint32_t other = 0;
-  const bool on = prev.phase == 1 && cur.phase == 1;
+  const bool same = prev.start == cur.start, on = prev.phase == 1 && cur.phase == 1 && same;
+  // A race session newly on, or let go before its first lap
+  const bool go = cur.phase == 1 && !cur.held && (!same || (on && prev.held && cur.lap <= 1));
+  bool start = false;
   if (won(prev, cur)) {
     k = AnimKind::RACE_WIN;
     who = &cur.winner;
     say = "WINNER!";
-  } else if (prev.pre && cur.phase == 1) {
+  } else if (go) {
     k = open ? AnimKind::RACE_START : AnimKind::RACE_FLAG;
     say = open ? "LIGHTS OUT" : "GREEN FLAG";
+    start = true;
   } else if (on && prev.flag != cur.flag) {
     k = AnimKind::RACE_FLAG;
     wave = cur.flag == 'Y' ? kWaveYellow : cur.flag == 'R' ? kWaveRed : kWaveGreen;
@@ -499,12 +506,21 @@ AnimKind race_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue
   out->args.flags = open ? kAnimOpen : 0;
   if (k == AnimKind::RACE_FLAG) {
     out->args.dist = wave;
-    out->score = cur.lap > 0 ? "LAP " + std::to_string(cur.lap) : std::string();
+    // The start keeps the leader's name
+    if (!start)
+      out->score = cur.lap > 0 ? "LAP " + std::to_string(cur.lap) : std::string();
   }
   out->color = who->rgb;
   out->other = other;
   return k;
 }
+
+uint8_t race_cue_phase(RacePhase p) {
+  // BREAK: a finished session not the last
+  return p == RacePhase::LIVE ? 1 : p == RacePhase::FINAL || p == RacePhase::BREAK ? 2 : 0;
+}
+
+bool race_held(GolfStatus s) { return s == GolfStatus::SUSPENDED || s == GolfStatus::DELAYED; }
 
 AnimKind nascar_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out) {
   return race_cue(prev, cur, lead, out, false);
@@ -520,6 +536,12 @@ static bool cue_big(AnimKind k) {
 void CueTrack::offer(AnimKind k, AppCue &&c, int64_t now) {
   if (k == AnimKind::NONE || (!cue_big(k) && this->last != 0 && now - this->last < 90))
     return;
+  // Yellow and green flags: one each 90 s
+  if (k == AnimKind::RACE_FLAG && c.args.dist != kWaveRed) {
+    if (this->waved != 0 && now - (int64_t) this->waved < 90)
+      return;
+    this->waved = (uint32_t) now;
+  }
   this->cue = std::move(c);
   this->pending = true;
 }
@@ -628,6 +650,25 @@ void BoardApp::scene_box_(LbCard c, int w, int h, int64_t now, AppFrame &out) co
   sky_fill(k, this->name_(), lat, lon, now);
   k.scene = this->scene_();
   this->scene_fill_(c, k);
+  if (k.scene != kSkyTrack || out.icons.empty())
+    return;
+  // Badges right of the track move in beside it
+  int lo = INT_MAX, top = INT_MAX;
+  for (const AppIcon &ic : out.icons) {
+    lo = std::min<int>(lo, ic.x);
+    top = std::min<int>(top, ic.y);
+  }
+  const int dx = b.x + b.w + 3 - lo;
+  if (lo < b.x + b.w || dx >= 0)
+    return;
+  for (AppIcon &ic : out.icons) {
+    ic.x = (int16_t) (ic.x + dx);
+    if (ic.alt >= 0 && (size_t) ic.alt < out.texts.size())
+      out.texts[ic.alt].x = (int16_t) (out.texts[ic.alt].x + dx);
+  }
+  for (AppFill &f : out.fills)
+    if (f.x >= lo && f.y >= top)
+      f.x = (int16_t) (f.x + dx);
 }
 
 bool BoardApp::followed_(uint32_t id) const {
@@ -1567,14 +1608,14 @@ void NascarApp::band_(LbCard c, int w, int h, AppFrame &out) const {
       make[row] = this->ext_.follow_x[k].make;
       row++;
     }
-  // Their number badges under the rows, right to left
+  // Badges in row order; 64 rows: right of the rows
   const int y = (tall ? 12 + 12 * (int) row : 8 + 8 * (int) row) + 2;
-  const int px = std::min(24, (tall ? 86 : 55) - y);
+  const int n = (int) row, room = tall ? 128 : 64;
+  const int px = n > 0 ? std::min({24, (tall ? 86 : 55) - y, room / n - 3}) : 0;
   if (px < 14)
     return;
-  const int step = tall ? px + 3 : -(px + 3);
-  int x = tall ? 2 : w - 2 - px;
-  for (size_t i = 0; i < row && x >= (tall ? 0 : w / 2) && x + px <= w; i++, x += step) {
+  int x = tall ? 2 : bx + 128 - n * (px + 3) + 1;
+  for (size_t i = 0; i < row; i++, x += px + 3) {
     if (who[i]->num[0] == '\0')
       continue;
     race_logo(out, x, y, px, nascar_badge_url, who[i]->num, 0, px >= 20 ? BoardFont::S12 : BoardFont::S8,
@@ -1763,12 +1804,12 @@ CueView NascarApp::cue_view_() const {
   CueView v;
   const Racing &g = this->snap_.race;
   v.valid = this->snap_.valid && g.kind == RaceKind::RACE;
-  // A stop counts as on, under a red flag
-  const bool stop = g.phase == RacePhase::BREAK;
-  v.phase = g.phase == RacePhase::LIVE || stop ? 1 : g.phase == RacePhase::FINAL ? 2 : 0;
-  v.pre = g.phase == RacePhase::PRE;
-  v.flag = stop ? 'R' : 0;
+  v.phase = race_cue_phase(g.phase);
   v.lap = (uint16_t) std::max(0, this->snap_.period);
+  v.start = (uint32_t) g.session_start;
+  // Stopped after the start: a red flag
+  v.held = race_held(g.status);
+  v.flag = v.held && v.lap > 0 ? 'R' : 0;
   if (!g.rows.empty() && g.rows[0].place == 1)
     cue_row(v.lead, this->ext_.rows_x[0].id, g.rows[0], this->ext_.rows_x[0].make);
   for (size_t i = 0; i < g.rows.size() && i < kRaceRows; i++)

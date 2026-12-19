@@ -80,9 +80,10 @@ struct CueRow {
 struct CueView {
   bool valid{false};
   uint8_t phase{0};  // 0 other, 1 on, 2 final
-  bool pre{false};   // not started yet
+  bool held{false};  // racing: stopped or held up
   char flag{0};      // racing: 'Y' yellow, 'R' red
   uint16_t lap{0};
+  uint32_t start{0};  // racing: the shown session's start
   CueRow lead;       // id 0: tied or none
   CueRow winner;
   CueRow follow[kFollowMax];
@@ -92,6 +93,9 @@ AnimKind golf_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue
 AnimKind nascar_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out);
 // Racing's: win, start, flag, then a new leader. open: F1's
 AnimKind race_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out, bool open);
+// A race session's cue phase; held: stopped
+uint8_t race_cue_phase(RacePhase p);
+bool race_held(GolfStatus s);
 
 // A display's cues between reads, one pending at most.
 struct CueTrack {
@@ -100,6 +104,7 @@ struct CueTrack {
   bool pending{false};
   int64_t read{0}, last{0};
   uint32_t lead{0};
+  uint32_t waved{0};  // the last yellow or green flag
   std::string event;
   AppCue cue;
   // The same event's next read, within 20 min

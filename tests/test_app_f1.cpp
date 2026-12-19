@@ -67,6 +67,7 @@ const int kWidths[] = {64, 128, 192, 256};
 struct Net {
   std::string header = "fixtures/f1_header_vegas_pre.json";
   std::string next_body;  // set: next.json's answer
+  std::string header_body;  // set: the header's answer
   std::set<std::string> down;
   int status = 500;
   bool refused = false;
@@ -124,7 +125,9 @@ bool serve(F1App &a, int64_t now, Net &net) {
     return true;
   }
   const bool next = !net.next_body.empty() && rq.url.find("next.json") != std::string::npos;
-  const bool ok = read_body(a, next ? net.next_body : slurp(fixture_for(rq.url, net)), now);
+  const bool head = !net.header_body.empty() && rq.url.find("scoreboard/header") != std::string::npos;
+  const bool ok =
+      read_body(a, next ? net.next_body : head ? net.header_body : slurp(fixture_for(rq.url, net)), now);
   a.ended(AppResult{200, false, 0});
   a.apply(ok, now);
   return true;
@@ -711,6 +714,79 @@ void test_live() {
   PCHECK(c.live().snap.race.phase == RacePhase::FINAL && !c.busy(after + 3600), "still the final");
 }
 
+// The weekend's reads: lights out, a stop, the sprint's winner
+void test_cues() {
+  app_env().tz = 13;
+  const std::string live = slurp("fixtures/racing_header_f1_live.json");
+  auto edit = [&live](int at_ev, const char *state, const char *name, int other, const char *other_state,
+                      const char *other_name, bool sprint) {
+    JsonDocument d;
+    PCHECK(!deserializeJson(d, live, DeserializationOption::NestingLimit(40)), "the live copy");
+    JsonArray ev = d["sports"][0]["leagues"][0]["events"].as<JsonArray>();
+    auto put = [](JsonObject e, const char *st, const char *nm) {
+      e["status"] = st;
+      e["fullStatus"]["type"]["state"] = st;
+      e["fullStatus"]["type"]["name"] = nm;
+    };
+    put(ev[at_ev], state, name);
+    if (other >= 0)
+      put(ev[other], other_state, other_name);
+    if (sprint) {
+      ev[3]["competitionType"]["id"] = "6";
+      ev[3]["competitionType"]["abbreviation"] = "Sprint";
+    }
+    std::string out;
+    serializeJson(d, out);
+    return out;
+  };
+  F1App a;
+  Net net;
+  int64_t t = at("2026-10-25T19:56:00Z");
+  auto step = [&](const std::string &body) {
+    net.header_body = body;
+    for (int i = 0; i < 40; i++) {
+      t += 31;
+      const size_t was = net.asked.size();
+      settle(a, t, net);
+      for (size_t k = was; k < net.asked.size(); k++)
+        if (net.asked[k].url.find("scoreboard/header") != std::string::npos)
+          return;
+    }
+  };
+  net.header_body = edit(4, "pre", "STATUS_SCHEDULED", -1, "", "", false);
+  settle(a, t, net);
+  AppCue c;
+  PCHECK(a.live().snap.race.phase == RacePhase::BREAK && a.live().snap.race.kind == RaceKind::QUALIFYING && !a.cue(c),
+         "qualifying's result up, no cue");
+  step(live);
+  PCHECK(a.live().snap.race.phase == RacePhase::LIVE && a.cue(c) && c.args.kind == AnimKind::RACE_START &&
+             c.say == "LIGHTS OUT",
+         "the race on: lights out");
+  step(live);
+  PCHECK(!a.cue(c), "running: none");
+  step(edit(4, "in", "STATUS_SUSPENDED", -1, "", "", false));
+  PCHECK(a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveRed && c.say == "RED FLAG",
+         "stopped: the red flag");
+  step(live);
+  PCHECK(a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.say == "GREEN FLAG", "the restart");
+
+  // A sprint weekend: the sprint on, then its finish
+  F1App b;
+  Net sn;
+  int64_t ts = at("2026-10-24T21:20:00Z");
+  sn.header_body = edit(3, "in", "STATUS_IN_PROGRESS", 4, "pre", "STATUS_SCHEDULED", true);
+  settle(b, ts, sn);
+  PCHECK(b.live().snap.race.phase == RacePhase::LIVE && b.live().snap.race.kind == RaceKind::SPRINT, "the sprint on");
+  sn.header_body = edit(3, "post", "STATUS_FINAL", 4, "pre", "STATUS_SCHEDULED", true);
+  for (int i = 0; i < 40 && b.live().snap.race.phase != RacePhase::BREAK; i++) {
+    ts += 31;
+    settle(b, ts, sn);
+  }
+  PCHECK(b.live().snap.race.phase == RacePhase::BREAK && b.cue(c) && c.args.kind == AnimKind::RACE_WIN &&
+             c.say == "WINNER!",
+         "the sprint's finish: its winner, not a red flag: %d %s", (int) c.args.kind, c.say.c_str());
+}
+
 void test_failover() {
   app_env().tz = 13;
   app_env().version = "2026.11.2";
@@ -920,6 +996,7 @@ int run_app_f1_tests(int &total_checks) {
   test_reads_and_screens();
   test_espn_wait();
   test_live();
+  test_cues();
   test_failover();
   test_off_season();
   test_nothing();

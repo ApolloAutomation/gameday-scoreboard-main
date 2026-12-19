@@ -133,15 +133,40 @@ void test_nascar_detector() {
 void test_race_cues() {
   AppCue c;
   CueView pre = view(0, 3), go = view(1, 3);
-  pre.pre = true;
+  go.start = 5000;
+  go.lap = 1;
   go.lead.rgb = 0x00D2BE;
   ACHECK(race_cue(pre, go, 3, &c, true) == AnimKind::RACE_START && c.say == "LIGHTS OUT" &&
              (c.args.flags & kAnimOpen) && c.color == 0x00D2BE,
          "F1: lights out in the leader's color");
   ACHECK(race_cue(pre, go, 3, &c, false) == AnimKind::RACE_FLAG && c.say == "GREEN FLAG" && c.args.dist == kWaveGreen &&
-             !(c.args.flags & kAnimOpen),
-         "NASCAR: the green flag");
-  ACHECK(race_cue(view(0, 3), go, 3, nullptr, true) == AnimKind::NONE, "no start without a read before it");
+             !(c.args.flags & kAnimOpen) && c.score == "LEADER",
+         "NASCAR: the green flag and the leader: %s", c.score.c_str());
+  CueView unread = pre;
+  unread.valid = false;
+  ACHECK(race_cue(unread, go, 3, nullptr, true) == AnimKind::NONE, "no start without a read before it");
+  // Qualifying's result on the board, then the race on
+  CueView qual = view(0, 0);
+  qual.start = 4000;
+  ACHECK(race_cue(qual, go, 3, nullptr, true) == AnimKind::RACE_START, "qualifying, then lights out");
+  ACHECK(race_cue(go, go, 3, nullptr, true) == AnimKind::NONE, "the same session on: no start");
+  // Held on the grid, then away
+  CueView hold = go;
+  hold.held = true;
+  hold.lap = 0;
+  ACHECK(race_cue(qual, hold, 3, nullptr, true) == AnimKind::NONE, "delayed before the start: none");
+  ACHECK(race_cue(hold, go, 3, nullptr, true) == AnimKind::RACE_START, "the delay over: lights out");
+  // A sprint's finish: its winner, not a flag
+  CueView sprint = view(2, 3);
+  sprint.start = 5000;
+  sprint.winner = row(3, "Leader", 0, 0);
+  ACHECK(race_cue(go, sprint, 3, &c, true) == AnimKind::RACE_WIN && c.say == "WINNER!", "the sprint's winner");
+  CueView race_fin = sprint;
+  race_fin.start = 9000;
+  CueView race_go = go;
+  race_go.start = 9000;
+  ACHECK(race_cue(race_go, race_fin, 3, nullptr, true) == AnimKind::RACE_WIN, "the race's winner after the sprint's");
+  ACHECK(race_cue(sprint, race_fin, 3, nullptr, true) == AnimKind::RACE_WIN, "another session's final: a new win");
   CueView yel = go;
   yel.flag = 'Y';
   yel.lap = 34;
@@ -178,6 +203,17 @@ void test_race_cues() {
   t.played(AnimKind::RACE_FLAG);
   t.offer(AnimKind::RACE_PASS, AppCue{}, 1091);
   ACHECK(t.take(got), "a flag starts no wait");
+  // Yellow and green: one each 90 s; red always
+  AppCue wave;
+  wave.args.dist = kWaveGreen;
+  t.offer(AnimKind::RACE_FLAG, AppCue(wave), 1100);
+  ACHECK(!t.take(got), "a green flag 70 s after the yellow: dropped");
+  wave.args.dist = kWaveRed;
+  t.offer(AnimKind::RACE_FLAG, AppCue(wave), 1101);
+  ACHECK(t.take(got), "a red flag: kept");
+  wave.args.dist = kWaveYellow;
+  t.offer(AnimKind::RACE_FLAG, AppCue(wave), 1121);
+  ACHECK(t.take(got), "a yellow 91 s after the last: kept");
   // The page's Try it plays
   for (const char *p : {"f1start", "f1pass", "f1win", "flagyellow", "flagred", "flaggreen"}) {
     const AnimSample a = anim_sample(p);
@@ -334,6 +370,31 @@ void test_app_cues() {
     ACHECK(read2(body(false, false, 140), now + 200) == AnimKind::NONE, "the third older copy: no pass");
     ACHECK(read2(body(true, false, 151), now + 330) == AnimKind::NONE, "the current read after it: no pass");
     ACHECK(read2(body(false, false, 155), now + 460) == AnimKind::RACE_PASS, "then cues again");
+  }
+}
+
+// Slow frames across the lamps' changes miss nothing
+void test_lights_slow_frames() {
+  for (const ScenePlay &play : kCoursePlays) {
+    if (std::string(play.play) != "f1start")
+      continue;
+    for (const auto &sz : kSceneScreens) {
+      const int w = sz[0], h = sz[1];
+      const Kit2 kit{"k", 0x14284B, 0, 0x9E1B32, 0};
+      const Scene sc = scene_of(play, w, h, kit, false, false);
+      for (uint32_t gap = 60; gap < 180; gap += 17) {
+        const size_t n = (size_t) w * h;
+        std::vector<uint16_t> inc(n), full(n);
+        scene_full(inc, sc, 0);
+        bool same = true;
+        for (uint32_t t = gap; t <= scene_ms(sc.args.kind); t += gap) {
+          scene_step(inc, sc, t - gap, t);
+          scene_full(full, sc, t);
+          same = same && inc == full;
+        }
+        ACHECK(same, "f1start %dx%d, frames %u ms apart: no lamp left lit", w, h, gap);
+      }
+    }
   }
 }
 
@@ -592,6 +653,7 @@ int run_board_anim_tests(int &total_checks) {
   test_golf_detector();
   test_nascar_detector();
   test_race_cues();
+  test_lights_slow_frames();
   test_gate();
   test_app_cues();
   test_course_scenes();
