@@ -1922,27 +1922,9 @@
   ]
  },
  {
-  "file": "panel/f1-live-128x64.png",
-  "alt": "F1 running order during a race",
-  "shows": "US GP, Lap 34/56, six drivers in team colors with pit stops and gaps.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1906,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "During a session"
-   }
-  ]
- },
- {
   "file": "panel/f1-live-64x64.png",
   "alt": "F1 running order on one 64x64 panel",
-  "shows": "Driver codes and gaps in team colors.",
+  "shows": "Lap 34/56 on the green band over six rows of team bars, codes and gaps, Leader in gold.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
@@ -1978,30 +1960,12 @@
  {
   "file": "panel/f1-next-128x64.png",
   "alt": "F1: the next session and its countdown",
-  "shows": "Las Vegas GP sessions with days and times and the 7d 20h countdown.",
+  "shows": "Las Vegas GP and the 7d 20h countdown on the gray band, the sessions with days and times under it.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1540,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-circuit-128x64.png",
-  "alt": "F1: the circuit's outline and facts",
-  "shows": "Las Vegas Street Circuit: length, laps, turns and lap record beside its outline.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1403,
+  "bytes": 1608,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2014,66 +1978,12 @@
  {
   "file": "panel/f1-circuit-64x64.png",
   "alt": "F1 circuit on one 64x64 panel",
-  "shows": "The outline filling the panel.",
+  "shows": "Las Vegas on the gray band over the track with its kerbs, start line and gold marker.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 467,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-drivers-128x64.png",
-  "alt": "F1 drivers' standings",
-  "shows": "Six drivers in team colors with wins and points.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1744,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-constructors-128x64.png",
-  "alt": "F1 constructors' standings",
-  "shows": "Six teams in their colors with wins and points.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1751,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-last-race-128x64.png",
-  "alt": "F1: the last race's results",
-  "shows": "Brazilian GP top six with points and gaps.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1973,
+  "bytes": 1364,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2104,12 +2014,12 @@
  {
   "file": "panel/f1-next-128x128.png",
   "alt": "F1 sessions filling a 2x2 panel",
-  "shows": "The big countdown over the session list and the circuit's name.",
+  "shows": "The gray band, the big countdown over the session list and the circuit's name.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 2302,
+  "bytes": 2308,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2122,12 +2032,12 @@
  {
   "file": "panel/f1-circuit-256x64.png",
   "alt": "F1 circuit across four panels",
-  "shows": "Facts in the middle and the outline to the right.",
+  "shows": "Facts on the left and the track with its kerbs and gold marker beside them.",
   "kind": "still",
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 1832,
+  "bytes": 3241,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2354,50 +2264,14 @@
   ]
  },
  {
-  "file": "panel/nascar-live-128x64.png",
-  "alt": "NASCAR display running order with a followed driver in the last row",
-  "shows": "Martinsville, Lap 143/500 on the gray band, five drivers and 22 Dillon in gold, two laps down.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1631,
-  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/racing.md",
-    "heading": "What it shows"
-   }
-  ]
- },
- {
   "file": "panel/nascar-live-64x64.png",
   "alt": "NASCAR display running order on one 64x64 panel",
-  "shows": "Lap 143/500 on the band over six rows of place and name.",
+  "shows": "Lap 143/500 on the green band over six rows with maker bars, 22 Dillon in gold last.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 1037,
-  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/racing.md",
-    "heading": "What it shows"
-   }
-  ]
- },
- {
-  "file": "panel/nascar-live-128x128.png",
-  "alt": "NASCAR display running order filling a 2x2 panel",
-  "shows": "Eight rows and the gold line 22 Dillon #10 +2L under them. The oval below.",
-  "kind": "still",
-  "panel": "128x128",
-  "width": 512,
-  "height": 512,
-  "bytes": 3574,
+  "bytes": 1295,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2410,12 +2284,12 @@
  {
   "file": "panel/nascar-follow-128x64.png",
   "alt": "NASCAR display Following card",
-  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold. The oval below.",
+  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold over Martinsville, #10 beside it.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 2027,
+  "bytes": 2871,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2428,12 +2302,12 @@
  {
   "file": "panel/nascar-next-128x64.png",
   "alt": "NASCAR display: the next race and its countdown",
-  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval to the right.",
+  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The track to the right.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1861,
+  "bytes": 2217,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2446,30 +2320,12 @@
  {
   "file": "panel/nascar-next-128x128.png",
   "alt": "NASCAR display: the next race filling a 2x2 panel",
-  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the track. The oval below.",
+  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the venue's name. The track below.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 2931,
-  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/racing.md",
-    "heading": "What it shows"
-   }
-  ]
- },
- {
-  "file": "panel/nascar-final-128x64.png",
-  "alt": "NASCAR display: the final",
-  "shows": "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip. The oval beside the strip.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 2391,
+  "bytes": 4239,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2751,13 +2607,13 @@
  },
  {
   "file": "panel/nascar-scene-128x64.gif",
-  "alt": "NASCAR display Following card with the oval under it",
-  "shows": "Following and Lap 143/500 over the oval, six cars drafting round.",
+  "alt": "NASCAR display Following card with the track under it",
+  "shows": "Following and Lap 143/500 over Martinsville, the cars going round and #10 beside it.",
   "kind": "animation",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 33703,
+  "bytes": 76451,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -3210,7 +3066,7 @@
  {
   "file": "page/page-home-desktop.png",
   "alt": "The device page on a computer",
-  "shows": "The next release's Apollo Automation Pulse heading, the live board mirror (DAL 14, PHI 10), Quick settings, the mode buttons and Up next.",
+  "shows": "The Apollo Automation Pulse heading, the live board mirror (DAL 14, PHI 10), Quick settings, the mode buttons and Up next.",
   "kind": "screenshot",
   "panel": null,
   "width": 2168,

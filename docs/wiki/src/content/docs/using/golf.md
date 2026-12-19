@@ -171,9 +171,7 @@ On two rows of two, and three or four panels in a row, pick **Golf** under **Sho
 
 In the [night hours](/using/brightness-and-clock/#night-hours) the clock takes the Golf display's place, and Golf comes back after them. With the **Idle display** on **Off or dim** and Golf on the board, the panel stays dark or dim: no golf event wakes it.
 
-:::note[Coming in the next release]
 With [Rotate displays](/using/device-page/#rotate-displays) on, Golf is skipped until it has read a tournament, its next one or the last winner, and at night it gets no turn.
-:::
 
 ### How often it reads
 
