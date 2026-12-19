@@ -105,9 +105,7 @@ Golf and NASCAR have displays of their own, which can fill the panel without cha
 
 ## Can the panel switch displays by itself?
 
-:::note[Coming in the next release]
 Yes. Turn on **Rotate displays** under **On the panel** in Quick settings, and the main board moves from one display to the next, like Weather, then F1, then the Scoreboard, 15 seconds to 5 minutes each. Every display starts ticked; one with nothing to show is skipped, a game you follow takes the panel until it's over, and tapping a display holds it for 5 minutes. Home Assistant has it as **Rotate Displays**. See [Rotate displays](/using/device-page/#rotate-displays).
-:::
 
 ## Can it show my YouTube subscribers or followers?
 

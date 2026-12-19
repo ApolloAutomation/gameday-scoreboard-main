@@ -56,10 +56,6 @@ It isn't only for games. Under **Showing** on the device page, the panel can sho
 <figcaption>Other displays on one panel, with a sample forecast, a sample plane and made-up prices. The airline's code stands in for its logo.</figcaption>
 </figure>
 
-:::note[Coming in the next release]
-The Weather picture shows the moving scene behind the temperature that comes with the next release. See [Weather](/using/weather/#what-the-panel-shows).
-:::
-
 The panel's address is `gameday-xxxxxx.local`, with your panel's six characters, and Home Assistant lists it as **Apollo Automation Pulse** and those six characters.
 
 ## What you need

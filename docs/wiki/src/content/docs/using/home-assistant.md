@@ -78,11 +78,9 @@ Home Assistant sorts the panel's entities into four groups on its device page.
 
 Changing the team or the mode turns a panel that's off back on, since it means someone wants to look at it.
 
-:::note[Coming in the next release]
-**Showing**, in Controls, is the display on the main board now: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf**, **NASCAR** or **Creator Stats**, the same as **On the panel** on the device page. Picking one puts it on the main board; with **Rotate Displays** on, it holds there for 5 minutes and rotation goes on after. The panel shows it while **Select Page** is **Scoreboard**; on the Clock page, Showing changes what comes back on the Scoreboard page. With rotation on, Showing changes with every turn, so its history logs each one; leave it out of the recorder if you'd rather not keep them.
+**Showing**, in Controls, is the display the main board shows: **Scoreboard**, **F1**, **Stocks & Crypto**, **Flight Tracker**, **Weather**, **Golf**, **NASCAR** or **Creator Stats**, the same as **On the panel** on the device page. Picking one puts it on the main board; with **Rotate Displays** on, it holds there for 5 minutes and rotation goes on after. The panel shows it while **Select Page** is **Scoreboard**; on the Clock page, Showing changes what comes back on the Scoreboard page. With rotation on, Showing changes with every turn, so its history logs each one; leave it out of the recorder if you'd rather not keep them.
 
 **Rotate Displays**, in Configuration, is the device page's **Rotate displays** switch. Which displays take part and their times are set on the device page. See [Rotate displays](/using/device-page/#rotate-displays).
-:::
 
 ### Sensors
 
@@ -187,8 +185,8 @@ Home Assistant names the device **Apollo Automation Pulse** and the panel's six 
 | Brightness | `number.apollo_automation_pulse_2f6a70_brightness` |
 | Team | `select.apollo_automation_pulse_2f6a70_team` |
 | Mode | `select.apollo_automation_pulse_2f6a70_mode` |
-| Showing (coming in the next release) | `select.apollo_automation_pulse_2f6a70_showing` |
-| Rotate Displays (coming in the next release) | `switch.apollo_automation_pulse_2f6a70_rotate_displays` |
+| Showing | `select.apollo_automation_pulse_2f6a70_showing` |
+| Rotate Displays | `switch.apollo_automation_pulse_2f6a70_rotate_displays` |
 | Game Status | `sensor.apollo_automation_pulse_2f6a70_game_status` |
 | Last Play | `sensor.apollo_automation_pulse_2f6a70_last_play` |
 
@@ -269,7 +267,6 @@ A change during the panel's night hours holds until they end, the same as a chan
 
 ### Rotate displays in the evening
 
-:::note[Coming in the next release]
 Turns **Rotate Displays** on at 5 PM and off at 10 PM. A game you follow still takes the panel while it's on.
 
 ```yaml
@@ -304,7 +301,6 @@ actions:
       option: Weather
 mode: single
 ```
-:::
 
 ### Tell your phone when the game ends
 

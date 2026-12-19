@@ -14,9 +14,7 @@ sidebar:
 
 The panel keeps following your games while it shows Stocks & Crypto, and Home Assistant's Game Status and Last Play stay on them. A celebration shows only where the scoreboard is on screen.
 
-:::note[Coming in the next release]
 With [Rotate displays](/using/device-page/#rotate-displays) on, Stocks & Crypto is skipped until it has read its first prices. Its prices are read just before its turn, as often as when it's up on its own.
-:::
 
 ## What the panel shows
 
