@@ -847,6 +847,22 @@ void wx_setup(WxK &k, const AppSky &s, int W, int H) {
   k.warm = night || storm || elev < 6;
   k.fc = dimc(0xB0B8BE, dl > 90 ? dl : 90);
   k.fb = dimc(0xD6DCE2, dl > 102 ? dl : 102);
+  // Smog toward its tint, 15% a step; 6 heat
+  if (s.haze != 0) {
+    static const uint32_t kHaze[6] = {0xC8B878, 0xD09050, 0xB86048, 0xA05A50, 0x7A4448, 0xFF9838};
+    const int hz = s.haze > 6 ? 6 : s.haze, a = hz == 6 ? 150 : 38 * hz;
+    const uint32_t tint = dimc(kHaze[hz - 1], clampi(lit + 26, 64, 256));
+    for (int y = 0; y < H && y < kWxMaxH; y++)
+      k.row[y] = mix(k.row[y], tint, a);
+    k.top = mix(k.top, tint, a);
+    k.hor = mix(k.hor, tint, a);
+    k.far = mix(k.far, tint, clampi(a * 3 / 2, 0, 230));
+    k.mid = mix(k.mid, tint, a);
+    k.near = mix(k.near, tint, a / 2);
+    k.clit = mix(k.clit, tint, a / 2);
+    k.cshade = mix(k.cshade, tint, a / 2);
+    k.core = mix(k.core, 0xFF6A30, a);
+  }
 }
 
 bool pine_at(const WxCache &c, int x, int y) {
@@ -1356,15 +1372,17 @@ void wx_post(const WxK &k, const AppSky &s, uint32_t t, int bolt, uint32_t strik
     }
   }
   // Dry wind: a few fast streaks
+  // A gale's: many more, longer and faster
+  const bool gale = s.wind >= 2;
   if (wind && fall == 0)
-    for (int i = 0; i < 3; i++) {
-      const int ln = 8 + (int) pick(seed, 1500 + i, 6), span = W + ln + 20;
+    for (int i = 0; i < (gale ? 10 : 3); i++) {
+      const int ln = (gale ? 12 : 8) + (int) pick(seed, 1500 + i, gale ? 10 : 6), span = W + ln + 20;
       const int x0 =
-          (int) ((pick(seed, 1510 + i, (uint32_t) span) + per_s(60)) % (uint32_t) span) - ln;
+          (int) ((pick(seed, 1510 + i, (uint32_t) span) + per_s(gale ? 90 + 6 * i : 60)) % (uint32_t) span) - ln;
       const int y = 4 + (int) pick(seed, 1520 + i, (uint32_t) (H - 8 > 1 ? H - 8 : 1));
       for (int j = 0; j < ln; j++)
         if (inside(x0 + j, y))
-          blend(x0 + j, y, 0xE6EEFA, 64 + 128 * j / ln);
+          blend(x0 + j, y, 0xE6EEFA, (gale ? 96 : 64) + (gale ? 159 : 128) * j / ln);
     }
   // The calm box dims bright pixels; wide panels fade
   const bool fade = (s.flags & kSkyFade) != 0;

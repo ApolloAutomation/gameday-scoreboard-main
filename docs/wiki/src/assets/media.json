@@ -1699,13 +1699,13 @@
  },
  {
   "file": "panel/weather-hourly-128x64.png",
-  "alt": "Hourly forecast with the temperature line",
-  "shows": "Six hours with pictures, temperatures, chances and the temperature trace.",
+  "alt": "Hourly forecast with a bar for each hour",
+  "shows": "Six times with small pictures and temperatures over a bar an hour, colored by temperature, under a lit curve, and the chances below.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1435,
+  "bytes": 1947,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1718,12 +1718,30 @@
  {
   "file": "panel/weather-hourly-256x64.png",
   "alt": "Hourly forecast across four panels",
-  "shows": "More hours across 256x64.",
+  "shows": "A day of hourly bars across 256x64.",
   "kind": "still",
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 2886,
+  "bytes": 3139,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-hourly-128x128.png",
+  "alt": "Hourly forecast filling a 2x2 panel",
+  "shows": "The hours from now to 20 hours ahead as tall bars, the temperature over them every four hours.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 3387,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1735,13 +1753,31 @@
  },
  {
   "file": "panel/weather-daily-128x64.png",
-  "alt": "Daily forecast",
-  "shows": "Six days with pictures, highs, lows and chances.",
+  "alt": "Daily forecast with the week's range bars",
+  "shows": "Five days, each with a picture, the low and the high either side of a bar in cool to warm colors, and the chance.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 2027,
+  "bytes": 2594,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-daily-256x64.png",
+  "alt": "Daily forecast across four panels",
+  "shows": "Seven days in two columns of range bars.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3721,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1754,12 +1790,12 @@
  {
   "file": "panel/weather-air-128x64.png",
   "alt": "Air quality",
-  "shows": "Air quality 41, Good, in its band's color.",
+  "shows": "A band of sky, the scale of bands with a marker, and air quality 41, Good, in its band's color.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1043,
+  "bytes": 3592,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1777,8 +1813,44 @@
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 2215,
+  "bytes": 5771,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-air-unhealthy-128x64.png",
+  "alt": "Unhealthy air on the Air quality page",
+  "shows": "A hazy, rust-colored sky over the scale, the marker in the red band, and 176, Unhealthy.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 4144,
+  "differs": "Sample reading; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-warning-storm-128x64.gif",
+  "alt": "A thunderstorm warning with its scene",
+  "shows": "Rain and lightning over a city in a band above Severe Thunderstorm Warning and when it ends.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 266424,
+  "differs": "A sample warning with a city picked for the scenery; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
    {
@@ -1790,12 +1862,12 @@
  {
   "file": "panel/weather-warning-128x64.png",
   "alt": "A weather warning page",
-  "shows": "Winter Storm Warning until 10a Sat with the warning sign, and the warning in red in the ticker.",
+  "shows": "Snow falling in a band over a red stripe, Winter Storm Warning, until 10a Sat and its first words, and the warning in red in the ticker.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 755,
+  "bytes": 2701,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1821,7 +1893,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 41373,
+  "bytes": 57936,
   "differs": "Sample forecast; pages held 2.5 s each, shorter than on a panel; the radar page shows its map before rain loads.",
   "source": "make -C tests review",
   "for": [
@@ -1893,7 +1965,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 34494,
+  "bytes": 41569,
   "differs": "Cards held 2.5 s each here, not the panel's times.",
   "source": "make -C tests review",
   "for": [
@@ -2014,12 +2086,12 @@
  {
   "file": "panel/f1-weather-128x64.png",
   "alt": "F1: the weather at the track",
-  "shows": "Clear sky, air temperature, rain chance and wind at Las Vegas.",
+  "shows": "Clear sky, air temperature, rain chance and wind at Las Vegas over a night scene of that sky.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1263,
+  "bytes": 2471,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [

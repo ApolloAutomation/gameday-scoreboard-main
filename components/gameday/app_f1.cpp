@@ -7,10 +7,12 @@
 #include <cstdio>
 #include <cstring>
 
+#include "app_weather.h"
 #include "board_layout.h"
 #include "logo_lru.h"
 #include "poll_timing.h"
 #include "racing_view.h"
+#include "sky.h"
 #include "timezones.h"
 
 #if defined(__GNUC__) && !defined(__clang__)
@@ -1092,6 +1094,30 @@ static std::string rain_text(uint16_t mm10, const F1Units &u) {
   return buf;
 }
 
+// The weekend's weather drawn under its rows
+void F1App::weather_sky_(int w, int h, int64_t now, AppFrame &out) const {
+  if (!this->weather_.valid)
+    return;
+  int top = h >= 128 ? 0 : esphome::gameday::rows_y((int) out.rows.name.size());
+  for (const AppText &t : out.texts)
+    top = std::max(top, t.y + esphome::gameday::font_rows(t.font));
+  top += 2;
+  const int bh = std::min(h - 8 - 1 - top, (int) kAppSkyMaxH), bw = std::min(w, (int) kAppSkyMaxW);
+  if (bh < 10)
+    return;
+  espn::SkyNow n;
+  wx::sky_of(this->weather_.code, this->weather_.wind_kmh10 > 250 ? 301 : 0, n);
+  AppSky &k = out.sky;
+  k = AppSky{};
+  k.y = (int16_t) top;
+  k.w = (uint8_t) bw;
+  k.h = (uint8_t) std::min(bh, 48);
+  espn::sky_weather(k, n, this->weather_lat_, this->weather_lon_, now);
+  // Wide: from the left, fading out
+  if (w > bw)
+    k.flags |= espn::kSkyFade;
+}
+
 void F1App::weather_frame_(int w, int64_t now, AppFrame &out) const {
   const F1Weather &x = this->weather_;
   const F1Units u = units();
@@ -1519,6 +1545,8 @@ void F1App::frame(int w, int h, int64_t now, AppFrame &out) const {
   }
   if (tall)
     this->tall_(s, w, now, out);
+  if (s == F1Screen::WEATHER)
+    this->weather_sky_(w, h, now, out);
   // The other cards' plain band under their words
   if (s != F1Screen::LIVE && s != F1Screen::LAST_RACE) {
     out.fills.insert(out.fills.begin(), AppFill{0, 0, 2, 8, 0x808080});
