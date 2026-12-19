@@ -138,6 +138,10 @@ Your team and settings stay through an update. See [Updates](/using/updates/).
 
 On an Apollo M-1, yes. The **Can it run DOOM?** button in Home Assistant starts Pulse Arcade, which plays the free Freedoom game on the panel with an Xbox controller. Holding the controller's **View** button for 2 seconds, or unplugging the panel, goes back to the scoreboard, with your settings as they were. See [Can it run DOOM?](/using/arcade/).
 
+:::note[Coming in the next release]
+You can also start it from the panel's device page, in the **Device** card, without Home Assistant. See [From the device page](/using/arcade/#from-the-device-page).
+:::
+
 ## Where do I get support?
 
 For your Apollo M-1 itself, like a hardware fault, a missing part or an order, contact Apollo Automation: email support@apolloautomation.com, or ask in Apollo Automation's [Discord community](https://discord.apolloautomation.com/) or [forum](https://forum.apolloautomation.com/). For a bug in the firmware, [open an issue on GitHub](https://github.com/ApolloAutomation/gameday-scoreboard-main/issues). See [Get support](/help/support/) for what to include.
