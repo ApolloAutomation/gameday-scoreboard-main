@@ -5499,14 +5499,16 @@ bool GamedayComponent::turns_tick_() {
   ::espn::Turns &t = this->turn_;
   if (!this->turns_on()) {
     t.why = ::espn::TurnWhy::OFF;
-    t.warm = -1;
+    t.warm = t.probe = -1;
     return false;
   }
   const ::espn::AppSlots &slots = ::espn::app_slots();
   const uint32_t now = millis();
   ::espn::TurnIn in;
   in.now = now;
-  in.parked = this->demo_playing_() || !this->clock_set_() || !this->board_ready_ || this->relayout_due_() ||
+  // The board's first read, but not a long outage
+  const bool board_wait = !this->board_ready_ && now - this->board_pending_ms_ < ::espn::kTurnBoardMs;
+  in.parked = this->demo_playing_() || !this->clock_set_() || board_wait || this->relayout_due_() ||
               !this->board_page_up_();
   const ::espn::SplitAt at =
       this->panels_ != nullptr ? ::espn::split_at(this->panels_->cols(), this->panels_->rows()) : ::espn::SplitAt::NONE;
@@ -6440,6 +6442,8 @@ __attribute__((noinline)) bool GamedayComponent::app_on_screen_(::espn::Display 
 bool GamedayComponent::app_night_(::espn::Display d) const {
   if (d == ::espn::Display::GAMEDAY)
     return false;
+  if (this->probing_(d, true))
+    return true;
   if (this->main_view_ == ::espn::MainView::CLOCK && this->main_display_() == d)
     return true;
   ::espn::Display a;
@@ -6641,11 +6645,11 @@ int GamedayComponent::start_app_job_(uint32_t now, uint32_t due) {
   const uint32_t espn_wait = this->espn_wait_left_();
   ::espn::app_env().espn_wait_ms = espn_wait;
   int held = 0;
-  // The display up next first, then in order
-  const int warm = this->turns_on() ? this->turn_.warm : -1;
-  for (int k = warm > 0 ? 0 : 1; k < ::espn::kDisplayCount; k++) {
-    const int i = k == 0 ? warm : k;
-    if (k != 0 && i == warm)
+  // The display up next, its retry, then in order
+  const int first[2] = {this->turns_on() ? this->turn_.warm : -1, this->turns_on() ? this->turn_.probe : -1};
+  for (int k = 0; k < 2 + ::espn::kDisplayCount; k++) {
+    const int i = k < 2 ? first[k] : k - 2;
+    if (i <= 0 || (k >= 2 && (i == first[0] || i == first[1])))
       continue;
     ::espn::App *a = slots.app[i];
     const ::espn::Display d = (::espn::Display) i;
@@ -7982,7 +7986,7 @@ void GamedayComponent::rebuild_state_(const UpdateFields *f) {
   if (this->turns_on()) {
     const ::espn::Turns &t = this->turn_;
     JsonObject tn = doc["turns_now"].to<JsonObject>();
-    tn["why"] = t.why == ::espn::TurnWhy::PARKED && this->board_page_up_() ? "run" : ::espn::turn_why_key(t.why);
+    tn["why"] = t.why == ::espn::TurnWhy::PARKED && this->board_page_up_() ? "wait" : ::espn::turn_why_key(t.why);
     if (t.next >= 0)
       tn["next"] = ::espn::display_key((::espn::Display) t.next);
     if (t.hold && doc_now != 0)

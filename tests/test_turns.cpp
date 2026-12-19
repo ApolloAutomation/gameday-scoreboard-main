@@ -178,10 +178,10 @@ void test_skips() {
   for (int i = 0; i < 29; i++) {
     p.ms += 1000;
     p.tick();
-    warmed = warmed || p.t.warm == 3;
-    TCHECK(p.t.warm == -1 || i >= 9, "no read ahead before the last 20 s (%d s)", i + 1);
+    warmed = warmed || p.t.probe == 3;
+    TCHECK(p.t.warm == -1 || (i >= 9 && p.t.warm == 4), "only the next reads ahead, in the last 20 s (%d s)", i + 1);
   }
-  TCHECK(warmed, "the unread Flight Tracker reads ahead of its turn");
+  TCHECK(warmed, "the unread Flight Tracker reads to join");
   TCHECK(p.until_move() == 1 && p.t.cur == 4, "still unread at the turn: skipped to Weather, not %d", p.t.cur);
   // Read in time: it gets its turn next lap
   p.in.ready |= bit(3);
@@ -204,10 +204,11 @@ void test_skips() {
   for (int i = 0; i < 80; i++) {
     n.ms += 1000;
     n.tick();
-    if (warm.empty() || warm.back() != '0' + n.t.warm)
-      warm += (char) ('0' + n.t.warm);
+    if (warm.empty() || warm.back() != '0' + n.t.probe)
+      warm += (char) ('0' + n.t.probe);
   }
-  TCHECK(warm.size() >= 4 && (warm.substr(0, 4) == "3737" || warm.substr(0, 4) == "7373"), "reads ahead take turns: %s",
+  // F1 and Weather, skipped, get a retry first
+  TCHECK(warm.find("3737") != std::string::npos || warm.find("7373") != std::string::npos, "reads ahead take turns: %s",
          warm.c_str());
   n.in.ready |= bit(7);
   n.in.unread = bit(3);
@@ -296,7 +297,7 @@ void test_hold() {
   turns_hold(e.t, 3, e.ms);
   e.run(60);
   TCHECK(e.t.cur == 3, "a pick with nothing to show still holds");
-  // Resume now
+  // Resume now: on at once
   turns_resume(e.t, e.ms);
   e.run(1);
   TCHECK(e.t.cur == 0, "resumed: on at once");
@@ -366,6 +367,110 @@ void test_warm() {
   TCHECK(s.t.warm == -1, "no read ahead for the Scoreboard");
 }
 
+// Seconds reading, and whether it has read
+struct Model {
+  int warm_s{0};
+  bool got{false};
+};
+
+void test_rejoin() {
+  // Skipped after failures, read again slowly, back once it answers
+  Panel p;
+  p.in.elig = bit(0) | bit(3) | bit(4);
+  p.in.ready = bit(0) | bit(4);
+  int windows = 0;
+  int8_t last = -1;
+  for (int i = 0; i < 1200; i++) {
+    p.ms += 1000;
+    p.tick();
+    if (p.t.probe == 3 && last != 3)
+      windows++;
+    last = p.t.probe;
+  }
+  const int gap = (int) (kTurnProbeMs / 1000);
+  TCHECK(windows >= 1200 / gap - 1 && windows <= 1200 / gap + 1,
+         "a skipped display gets a retry every 2 min: %d in 20 min", windows);
+  p.in.ready |= bit(3);
+  bool saw = false;
+  for (int i = 0; i < 200 && !saw; i++) {
+    p.ms += 1000;
+    p.tick();
+    saw = p.t.cur == 3;
+  }
+  TCHECK(saw, "the Flight Tracker is up again");
+  // A display that never answers can't starve the rest
+  Panel q;
+  q.in.elig = bit(0) | bit(1) | bit(2) | bit(3) | bit(4);
+  q.in.ready = 1;
+  q.in.unread = bit(1) | bit(2) | bit(3) | bit(4);
+  Model m[5];
+  for (int i = 0; i < 600; i++) {
+    q.ms += 1000;
+    q.tick();
+    for (int d = 2; d <= 4; d++) {
+      if (q.t.probe == d || q.t.warm == d || q.t.cur == d)
+        m[d].warm_s++;
+      if (!m[d].got && m[d].warm_s >= 10) {
+        m[d].got = true;
+        q.in.unread &= (uint16_t) ~bit(d);
+        q.in.ready |= bit(d);
+      }
+    }
+  }
+  TCHECK(m[2].got && m[3].got && m[4].got, "F1 unread for good, the others still read: %d %d %d", m[2].got, m[3].got,
+         m[4].got);
+  // An unread one never answering: a skipped one still retries
+  Panel w;
+  w.in.elig = bit(0) | bit(2) | bit(3);
+  w.in.unread = bit(2);
+  int retries = 0;
+  for (int i = 0; i < 600; i++) {
+    w.ms += 1000;
+    w.tick();
+    retries += w.t.probe == 3;
+  }
+  TCHECK(retries >= 80, "the skipped Flight Tracker still gets its windows: %d s", retries);
+  // Off or dim: unlit ones read, so planes light it
+  Panel d;
+  d.in.elig = bit(0) | bit(3) | bit(4);
+  d.in.ready = bit(0) | bit(4);
+  d.in.unread = 0;
+  d.in.dim = true;
+  int flights = 0;
+  for (int i = 0; i < 600; i++) {
+    d.ms += 1000;
+    d.tick();
+    flights += d.t.probe == 3;
+  }
+  TCHECK(d.t.why == TurnWhy::DIM && flights >= 250, "under Off or dim the Flight Tracker still reads: %d s", flights);
+  // A live game: no retries, the board reads first
+  Panel l;
+  l.in.elig = bit(0) | bit(3) | bit(4);
+  l.in.ready = bit(0) | bit(4);
+  l.in.unread = bit(3);
+  l.in.live = true;
+  for (int i = 0; i < 100; i++) {
+    l.ms += 1000;
+    l.tick();
+    TCHECK(l.t.probe == -1 && l.t.warm == -1, "no reads ahead during a game");
+  }
+  // Resume now says run at once
+  Panel r;
+  r.in.elig = r.in.ready = bit(0) | bit(4);
+  turns_hold(r.t, 4, r.ms);
+  turns_resume(r.t, r.ms);
+  TCHECK(r.t.why == TurnWhy::RUN && !r.t.hold, "resumed: run before the next step");
+  // Parked: no reads ahead either
+  Panel k;
+  k.in.elig = bit(0) | bit(3);
+  k.in.unread = bit(3);
+  k.run(5);
+  TCHECK(k.t.probe == 3, "unread reads to join");
+  k.in.parked = true;
+  k.run(1);
+  TCHECK(k.t.probe == -1, "parked: none");
+}
+
 void test_area() {
   const uint16_t have = 0xFF;
   TCHECK(turn_eligible(0xFF, have, SplitShow::OFF, false, SplitAt::NONE) == 0xFF, "all of them");
@@ -412,6 +517,7 @@ int run_turns_tests(int &total_checks) {
   test_parked();
   test_warm();
   test_area();
+  test_rejoin();
   test_keys();
   printf("rotate displays: %d checks, %d failures\n", checks, failures);
   total_checks += checks;

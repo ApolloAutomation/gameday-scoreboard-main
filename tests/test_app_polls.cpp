@@ -602,6 +602,95 @@ void rotation_check(const char *name, espn::App &always, espn::App &turns, int64
   QCHECK(content_now(turns, rot) == espn::AppContent::READY, "%s: nothing to show after an hour in rotation", name);
 }
 
+// Retry windows: 20 s of every 120 s, the outage first
+void rejoin_check(const char *name, espn::App &a, int64_t at, uint32_t out_s, const Net &net) {
+  a.shown(false);
+  Run r;
+  r.a = &a;
+  r.on = false;
+  r.lap = espn::kTurnProbeMs / 1000;
+  r.window = espn::kTurnWarmMs / 1000;
+  r.epoch0 = at;
+  r.go(out_s + 2 * kHour, [&](const espn::AppRequest &q, int64_t n) {
+    return n - at < (int64_t) out_s ? fail(0, 5000) : net(q, n);
+  });
+  QCHECK(content_now(a, r) == espn::AppContent::READY, "%s: back after the outage", name);
+}
+
+void test_rejoin() {
+  Net weather = [](const espn::AppRequest &r, int64_t) {
+    if (has(r.url, "air-quality"))
+      return file("weather_aq_tahoe.json");
+    if (has(r.url, "api.open-meteo.com"))
+      return file("weather_om_tahoe.json");
+    if (has(r.url, "weather.gov"))
+      return file("weather_nws_tahoe.json");
+    if (has(r.url, "api.met.no"))
+      return file("met_vegas.json");
+    return file("weather_rainviewer.json");
+  };
+  {
+    wx::WeatherApp w;
+    rejoin_check("Weather", w, 1794630600, 4 * kHour, weather);
+  }
+  {
+    flights::FlightsApp f;
+    f.setup();
+    f.set("flyhome", "40.71,-74.01");
+    const int64_t at = 1794457500;
+    const std::string fr24 = slurp("fixtures/flights_fr24_nyc.json");
+    rejoin_check("Flight Tracker", f, at, 10 * kMinute, [&](const espn::AppRequest &r, int64_t n) {
+      Answer x;
+      if (has(r.url, "flightradar24"))
+        x.body = fr24_at(fr24, n - at);
+      else if (has(r.url, "adsb.im"))
+        x.body = "[]";
+      else if (has(r.url, "adsbdb"))
+        x.status = 404;
+      else
+        x.body = "{\"photos\":[]}";
+      return x;
+    });
+  }
+  {
+    espn::MarketsApp m;
+    m.setup();
+    rejoin_check("Stocks & Crypto", m, 1794456439, 10, [](const espn::AppRequest &r, int64_t) {
+      return has(r.url, "yahoo") ? file("markets_yahoo_spark.json") : file("markets_kraken_ticker.json");
+    });
+  }
+  {
+    espn::GolfApp g;
+    rejoin_check("Golf", g, 1794020400, 30 * kMinute, [](const espn::AppRequest &r, int64_t) {
+      return has(r.url, "scoreboard/header") ? file("golf_header_lpga_live.json") : file("golf_calendar_pga_2026.json");
+    });
+  }
+  // Nothing on: still unread until the follow-up read
+  {
+    espn::F1App f;
+    f.shown(true);
+    Run r;
+    r.a = &f;
+    r.epoch0 = 1796342400;
+    r.go(20, [](const espn::AppRequest &q, int64_t) {
+      return has(q.url, "scoreboard/header") ? file("racing_header_none.json") : fail(500);
+    });
+    QCHECK(r.count("site.api.espn.com", 0, 20) >= 1 && f.content(r.epoch()) == espn::AppContent::UNREAD,
+           "F1 off season: unread until next.json is read");
+  }
+  {
+    espn::GolfApp g;
+    g.shown(true);
+    Run r;
+    r.a = &g;
+    r.epoch0 = 1794020400;
+    r.go(20, [](const espn::AppRequest &q, int64_t) {
+      return has(q.url, "scoreboard/header") ? file("golf_header_none.json") : fail(500);
+    });
+    QCHECK(g.content(r.epoch()) == espn::AppContent::UNREAD, "Golf off week: unread until the calendar is read");
+  }
+}
+
 void test_rotation() {
   Net weather = [](const espn::AppRequest &r, int64_t) {
     if (has(r.url, "air-quality"))
@@ -770,6 +859,7 @@ void test_rotation() {
     r.go(kHour, [](const espn::AppRequest &, int64_t) { return fail(0, 10000); });
     QCHECK(g.content(r.epoch()) == espn::AppContent::NONE, "Golf failing: skipped");
   }
+  test_rejoin();
 }
 
 }  // namespace

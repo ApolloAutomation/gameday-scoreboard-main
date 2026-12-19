@@ -675,8 +675,12 @@ AppContent F1App::content(int64_t now) const {
   F1Screen s[8];
   if (this->rotation(now, s, 8) > 0)
     return AppContent::READY;
-  return this->ok_[(int) Read::HEADER] == 0 && this->ok_[(int) Read::NEXT] == 0 ? AppContent::UNREAD
-                                                                                 : AppContent::NONE;
+  // Each first read, until its host fails three times
+  const F1Host &jolpica = this->host_[HOST_JOLPICA];
+  const bool head = this->ok_[(int) Read::HEADER] == 0 && this->host_[HOST_ESPN].fails < 3;
+  const bool next = this->ok_[(int) Read::NEXT] == 0 && !jolpica.backup() && jolpica.fails < 3;
+  const bool cal = jolpica.backup() && this->last_[(int) Read::CALENDAR] == 0 && this->due_(Read::CALENDAR, now) != kNever;
+  return head || next || cal ? AppContent::UNREAD : AppContent::NONE;
 }
 
 bool F1App::busy(int64_t now) const {

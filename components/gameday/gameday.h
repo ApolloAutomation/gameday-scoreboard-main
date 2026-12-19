@@ -1424,7 +1424,11 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool board_page_up_() const;
   // On screen, or reading ahead of its turn
   bool app_reading_(::espn::Display d) const {
-    return this->app_on_screen_(d) || (this->turns_on() && (int) d == this->turn_.warm);
+    return this->app_on_screen_(d) || (this->turns_on() && ((int) d == this->turn_.warm || this->probing_(d, false)));
+  }
+  // Rotation's retry read, by day or night cadence
+  bool probing_(::espn::Display d, bool night) const {
+    return this->turns_on() && (int) d == this->turn_.probe && this->idle_.night == night;
   }
   bool app_busy_(::espn::Display d) const;
   bool app_lit_(::espn::Display d) const;

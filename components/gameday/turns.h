@@ -45,13 +45,15 @@ inline int turn_next(uint16_t m, int d) {
 
 // Memory only: where the rotation is.
 struct Turns {
-  int8_t cur{0};    // the display on the main board
-  int8_t back{-1};  // a live game came during its turn
-  int8_t warm{-1};  // reading ahead of its turn
-  int8_t next{-1};  // up after cur; -1 none
+  int8_t cur{0};      // the display on the main board
+  int8_t back{-1};    // a live game came during its turn
+  int8_t warm{-1};    // up next, reading ahead of its turn
+  int8_t next{-1};    // up after cur; -1 none
+  int8_t probe{-1};   // unread or skipped, reading to rejoin
+  int8_t probed{-1};  // the last probe, for taking turns
   TurnWhy why{TurnWhy::OFF};
   bool hold{false};
-  uint32_t since_ms{0}, hold_ms{0}, warm_ms{0};
+  uint32_t since_ms{0}, hold_ms{0}, probe_ms{0}, none_ms{0};
 };
 
 // Each second's view of the displays, bit per Display.
@@ -78,17 +80,41 @@ inline void turns_hold(Turns &t, int d, uint32_t now) {
 
 // Due at once: a hold ended, or a live game
 constexpr uint32_t kTurnDue = 0x40000000u;
+// A skipped display's retry: one every 2 minutes
+constexpr uint32_t kTurnProbeMs = 120000;
+// Board's first read parks the rotation, this long
+constexpr uint32_t kTurnBoardMs = 30000;
 
 // Rotation goes on now, after a hold.
 inline void turns_resume(Turns &t, uint32_t now) {
   t.hold = false;
   t.since_ms = now - kTurnDue;
+  t.why = TurnWhy::RUN;
 }
 
 // The state document's word; parked is "page" there.
 inline const char *turn_why_key(TurnWhy w) {
   static const char *const kKeys[] = {"off", "run", "live", "hold", "night", "dim", "page", "none"};
   return kKeys[(int) w];
+}
+
+// Unread ones take turns back to back; skipped ones slowly.
+inline void turns_probe(Turns &t, const TurnIn &in, uint16_t cand) {
+  const bool quiet = in.night || in.dim;
+  const uint16_t mine = (uint16_t) ~(1u | (1u << t.cur) | (t.warm > 0 ? 1u << t.warm : 0u));
+  const uint16_t u = in.elig & in.unread & mine;
+  const uint16_t rest = in.elig & ~(quiet ? cand : in.ready) & mine & ~u;
+  if (t.probe > 0 && (((u | rest) >> t.probe) & 1) && in.now - t.probe_ms < kTurnWarmMs)
+    return;
+  if (t.probe > 0)
+    t.probed = t.probe;
+  // Skipped ones every 2 minutes, or always when quiet
+  const bool slow = rest != 0 && (quiet || in.now - t.none_ms >= kTurnProbeMs);
+  const uint16_t pool = slow ? rest : u;
+  t.probe = (int8_t) (pool == 0 ? -1 : turn_next(pool, t.probed));
+  t.probe_ms = in.now;
+  if (slow)
+    t.none_ms = in.now;
 }
 
 // One second's step; true when cur changed.
@@ -100,14 +126,16 @@ inline bool turns_step(Turns &t, const TurnIn &in, uint16_t secs) {
   };
   const bool quiet = in.night || in.dim;
   const uint16_t cand = in.elig & in.ready & (quiet ? in.active : 0xFFFF);
-  auto warm_of = [&](uint16_t pool) {
-    const int w = turn_next((uint16_t) (pool & ~(1u << t.cur)), t.cur);
+  // The display that goes next, never the Scoreboard
+  auto warm_next = [&]() {
+    const int w = turn_next((uint16_t) (cand & ~(1u << t.cur)), t.cur);
     return (int8_t) (w <= 0 ? -1 : w);
   };
   t.next = -1;
+  if (in.parked || in.live)
+    t.warm = t.probe = -1;
   if (in.parked) {
     t.why = TurnWhy::PARKED;
-    t.warm = -1;
     t.since_ms = in.now;
     return false;
   }
@@ -117,14 +145,15 @@ inline bool turns_step(Turns &t, const TurnIn &in, uint16_t secs) {
     if (held < kTurnHoldMs) {
       t.why = TurnWhy::HOLD;
       t.since_ms = in.now;
-      t.warm = held + kTurnWarmMs >= kTurnHoldMs ? warm_of(quiet ? cand : in.elig & (in.ready | in.unread)) : -1;
+      t.warm = held + kTurnWarmMs >= kTurnHoldMs ? warm_next() : -1;
+      if (!in.live)
+        turns_probe(t, in, cand);
       return false;
     }
     turns_resume(t, in.now);
   }
   if (in.live) {
     t.why = TurnWhy::LIVE;
-    t.warm = -1;
     if (t.back < 0)
       t.back = t.cur;
     if (t.cur != 0 && !in.anim)
@@ -136,25 +165,17 @@ inline bool turns_step(Turns &t, const TurnIn &in, uint16_t secs) {
     t.since_ms = in.now - kTurnDue;
   }
   if (cand == 0) {
-    t.back = -1;
+    t.back = t.warm = -1;
     if (quiet) {
       // The clock or the dim panel, as today
       t.why = in.night ? TurnWhy::NIGHT : TurnWhy::DIM;
-      t.warm = -1;
       t.since_ms = in.now;
-      return false;
+    } else {
+      t.why = TurnWhy::NONE;
+      if (t.cur != 0 && !in.anim)
+        go(0);
     }
-    t.why = TurnWhy::NONE;
-    if (t.cur != 0 && !in.anim)
-      go(0);
-    // One unread display reads at a time
-    const uint16_t u = in.elig & in.unread & ~1u;
-    if (u == 0) {
-      t.warm = -1;
-    } else if (t.warm < 0 || !((u >> t.warm) & 1) || in.now - t.warm_ms >= kTurnWarmMs) {
-      t.warm = (int8_t) turn_next(u, t.warm < 0 ? 0 : t.warm);
-      t.warm_ms = in.now;
-    }
+    turns_probe(t, in, cand);
     return t.cur != was;
   }
   t.why = in.dim ? TurnWhy::DIM : TurnWhy::RUN;
@@ -165,12 +186,12 @@ inline bool turns_step(Turns &t, const TurnIn &in, uint16_t secs) {
   if (on_for >= dwell && !in.anim) {
     go(turn_next(cand, from));
     t.back = t.warm = -1;
-    t.next = (int8_t) turn_next(cand, t.cur);
-    return t.cur != was;
+  } else {
+    t.warm = on_for + kTurnWarmMs >= dwell ? warm_next() : -1;
   }
   t.next = (int8_t) turn_next(cand, t.cur);
-  t.warm = on_for + kTurnWarmMs >= dwell ? warm_of(quiet ? cand : in.elig & (in.ready | in.unread)) : -1;
-  return false;
+  turns_probe(t, in, cand);
+  return t.cur != was;
 }
 
 }  // namespace espn
