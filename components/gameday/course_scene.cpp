@@ -581,15 +581,75 @@ void draw_wave(Px565 &p, const Scene &sc, const Geo &G, uint32_t t) {
 int win_car_x(const Geo &G) { return (G.w - car_w(G)) / 2 - 2 * G.cs; }
 
 constexpr uint32_t kBurnMs = 2600, kPuffEvery = 110, kPuffLife = 1000;
+constexpr int kDonuts = 2;
+
+// The stock car's donuts: its spin at t
+struct Spin {
+  int cx, y;  // its middle, its bottom row
+  int w;      // its drawn width
+  bool left;  // faces left
+  int far;    // 0 near to 256 far
+};
+
+Spin spin_at(const Geo &G, uint32_t t) {
+  const int cw = car_w(G), cs = G.cs;
+  const float a = -kTau / 4 + kTau * kDonuts * ease_io(phase(t, 0, kBurnMs));
+  const float sx = sinf(a), cx = cosf(a);
+  const int mid = (G.near + G.far) / 2, ry = (G.near - G.far) / 2;
+  Spin S{};
+  S.cx = win_car_x(G) + cw / 2 + (int) lroundf(4 * cs * cx);
+  S.y = mid - (int) lroundf(ry * sx);
+  // Side on at the near and far points, end on between
+  const int end = 6 * cs;
+  S.w = end + (int) lroundf((cw - end) * fabsf(sx));
+  S.left = sx > 0;
+  S.far = (int) lroundf(128 * (1 + sx));
+  return S;
+}
+
+PxBox spin_box(const Geo &G, uint32_t t) {
+  const Spin S = spin_at(G, t);
+  const int h = car_h(G);
+  return box_of(S.cx - S.w / 2, S.y - h + G.cs, S.w, h);
+}
+
+// The side sprite squeezed to w columns
+void draw_spin(Px565 &p, const Geo &G, uint32_t t, uint32_t body) {
+  const Spin S = spin_at(G, t);
+  const Sprite &sp = car_spr(G)[(t / 50) & 1];
+  uint16_t pal[16];
+  car_pal(pal, mixc(body, 0, S.far / 5));
+  const int cs = G.cs, x0 = S.cx - S.w / 2, top = S.y - sp.ay * cs;
+  for (int dx = 0; dx < S.w; dx++) {
+    int sx = dx * sp.w / S.w;
+    if (S.left)
+      sx = sp.w - 1 - sx;
+    for (int sy = 0; sy < sp.h; sy++) {
+      const int i = sy * sp.w + sx;
+      const uint8_t v = (sp.px[i >> 1] >> ((i & 1) ? 0 : 4)) & 15;
+      if (v != 0)
+        p.fill(x0 + dx, top + sy * cs, 1, cs, pal[v]);
+    }
+  }
+}
+
 // Puff i at t: false while unborn or gone
 bool puff_at(const Geo &G, uint32_t t, int i, int &x, int &y, int &r, int &fade) {
   const uint32_t born = (uint32_t) i * kPuffEvery;
   if (born >= kBurnMs || t < born || t >= born + kPuffLife)
     return false;
   const int cs = G.cs, age = (int) (t - born);
-  const int wx = win_car_x(G) + 3 * cs;
-  x = wx - age * 16 * cs / (int) kPuffLife - (i % 3) * cs;
-  y = G.near - cs - age * 7 * cs / (int) kPuffLife - (i % 2) * cs;
+  if (G.open) {
+    const int wx = win_car_x(G) + 3 * cs;
+    x = wx - age * 16 * cs / (int) kPuffLife - (i % 3) * cs;
+    y = G.near - cs - age * 7 * cs / (int) kPuffLife - (i % 2) * cs;
+  } else {
+    // From the rear wheels as it spins
+    const Spin S = spin_at(G, born);
+    const int back = S.w / 2 - 2 * cs;
+    x = S.cx + (S.left ? back : -back) + ((i % 3) - 1) * cs;
+    y = S.y - cs - age * 6 * cs / (int) kPuffLife - (i % 2) * cs;
+  }
   r = cs + age * 2 * cs / (int) kPuffLife;
   fade = age * 256 / (int) kPuffLife;
   return true;
@@ -772,7 +832,7 @@ int course_boxes(const Scene &sc, uint32_t t, PxBox *out) {
     case AnimKind::RACE_WIN: {
       out[n++] = checker_box(G);
       if (t < kBurnMs + 60)
-        out[n++] = car_box(G, win_car_x(G), G.near);
+        out[n++] = G.open ? car_box(G, win_car_x(G), G.near) : spin_box(G, t);
       out[n++] = smoke_box(G, t);
       for (int k = 0; k < clusters(G) && n < kSceneBoxes; k++)
         out[n++] = cluster_box(G, t, k);
@@ -881,7 +941,10 @@ void course_draw(Px565 &p, const Scene &sc, uint32_t t) {
     case AnimKind::RACE_WIN: {
       draw_checker(p, G, t);
       draw_smoke(p, sc, G, t);
-      draw_car(p, G, win_car_x(G), G.near, lead_rgb(sc, kCarWin), t < kBurnMs ? (int) (t / 50) : 0);
+      if (G.open)
+        draw_car(p, G, win_car_x(G), G.near, lead_rgb(sc, kCarWin), t < kBurnMs ? (int) (t / 50) : 0);
+      else
+        draw_spin(p, G, std::min(t, kBurnMs), lead_rgb(sc, kCarWin));
       draw_confetti(p, G, t);
       break;
     }
@@ -945,11 +1008,18 @@ CoursePose course_pose(const Scene &sc, uint32_t t) {
       r.x2 = (int16_t) xa;
       break;
     }
-    case AnimKind::RACE_WIN:
+    case AnimKind::RACE_WIN: {
       r.shown = true;
       r.x = (int16_t) win_car_x(G);
       r.y = (int16_t) G.near;
+      if (!G.open) {
+        const Spin S = spin_at(G, std::min(t, kBurnMs));
+        r.x = (int16_t) (S.cx - S.w / 2);
+        r.y = (int16_t) S.y;
+        r.x2 = (int16_t) (S.cx + S.w / 2);
+      }
       break;
+    }
     case AnimKind::RACE_START: {
       int xa, xb;
       start_cars(G, t, xa, xb);

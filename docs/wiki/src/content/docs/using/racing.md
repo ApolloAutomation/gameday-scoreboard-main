@@ -141,6 +141,12 @@ While NASCAR is on the main board during a race, these moments play a short pixe
 
 A new leader plays at most once every 90 seconds after the last one that played, and a green flag at most once every 90 seconds; a red flag and the winner always play. Each lasts 3 to just over 4 seconds, then the card comes back. The new leader's car and the winner's car are drawn in their maker's color: Chevrolet gold, Ford blue, Toyota red. They carry no numbers or paint schemes. ESPN doesn't say when NASCAR is under caution, so there's no caution scene during a race.
 
+:::note[Coming in the next release]
+- **A caution.** A yellow flag waves when ESPN reports the race under caution, under **CAUTION** and the lap, then the green flag with the lap when it goes green again. A yellow and a green flag each play at most once every 90 seconds. While the caution lasts the lap band turns yellow, the cars on the track bunch up and slow down, and the ticker adds "yellow flag". ESPN hasn't been seen reporting NASCAR cautions yet, so a race may pass without one.
+- **The winner** does donuts: the winning car spins two tight circles in a cloud of tire smoke beside the waving checkered flag, then stops facing the line as the confetti falls.
+- **Try it** adds **Yellow flag**.
+:::
+
 <figure class="panel-shot" data-panel="128x64">
 
 ![NASCAR new leader animation on a 128x64 panel](../../../assets/panel/nascar-anim-pass-128x64.gif)

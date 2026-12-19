@@ -127,6 +127,12 @@ void test_nascar_detector() {
   ACHECK(nascar_cue(view(1, 3), fin, 3, &c) == AnimKind::RACE_WIN && c.say == "WINNER!" && c.score == "FASTEST", "win");
   ACHECK(nascar_cue(fin, fin, 4, nullptr) == AnimKind::NONE, "final again");
   ACHECK(nascar_cue(view(2, 4), fin, 4, nullptr) == AnimKind::RACE_WIN, "the winner a read after the final");
+  CueView yel = view(1, 3);
+  yel.flag = 'Y';
+  yel.lap = 88;
+  ACHECK(nascar_cue(view(1, 3), yel, 3, &c) == AnimKind::RACE_FLAG && c.say == "CAUTION" && c.args.dist == kWaveYellow &&
+             c.score == "LAP 88" && !(c.args.flags & kAnimOpen),
+         "caution: %s", c.score.c_str());
 }
 
 // F1's and NASCAR's starts, flags and colors
@@ -451,6 +457,22 @@ void test_course_scenes() {
         if (k == AnimKind::GOLF_WIN)
           ACHECK(end.shown && end.y >= 13 * sc.g.s && end.x >= 0, "%s %dx%d: the cup clear of the caption", play.play,
                  w, h);
+        // The stock car's donuts: round, then back
+        if (k == AnimKind::RACE_WIN && !(sc.args.flags & kAnimOpen)) {
+          const CoursePose start = course_pose(sc, 0);
+          int lo = start.x, hi = start.x, narrow = start.x2 - start.x, top = start.y;
+          for (uint32_t ms = 0; ms <= scene_ms(k); ms += 20) {
+            const CoursePose q = course_pose(sc, ms);
+            lo = std::min<int>(lo, q.x);
+            hi = std::max<int>(hi, q.x);
+            narrow = std::min<int>(narrow, q.x2 - q.x);
+            top = std::min<int>(top, q.y);
+          }
+          ACHECK(end.x == start.x && end.y == start.y && end.x2 == start.x2, "%s %dx%d: ends where it began", play.play,
+                 w, h);
+          ACHECK(hi > lo && narrow < start.x2 - start.x && top < start.y, "%s %dx%d: it spins",
+                 play.play, w, h);
+        }
         if (k == AnimKind::RACE_PASS) {
           const CoursePose start = course_pose(sc, 0);
           ACHECK(start.x < start.x2 && end.x > end.x2 && end.y == start.y, "%s %dx%d: the pass", play.play, w, h);

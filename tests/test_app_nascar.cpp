@@ -36,7 +36,8 @@ const uint32_t kDillon = 4511;  // P22, two laps down
 const uint32_t kByron = 4721;   // the winner, P1
 
 // The Martinsville final as if lap of laps were running.
-std::string live_body(int lap, const char *name = "STATUS_IN_PROGRESS", const char *state = "in") {
+std::string live_body(int lap, const char *name = "STATUS_IN_PROGRESS", const char *state = "in",
+                      const char *flag = nullptr) {
   JsonDocument doc;
   deserializeJson(doc, slurp("fixtures/racing_header_nascar_final.json"));
   JsonObject ev = doc["sports"][0]["leagues"][0]["events"][0];
@@ -47,6 +48,8 @@ std::string live_body(int lap, const char *name = "STATUS_IN_PROGRESS", const ch
   type["state"] = state;
   type["completed"] = false;
   type["shortDetail"] = "Lap " + std::to_string(lap);
+  if (flag != nullptr)
+    ev["fullStatus"]["flag"] = flag;
   for (JsonObject c : ev["competitors"].as<JsonArray>())
     c["winner"] = false;
   std::string out;
@@ -355,6 +358,29 @@ void test_cues() {
   hold.bodies["scoreboard/header"] = live_body(1);
   settle(b, at("2026-11-01T19:07:00Z"), hold);
   NCHECK(b.cue(c) && c.say == "GREEN FLAG", "then the green flag");
+  // A caution from ESPN, then green again
+  NascarApp y;
+  Net cn = nascar_net(live_body(143));
+  settle(y, at("2026-11-01T19:30:00Z"), cn);
+  y.cue(c);
+  cn.bodies["scoreboard/header"] = live_body(144, "STATUS_IN_PROGRESS", "in", "YELLOW");
+  settle(y, at("2026-11-01T19:32:00Z"), cn);
+  NCHECK(y.snap().race.flag == 'Y' && y.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveYellow &&
+             c.say == "CAUTION" && c.score == "LAP 144" && !(c.args.flags & kAnimOpen),
+         "the caution: %s", c.score.c_str());
+  AppFrame yf;
+  y.frame(128, 64, at("2026-11-01T19:32:10Z"), yf);
+  bool yellow = false;
+  for (const AppFill &fl : yf.fills)
+    yellow = yellow || (fl.y == 0 && fl.color == race_band_look(kTrackYellow, true).fill);
+  NCHECK((yf.sky.race & kTrackState) == kTrackYellow && yellow, "a yellow band and a slow track: %d", yf.sky.race);
+  cn.bodies["scoreboard/header"] = live_body(150);
+  settle(y, at("2026-11-01T19:36:00Z"), cn);
+  NCHECK(y.snap().race.flag == 0 && y.cue(c) && c.say == "GREEN FLAG" && c.args.dist == kWaveGreen, "green again");
+  // A red flag still comes from the hold
+  cn.bodies["scoreboard/header"] = live_body(151, "STATUS_IN_PROGRESS", "in", "RED");
+  settle(y, at("2026-11-01T19:40:00Z"), cn);
+  NCHECK(y.snap().race.flag == 0 && !y.cue(c), "ESPN's red alone: no cue");
 }
 
 // Board team NASCAR too: one header read per poll.

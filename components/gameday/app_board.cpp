@@ -1424,8 +1424,9 @@ void NascarApp::header_take_(int64_t /*now*/) {
     this->snap_ = std::move(this->p_snap_);
   else
     this->snap_.clear();
-  // NASCAR's flag field is unproven: lap words only
-  this->snap_.race.flag = 0;
+  // A caution from ESPN; red comes from the hold
+  if (this->snap_.race.flag != 'Y')
+    this->snap_.race.flag = 0;
   for (size_t k = 0; k < kFollowMax; k++) {
     this->ext_.follow[k] = this->p_ext_.follow[k];
     this->ext_.follow_x[k] = this->p_ext_.follow_x[k];
@@ -1626,6 +1627,8 @@ void NascarApp::band_(LbCard c, int w, int h, AppFrame &out) const {
 
 static uint8_t nascar_state(const GameSnapshot &s) {
   const RacePhase p = s.race.phase;
+  if (p == RacePhase::LIVE && s.race.flag == 'Y')
+    return kTrackYellow;
   return p == RacePhase::FINAL ? kTrackDone : p == RacePhase::BREAK ? kTrackRed : kTrackGreen;
 }
 
@@ -1809,7 +1812,7 @@ CueView NascarApp::cue_view_() const {
   v.start = (uint32_t) g.session_start;
   // Stopped after the start: a red flag
   v.held = race_held(g.status);
-  v.flag = v.held && v.lap > 0 ? 'R' : 0;
+  v.flag = v.held && v.lap > 0 ? 'R' : g.flag == 'Y' ? 'Y' : 0;
   if (!g.rows.empty() && g.rows[0].place == 1)
     cue_row(v.lead, this->ext_.rows_x[0].id, g.rows[0], this->ext_.rows_x[0].make);
   for (size_t i = 0; i < g.rows.size() && i < kRaceRows; i++)
