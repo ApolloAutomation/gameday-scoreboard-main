@@ -3,7 +3,8 @@
 //   GET  /gameday/state           one JSON document with the game and every setting
 //   POST /gameday/set?key=value   change settings (team=nfl:6, mode=1, fav2=ncaa:333, tz=3 ...)
 //   POST /gameday/action?do=name  refresh, power_ok (clears the brownout cap), anim&play=pass|run|fg|two|hr|soccer|hockey
-//                                 or golflead|golfbirdie|golfwin|nascarpass|nascarwin
+//                                 or golflead|golfbirdie|golfwin|nascarpass|nascarwin,
+//                                 arcade (starts Pulse Arcade; 409 busy|updating|unconfirmed)
 // The ESPHome event stream (/events) still carries the entities that stay
 // for Home Assistant (Power, Brightness, Firmware, WizMote...) and its
 // "Game Status" event, sent on every board update, is the cue to re-read the
@@ -130,12 +131,14 @@
   // Each card's animations, and their samples
   const ANIM_HINTS = {
     golf: "A ball flies to the pin when the lead changes, a putt drops when a golfer you follow makes a birdie or better, and a trophy rises for the winner, each across the whole panel. Between them a green with a waving flag fills the room the cards leave. They play only while Golf is on the main board, never over a live game in the second area, and hold still in the night hours and while the panel is off or dim.",
-    nascar: "A car takes the lead on the straightaway when the leader changes, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. Between them cars draft round an oval in the room the cards leave. They play only while NASCAR is on the main board, in the night hours only while a race keeps it there, never over a live game in the second area or while the panel is off or dim. The oval holds still in the night hours and while the panel is off or dim.",
+    nascar: "A green flag waves as the race starts and a red flag when it stops, a car takes the lead on the straightaway when the leader changes, in its maker's color, and the winner's car does a burnout under confetti and a checkered flag, each across the whole panel. They play only while NASCAR is on the main board, in the night hours only while a race keeps it there, never over a live game in the second area or while the panel is off or dim. While a race runs, a drawing of its track sits beside the running order, with the leading cars going round in order, colored by maker: Chevrolet gold, Ford blue, Toyota red. It shows the order, not where each car really is, and holds still in the night hours and while the panel is off or dim. Off: the full table and no track.",
   };
   const ANIM_TRIES = {
     golf: [["golflead", "New leader"], ["golfbirdie", "Birdie"], ["golfwin", "Winner"]],
-    nascar: [["nascarpass", "New leader"], ["nascarwin", "Winner"]],
+    nascar: [["nascarpass", "New leader"], ["nascarwin", "Winner"], ["flaggreen", "Green flag"], ["flagred", "Red flag"]],
+    f1: [["f1start", "Lights out"], ["f1pass", "New leader"], ["f1win", "Winner"], ["flagyellow", "Yellow flag"], ["flagred", "Red flag"], ["flaggreen", "Green flag"]],
   };
+  const tryRow = (k) => `<div class="ctl drop"><label>Try it<small>Plays a sample now on the Scoreboard page, its name line marked SAMPLE, then the panel goes back to what it showed.</small></label><span class="trybtns">${ANIM_TRIES[k].map(([p, n]) => `<button class="btn" data-anim="${p}">${n}</button>`).join("")}</span></div>`;
   // The Golf and NASCAR cards share one layout
   const boardCard = (k, title, about, extra, who, find, team) => `
       <details class="card boardcard" id="${k}Card" hidden>
@@ -146,7 +149,7 @@
         <div class="ctl" id="${k}AreaRow" hidden><label>Second area<small id="${k}AreaHint"></small></label><button class="btn" id="${k}Area">Show there</button></div>
         ${extra}
         <div class="ctl"><label>Animations<small>${ANIM_HINTS[k]}</small></label><button class="sw" id="${k}Anim" aria-label="${title} animations"></button></div>
-        <div class="ctl drop"><label>Try it<small>Plays a sample now on the Scoreboard page, its name line marked SAMPLE, then the panel goes back to what it showed.</small></label><span class="trybtns">${ANIM_TRIES[k].map(([p, n]) => `<button class="btn" data-anim="${p}">${n}</button>`).join("")}</span></div>
+        ${tryRow(k)}
         <div class="sub">${who}</div>
         <div class="chips follows" id="${k}Chips"></div>
         <div class="ctl"><label for="${k}Find">${find}<small id="${k}FindHint"></small></label></div>
@@ -206,6 +209,8 @@
         <div class="dispbtns" id="dispBtns" role="group" aria-labelledby="onPanelTitle"></div>
         <p class="hint" id="onPanelNow" role="status"></p>
         <p class="hint" id="onPanelMore" hidden></p>
+        <div class="ctl" id="turnRow" hidden><label>Rotate displays<small>The panel moves from one display to the next by itself. A live game you follow takes the panel until it's over, and a display with nothing to show is skipped.</small></label><button class="sw" data-set="turns" aria-label="Rotate displays"></button></div>
+        <div class="turnlist" id="turnList" role="group" aria-label="Displays in the rotation" hidden></div>
       </div>
       <div class="qcols">
         <div class="qcol">
@@ -296,6 +301,12 @@
         "Golfers you follow", "Find a golfer", "Want golf as your team instead, with the scoreboard's ticker? Use Change team, then the Golf tab.")}
       ${boardCard("nascar", "NASCAR", "The NASCAR Cup Series on a page of its own that can fill the panel: the running order and the lap, the drivers you follow wherever they run, the winner and the next race. Your team stays as it is.",
         "", "Drivers you follow", "Find a driver", "Want NASCAR as your team instead, with the scoreboard's ticker? Use Change team, then the Racing tab.")}
+      <details class="card boardcard" id="f1Card" hidden>
+        <summary><h2>F1</h2><span class="peek sum" id="f1Sum"></span></summary>
+        <p class="hint">Formula 1 on a page of its own: the running order with each team's color, the next session, the circuit, the weather there, the standings and the last race.</p>
+        <div class="ctl"><label>Animations<small>While a session runs, the circuit's outline sits beside the order, with the cars going round it in their team colors and the leader marked white. It shows the order and the gaps, not where each car really is, and holds still in the night hours and while the panel is off or dim. On one panel it takes 6 seconds of every 20. Across the whole panel the five red lights go out at a race's start, a yellow, red or green flag waves when the flag changes, a car in its team's colors takes the lead when the leader changes, and the winner's car does a burnout under a checkered flag. They play only while F1 is on the main board, never over a live game in the second area or while the panel is off or dim. Off: the full table, no track and no animations.</small></label><button class="sw" id="f1Anim" aria-label="F1 animations"></button></div>
+        ${tryRow("f1")}
+      </details>
       <details class="card boardcard" id="crCard" hidden>
         <summary><h2>Creator Stats</h2><span class="peek sum" id="crSum"></span></summary>
         <p class="hint">Subscriber and follower counts for up to 6 of your own accounts on YouTube, Bluesky, Mastodon and GitHub, one at a time on the panel. Bluesky, Mastodon and GitHub need nothing to sign up for. YouTube needs a free key of your own, below. The panel reads the counts only while Creator Stats is up: YouTube every 10 minutes, Bluesky and Mastodon every 5, GitHub every 30 or more. An account you add, and each YouTube channel after a new key, is checked once, even while something else is up.</p>
@@ -540,6 +551,10 @@
         </div>
         <div class="ctl"><label>Free PSRAM</label><span class="val" id="psram"></span></div>
         <div class="ctl"><label>Data used<small>Everything the panel has downloaded since it started: scores, logos and what its displays read</small></label><span class="val" id="espnData"></span></div>
+        <div id="arcadeRow" hidden>
+          <div class="sub">Pulse Arcade</div>
+          <div class="ctl"><label>Can it run DOOM?<small>Starts Pulse Arcade, the Doom engine with the free Freedoom game, played with an Xbox controller. The panel leaves Apollo Pulse while it runs.</small></label><button class="btn" id="arcadeGo">Start</button></div>
+        </div>
         <div class="sub">Restart and reset</div>
         <div class="actions" id="dangerActions"></div>
       </details>
@@ -655,8 +670,9 @@
     nightstart: String, nightend: String,
     watch: (v) => v === "1", watchstay: Number, watchmine: (v) => v === "1",
     split: Number, splitteam: (v) => (v && v !== "none" ? ref(v) : {}), display: Number, full: (v) => v === "1",
+    turns: (v) => v === "1",
     flyhome: String, flyplace: String, flyradius: String, flyreceiver: String, wxticker: (v) => v === "1", golftour: String,
-    golfanim: (v) => v === "1", nascaranim: (v) => v === "1",
+    golfanim: (v) => v === "1", nascaranim: (v) => v === "1", f1anim: (v) => v === "1",
     live: (v) => v.split(",").filter(Boolean),
     team: (v) => ref(v),
     favs: (v) => v.split(",").filter(Boolean).map(ref),
@@ -1503,6 +1519,7 @@
     $("#autoupdRow").hidden = S.autoupd === undefined;
     // Older firmware and the bar and demo builds have no beta to follow.
     $("#betaRow").hidden = S.beta === undefined;
+    renderArcade();
     // The firmware box's rollback line and overnight note read this document,
     // which can land after the update entity does. A check in progress keeps
     // saying so; its answer redraws the box.
@@ -1570,6 +1587,82 @@
     };
   };
 
+  // ---- Pulse Arcade ------------------------------------------------------
+  // "arcade": arcade builds only, 1 while starting
+  let arcadeGoing = false;
+  const renderArcade = () => {
+    $("#arcadeRow").hidden = !S || S.arcade === undefined;
+    const busy = arcadeGoing || (!!S && S.arcade === 1);
+    const b = $("#arcadeGo");
+    b.disabled = busy;
+    b.textContent = busy ? "Starting" : "Start";
+  };
+  const arcadeAsk = (ip) => "Start Pulse Arcade?\n\n"
+    + "The panel leaves Apollo Pulse, and this page stops working until you hold View or Share on the Xbox controller for 2 seconds, or unplug the panel and plug it back in.\n\n"
+    + "The first start downloads about 5 MB and can take a minute.\n\n"
+    + (ip ? "Note the panel's address first: " + ip + ". " : "Note the panel's IP address first. ")
+    + "Its .local name doesn't work while the arcade runs.";
+  const ARCADE_NO = {
+    busy: "The arcade is already starting",
+    updating: "Not now: a Pulse update is installing. Try again in a few minutes.",
+    unconfirmed: "Not now: Pulse just updated. Try again in a few minutes.",
+  };
+  // Waits for the panel to leave, then to come back
+  const arcadeWatch = (ip) => {
+    let sawDown = false;
+    stopped = true;
+    closeStream();
+    showRestart("Starting the arcade. The first start downloads about 5 MB and can take a minute, then the panel restarts into it.");
+    toBoard();
+    const tick = async () => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 3000);
+      let st = null;
+      try {
+        const r = await fetch("/gameday/state?_=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+        if (r.ok) st = await r.json();
+      } catch (_) {}
+      clearTimeout(timer);
+      if (st && sawDown) { location.reload(); return; }
+      if (!st && !sawDown) {
+        sawDown = true;
+        showRestart("The panel is running the arcade, so this page can't reach it. Hold View or Share on the controller for 2 seconds to go back to Apollo Pulse"
+          + (ip ? ", or open http://" + ip + "/arcade/back" : "") + ". This page comes back with Pulse.");
+      }
+      // Still on Pulse and not starting: the download failed
+      if (st && !st.arcade) {
+        arcadeGoing = false;
+        stopped = false;
+        restart = "";
+        renderGone();
+        renderArcade();
+        toast("The arcade didn't start, so Pulse kept running. Check the panel's internet and try again.");
+        connect();
+        fetchState();
+        return;
+      }
+      setTimeout(tick, sawDown ? 5000 : 2000);
+    };
+    setTimeout(tick, 2000);
+  };
+  $("#arcadeGo").onclick = async () => {
+    if (arcadeGoing || (S && S.arcade === 1)) return;
+    const ip = $("#ip").textContent.trim();
+    if (!confirm(arcadeAsk(ip))) return;
+    arcadeGoing = true;
+    renderArcade();
+    let r = null;
+    try { r = await fetch("/gameday/action?do=arcade", { method: "POST" }); } catch (_) {}
+    if (r && r.ok) { arcadeWatch(ip); return; }
+    let why = "";
+    try { if (r && r.status === 409) why = (await r.json()).error; } catch (_) {}
+    // Another start is running: follow it
+    if (why === "busy") { toast(ARCADE_NO.busy); arcadeWatch(ip); return; }
+    arcadeGoing = false;
+    renderArcade();
+    toast(ARCADE_NO[why] || "Device did not respond (" + (r ? "HTTP " + r.status : "network") + ")");
+  };
+
   // ---- controls --------------------------------------------------------
   const controlDefs = [
     { name: "Power", into: "#quickCtls", label: "Panel on" },
@@ -1608,7 +1701,8 @@
       toScoreboardPage();
       return;
     }
-    if (v === "Scoreboard" && mainDisplay() !== 0) setGD({ display: "0" });
+    // Rotating, a Scoreboard tap holds it too
+    if (v === "Scoreboard" && (mainDisplay() !== 0 || (S && S.turns))) setGD({ display: "0" });
     if (showing && v !== page) post(showing.ent.id, "set", { option: v });
   };
   const renderShowing = () => {
@@ -3430,6 +3524,81 @@
     [CREATORS_ID, "crCard", "Creator Stats", "your accounts"]];
   // "A, B and C"
   const andList = (a) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a.join(""));
+  // Rotate displays: what the rotation does now
+  const turnsLine = (tn, cur) => {
+    const name = displayName(cur) || "The scoreboard";
+    const next = (((S && S.displays) || []).find((d) => d.key === tn.next) || {}).name;
+    if (tn.why === "hold") {
+      const at = tn.until ? new Date(tn.until * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+      const held = name + (at ? " is picked until " + at : " is picked for a few minutes");
+      if (S.dark) return held + ", but the panel stays dark: Off or dim is on.";
+      if (S.display_now === "clock") return held + ", but the clock is up for the night hours.";
+      return "Holding " + name + (at ? " until " + at : " for a few minutes") + ", then rotating again.";
+    }
+    if (tn.why === "live") return "A game you follow is on, so the scoreboard stays up. Rotation picks up after it.";
+    if (S.dark) return "The panel is dark: Off or dim is on, and nothing in the rotation has something happening now. It lights up when one does.";
+    if (tn.why === "night") return "Night hours: the clock is up, and rotation picks up after them.";
+    if (tn.why === "dim") return "Off or dim is on, so the panel rotates only through displays with something happening now.";
+    if (tn.why === "wait") return "Rotation starts in a moment, once the scoreboard has read.";
+    if (tn.why === "none") return (((S && S.displays) || []).some((d) => d.turn) ? "Nothing to show on the ticked displays" : "No display is ticked") + ", so the scoreboard is up. Tap one to hold it for 5 minutes.";
+    return "Rotating: " + name + " now" + (next && next !== name ? ", " + next + " next" : "") + ". Tap one to hold it for 5 minutes.";
+  };
+  const TURN_SECS = [[15, "15 seconds"], [30, "30 seconds"], [60, "1 minute"], [300, "5 minutes"]];
+  // Why a display is skipped or read early; "" none
+  const turnNote = (d) => {
+    if (splitShows() === 5 + d.id) return "Already in the second area.";
+    if (!d.turn) return "";
+    if (d.id === 0) return S.full && S.split_at ? "Left out while Full screen is on; a live game still takes the panel." : "";
+    if (d.id === FLIGHTS_ID && S.flights && !S.flights.home) return "Skipped: set your home on the Flight Tracker card.";
+    if (d.id === WX_ID && S.weather && !S.weather.home) return "Skipped: set your home on the Weather card.";
+    if (d.id === CREATORS_ID && S.creators && !(S.creators.list || []).length) return "Skipped: add accounts on the Creator Stats card.";
+    return d.has === 0 ? "Skipped: nothing to show right now." : d.has === 1 ? "Read just before its turn." : "";
+  };
+  // A tick or time shows before the next read
+  const patchTurn = (id, v) => {
+    for (const doc of [D, S]) {
+      const d = ((doc && doc.displays) || []).find((x) => x.id === id);
+      if (d) Object.assign(d, v);
+    }
+    renderTurns();
+  };
+  let turnKey = "";
+  const renderTurns = () => {
+    const list = (S && S.displays) || [];
+    const box = $("#turnList");
+    $("#turnRow").hidden = !S || S.turns === undefined || list.length < 2;
+    box.hidden = $("#turnRow").hidden || !S.turns;
+    if (box.hidden) return;
+    const key = list.map((d) => d.id + ":" + d.name).join("|");
+    if (turnKey !== key) {
+      turnKey = key;
+      box.innerHTML = "";
+      for (const d of list) {
+        const r = el("div", "trow");
+        r.dataset.id = d.id;
+        const lab = el("label");
+        const cb = el("input");
+        cb.type = "checkbox";
+        lab.append(cb, " " + d.name);
+        const sel = el("select");
+        sel.setAttribute("aria-label", d.name + ": time on the panel");
+        for (const [v, t] of TURN_SECS) sel.add(new Option(t, String(v)));
+        cb.onchange = () => { patchTurn(d.id, { turn: cb.checked }); setGD({ turnshow: d.id + "," + (cb.checked ? 1 : 0) }); };
+        sel.onchange = () => { patchTurn(d.id, { secs: Number(sel.value) }); setGD({ turnsec: d.id + "," + sel.value }); };
+        r.append(lab, sel, el("small", "tnote"));
+        box.appendChild(r);
+      }
+    }
+    for (const r of box.children) {
+      const d = list.find((x) => x.id === Number(r.dataset.id)) || {};
+      r.querySelector("input").checked = !!d.turn;
+      const sel = r.querySelector("select");
+      if (document.activeElement !== sel) sel.value = String(d.secs || 30);
+      const note = r.querySelector(".tnote");
+      note.textContent = turnNote(d);
+      note.hidden = !note.textContent;
+    }
+  };
   let dispKey = "";
   const renderOnPanel = () => {
     const list = (S && S.displays) || [];
@@ -3451,10 +3620,20 @@
     const onPage = !page || page === "Scoreboard";
     const cur = mainDisplay();
     row.querySelectorAll("button").forEach((b) => setOn(b, onPage && Number(b.dataset.id) === cur, "aria-pressed"));
-    $("#onPanelNow").textContent = !onPage ? "The panel shows its " + page + " page now. Tap one to put it on the panel instead."
+    const now = $("#onPanelNow");
+    const tn = S.turns ? S.turns_now || {} : null;
+    now.textContent = !onPage ? "The panel shows its " + page + " page now. Tap one to put it on the panel instead."
+      : tn ? turnsLine(tn, cur)
       : S.dark ? darkLine((list.find((d) => d.id === cur) || {}).key) + " Tap one to switch the panel to it."
       : cur !== 0 && S.display_now === "clock" ? "The clock is up for the night hours, and " + displayName(cur) + " comes back after them."
         : "What the main board shows. Tap one to switch the panel to it.";
+    if (onPage && tn && tn.why === "hold") {
+      const a = el("a", null, "Resume now");
+      a.href = "#";
+      a.onclick = (ev) => { ev.preventDefault(); setGD({ turns: 1 }); toast("Rotating again"); };
+      now.append(" ", a);
+    }
+    renderTurns();
     const more = $("#onPanelMore");
     const links = CARD_LINKS.filter((c) => hasDisplay(c[0]));
     const mk = links.map((c) => c[1]).join("|");
@@ -3608,6 +3787,18 @@
     const sum = [k === "golf" ? series : "", n ? (k === "golf" ? "following " : "Following ") + n : "", on ? "on the panel" : ""].filter(Boolean).join(" · ");
     $("#" + k + "Sum").textContent = sum.charAt(0).toUpperCase() + sum.slice(1);
   };
+  // ---- the F1 card (components/gameday/app_f1.h) ----------
+  const F1_ID = 1;
+  const f1AnimOn = () => (S && S.f1anim !== undefined ? S.f1anim : !!(S && S.f1 && S.f1.anim !== false));
+  const renderF1 = () => {
+    const card = $("#f1Card");
+    card.hidden = !(S && S.f1 && S.f1.anim !== undefined) || !hasDisplay(F1_ID);
+    if (card.hidden) return;
+    setOn($("#f1Anim"), f1AnimOn(), "aria-checked");
+    $("#f1Sum").textContent = f1AnimOn() ? "Animations on" : "Full table";
+  };
+  $("#f1Anim").setAttribute("role", "switch");
+  $("#f1Anim").onclick = () => setGD({ f1anim: f1AnimOn() ? 0 : 1 });
   // Older firmware sends no anim: on
   const boardAnimOn = (k) => (S && S[k + "anim"] !== undefined ? S[k + "anim"] : !!(S && S[k] && S[k].anim !== false));
   for (const k of Object.keys(BOARDS)) {
@@ -3924,6 +4115,7 @@
     renderWeather();
     renderBoardCard("golf");
     renderBoardCard("nascar");
+    renderF1();
     renderCreators();
     renderOnPanel();
     renderPlayers();

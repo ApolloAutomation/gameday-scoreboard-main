@@ -127,7 +127,8 @@ class LogoCache {
     bool alpha{true};
   };
   // Logo task only. 1 decoded, 0 failed, -1 unreadable icon
-  int decode_(const Bytes &body, uint8_t icon, bool mark, Decoded &out);
+  // bold: thin marks drawn heavier
+  int decode_(const Bytes &body, uint8_t icon, bool mark, bool bold, Decoded &out);
   // A boxed map's; -1 for one it can't read
   int decode_photo_(const Bytes &body, uint8_t box_w, uint8_t box_h, Decoded &out);
   // A PNG map's (map_canvas.h); -1 for one it can't read

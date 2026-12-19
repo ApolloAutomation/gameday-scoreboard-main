@@ -322,6 +322,12 @@ void LogoCache::run_() {
     uint32_t start = millis();
     const bool photo = box_w > 0 && box_h > 0;
     bool ok = this->download_(first, photo, body, code, throttled, retry_after_ms);
+    // Missing, not throttled: remembered as no logo
+    if (!ok && ::espn::logo_403_missing(first.c_str(), code)) {
+      code = 404;
+      throttled = false;
+      retry_after_ms = 0;
+    }
     // Kept under the dark URL, so lookups still find it
     const std::string plain = first == url ? ::espn::plain_logo_url(url) : std::string();
     if (!ok && code == 404 && !plain.empty()) {
@@ -343,7 +349,7 @@ void LogoCache::run_() {
     const uint32_t decode_start = millis();
     int decoded = 0;
     if (ok)
-      decoded = photo ? this->decode_photo_(body, box_w, box_h, img) : this->decode_(body, icon, mark, img);
+      decoded = photo ? this->decode_photo_(body, box_w, box_h, img) : this->decode_(body, icon, mark, ::espn::logo_thin_mark(first.c_str()), img);
     const uint32_t decode_ms = millis() - decode_start;
     // Too thin or faint: asked again in hours
     if (decoded < 0)
@@ -402,7 +408,7 @@ bool LogoCache::download_(const std::string &url, bool photo, Bytes &body, int &
     if (throttled)
       retry_after_ms = ::espn::parse_retry_after_ms(container->get_response_header("retry-after"));
     container->end();
-    if (code != 404 || ::espn::plain_logo_url(url).empty())
+    if ((code != 404 || ::espn::plain_logo_url(url).empty()) && !::espn::logo_403_missing(url.c_str(), code))
       ESP_LOGW(TAG, "HTTP %d for %s", code, url.c_str());
     return false;
   }
@@ -460,7 +466,7 @@ void png_draw(pngle_t *p, uint32_t x, uint32_t y, uint32_t w, uint32_t h, const 
 }  // namespace
 
 // pngle itself: runtime_image's decoder feeds the loop's watchdog.
-int LogoCache::decode_(const Bytes &body, uint8_t icon, bool mark, Decoded &out) {
+int LogoCache::decode_(const Bytes &body, uint8_t icon, bool mark, bool bold, Decoded &out) {
   uint32_t w = 0, h = 0;
   if (::espn::png_size(body.data(), body.size(), w, h) && !::espn::logo_size_ok(w, h)) {
     ESP_LOGW(TAG, "Logo too large to decode (%ux%u)", (unsigned) w, (unsigned) h);
@@ -519,6 +525,8 @@ int LogoCache::decode_(const Bytes &body, uint8_t icon, bool mark, Decoded &out)
     const std::vector<uint8_t> small = ::espn::logo_icon_shrink(square.data(), side, side, icon);
     out.pixels = Bytes(small.begin(), small.end());
     ::espn::logo_icon_lift(out.pixels.data(), icon, icon, mark);
+    if (bold)
+      ::espn::logo_icon_bold(out.pixels.data(), icon);
     out.w = out.h = icon;
     if (mark && !::espn::logo_icon_usable(out.pixels.data(), icon)) {
       out.pixels = Bytes();

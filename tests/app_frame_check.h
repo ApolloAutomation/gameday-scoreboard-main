@@ -45,6 +45,15 @@ inline std::vector<std::string> app_frame_problems(const espn::AppFrame &f, int 
     for (size_t i = 0; i < ink.size(); i++)
       if (!t.text.empty() && !f.texts[i].text.empty() && !apart(b, ink[i]))
         say("\"%s\" overlap", t.text + "\" and \"" + f.texts[i].text);
+    // On the moving sky only inside Weather's calm box
+    const espn::AppSky &k = f.sky;
+    if (!t.text.empty() && k.w > 0 && !apart(b, Box{k.x, k.x + k.w, k.y, k.y + k.h - 1})) {
+      const int cx = k.x + (int) (k.tail & 255), cy = k.y + (int) (k.tail >> 8 & 255);
+      const bool calm = k.scene == espn::kSkyWeather && b.x0 >= cx && b.x1 <= cx + (int) (k.tail >> 16 & 255) &&
+                        b.y0 >= cy && b.y1 < cy + (int) (k.tail >> 24);
+      if (!calm)
+        say("\"%s\" on the moving sky", t.text);
+    }
     ink.push_back(b);
   }
   for (const espn::AppIcon &ic : f.icons) {

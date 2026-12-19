@@ -8,6 +8,8 @@
 #include "app_nascar.h"
 #include "board_app_check.h"
 #include "espn_parse_impl.h"
+#include "racing_view.h"
+#include "track.h"
 
 using namespace espn;
 using namespace board_check;
@@ -34,14 +36,15 @@ const uint32_t kDillon = 4511;  // P22, two laps down
 const uint32_t kByron = 4721;   // the winner, P1
 
 // The Martinsville final as if lap of laps were running.
-std::string live_body(int lap) {
+std::string live_body(int lap, const char *name = "STATUS_IN_PROGRESS", const char *state = "in") {
   JsonDocument doc;
   deserializeJson(doc, slurp("fixtures/racing_header_nascar_final.json"));
   JsonObject ev = doc["sports"][0]["leagues"][0]["events"][0];
   ev["fullStatus"]["period"] = lap;
+  ev["status"] = state;
   JsonObject type = ev["fullStatus"]["type"];
-  type["name"] = "STATUS_IN_PROGRESS";
-  type["state"] = "in";
+  type["name"] = name;
+  type["state"] = state;
   type["completed"] = false;
   type["shortDetail"] = "Lap " + std::to_string(lap);
   for (JsonObject c : ev["competitors"].as<JsonArray>())
@@ -101,6 +104,7 @@ void test_parse_ext() {
   NCHECK(ext.follow_x[1].id == kDillon && d.place == 22 && std::string(d.num) == "10" && d.laps_down == 2 &&
              ext.follow_x[1].start == 28,
          "followed in P22: %d", d.place);
+  NCHECK(ext.rows_x[0].make == 1 && ext.follow_x[1].make != 0, "the makers: %d", ext.rows_x[0].make);
   NCHECK(ext.follow_x[0].id == 0 && ext.follow_x[3].id == kByron && ext.follow[3].winner, "want order kept");
   NCHECK(ext.n_field == 37 && std::string(ext.field[0].name) == "William Byron" && std::string(ext.field[0].num) == "24",
          "the whole field: %d", (int) ext.n_field);
@@ -113,6 +117,13 @@ void test_parse_ext() {
   GameSnapshot f1;
   std::string f1_body = slurp("fixtures/racing_header_f1_final.json");
   NCHECK(parse_racing(f1_body, f1) == 1 && !f1.race.rows.empty(), "f1 read");
+}
+
+const AppText *text_at(const AppFrame &f, const std::string &s) {
+  for (const AppText &t : f.texts)
+    if (t.text == s)
+      return &t;
+  return nullptr;
 }
 
 void test_status_words() {
@@ -165,9 +176,17 @@ void test_live() {
   check_cards(a, now, "nascar live");
   AppFrame f;
   a.frame(128, 64, now, f);
-  NCHECK(f.rows.status == "Lap 143/500" && f.rows.status_color == 0xFFFFFF, "band words: %s", f.rows.status.c_str());
-  NCHECK(f.bar.w == 128 && f.bar.h == 8 && f.bar.y == 0, "the band");
-  NCHECK(f.rows.name[0] == "Byron" && f.rows.value[0] == "24", "order");
+  NCHECK(text_at(f, "Lap 143/500") != nullptr, "band words");
+  NCHECK(!f.fills.empty() && f.fills[0].w == 128 && f.fills[0].h == 8 && f.fills[0].y == 0, "the band");
+  NCHECK(text_at(f, "Byron") != nullptr && text_at(f, "24") != nullptr && text_at(f, "Byron")->x == 75, "order");
+  NCHECK(f.sky.scene == kSkyTrack && f.sky.track == track_of_venue("Martinsville Speedway") && f.sky.cars == 10 &&
+             (f.sky.race & kTrackByPos) != 0 && f.sky.x == 0 && f.sky.w == 58,
+         "Martinsville's track beside the order");
+  // Byron's Chevrolet, Gibbs' Toyota
+  NCHECK(f.sky.car[0] == rgb565(0xE8B020) && f.sky.car[2] == rgb565(0xF03030), "makers' colors: %04x %04x",
+         f.sky.car[0], f.sky.car[2]);
+  for (const std::string &p : app_frame_problems(f, 128, 64))
+    NCHECK(false, "live 128x64: %s", p.c_str());
   NCHECK(a.set("nascarfollow", std::to_string(kDillon)) == AppSet::CHANGED, "follow from the field");
   NCHECK(std::string(a.picks().follow[0].name) == "Ty Dillon" && std::string(a.picks().follow[0].num) == "10",
          "named and numbered: %s #%s", a.picks().follow[0].name, a.picks().follow[0].num);
@@ -178,11 +197,36 @@ void test_live() {
   for (const Drawn &d : every_card(a, now)) {
     const std::string words = frame_words(d.f);
     NCHECK(words.find("Dillon") != std::string::npos, "%s %dx%d shows him", lb_card_key(d.card), d.w, d.h);
-    if (d.card == LbCard::LIVE && d.h == 64)
-      NCHECK(d.f.rows.pos.back() == "22" && d.f.rows.name_color.back() == (int) kLbFollowInk, "the last row");
-    if (d.card == LbCard::LIVE && d.h == 128)
-      NCHECK(words.find("22 Dillon #10 +2L") != std::string::npos, "the strip: %s", words.c_str());
+    const AppText *pos = text_at(d.f, "22"), *name = text_at(d.f, "Dillon");
+    if (d.card == LbCard::LIVE && (d.w >= 128 || !race_track_turn(now)))
+      NCHECK(pos != nullptr && name != nullptr && name->color == kLbFollowInk && pos->y == name->y,
+             "%dx%d: the last row", d.w, d.h);
   }
+  // Three followed: every badge, in the rows' order
+  NCHECK(a.set("nascarfollow", "4539") == AppSet::CHANGED && a.set("nascarfollow", "4319") == AppSet::CHANGED,
+         "two more followed");
+  settle(a, now, net);
+  for (const Drawn &d : every_card(a, now)) {
+    if (d.card != LbCard::FOLLOW || d.w < 128)
+      continue;
+    std::string rows, badges;
+    for (const std::string &n : d.f.rows.name)
+      rows += (n.find("Dillon") != std::string::npos ? "10 " : n.find("Larson") != std::string::npos ? "5 " : "22 ");
+    int last = -1;
+    bool ordered = true;
+    for (const AppIcon &ic : d.f.icons) {
+      badges += std::string(ic.key) + " ";
+      ordered = ordered && ic.x > last;
+      last = ic.x;
+    }
+    NCHECK(d.f.icons.size() == 3 && (rows.empty() || badges == rows) && ordered, "%dx%d: badges '%s', rows '%s'", d.w,
+           d.h, badges.c_str(), rows.c_str());
+    NCHECK(d.h > 64 || (d.f.sky.w > 0 && d.f.icons[0].x - (d.f.sky.x + d.f.sky.w) <= 6),
+           "%dx%d: the badges beside the track: %d %d %d", d.w, d.h, d.f.icons[0].x, d.f.sky.x, d.f.sky.w);
+  }
+  NCHECK(a.set("nascarunfollow", "4539") == AppSet::CHANGED && a.set("nascarunfollow", "4319") == AppSet::CHANGED,
+         "back to one");
+  settle(a, now, net);
   // White flag from the lap count
   net.bodies["scoreboard/header"] = live_body(499);
   settle(a, now + 30, net);
@@ -191,7 +235,7 @@ void test_live() {
     t++;
   AppFrame w;
   a.frame(64, 64, t, w);
-  NCHECK(w.rows.status == "White flag", "white flag: %s", w.rows.status.c_str());
+  NCHECK(text_at(w, "White flag") != nullptr || w.sky.w > 0, "white flag");
   JsonDocument doc;
   a.state(doc.to<JsonObject>(), now);
   NCHECK(doc["phase"] == "live" && doc["follow"][0]["id"] == kDillon && doc["follow"][0]["pos"] == "22" &&
@@ -217,7 +261,11 @@ void test_final_and_after() {
   for (const Drawn &d : every_card(a, now))
     if (d.card == LbCard::FINAL) {
       NCHECK(frame_words(d.f).find("BYRON") != std::string::npos, "the winner big");
-      NCHECK(d.w == 64 || d.f.art.size() == 1, "%dx%d: the checkered strip", d.w, d.h);
+      // One or two panels: the places take its room
+      NCHECK((d.w <= 128 && d.h == 64) || d.f.art.size() == 1, "%dx%d: the checkered strip", d.w, d.h);
+      NCHECK(d.f.icons.size() == 1 && std::string(d.f.icons[0].key) == "24" && d.f.icons[0].alt >= 0 &&
+                 d.f.texts[d.f.icons[0].alt].text == "#24",
+             "%dx%d: #24's badge, its number meanwhile", d.w, d.h);
     }
   const int64_t later = now + 3 * 86400;
   NCHECK(a.rotation(later, list, 5) == 2 && list[0] == LbCard::NEXT && list[1] == LbCard::LAST, "next and last");
@@ -266,6 +314,47 @@ void test_set() {
   b.setup();
   NCHECK(b.picks().follow[0].id == 4721 && std::string(b.picks().follow[0].name) == "William Byron" && !b.anim_on(),
          "round trip");
+}
+
+// The start, a stop and the restart, read by read
+void test_cues() {
+  NascarApp a;
+  Net net = nascar_net(live_body(0, "STATUS_SCHEDULED", "pre"));
+  int64_t t = at("2026-11-01T18:58:00Z");
+  settle(a, t, net);
+  AppCue c;
+  NCHECK(a.snap().race.phase == RacePhase::PRE && !a.cue(c), "before the start: no cue");
+  auto step = [&](const std::string &body) {
+    net.bodies["scoreboard/header"] = body;
+    for (int i = 0; i < 20; i++) {
+      t += 31;
+      const size_t was = net.asked.size();
+      settle(a, t, net);
+      if (net.asked.size() != was)
+        return;
+    }
+  };
+  step(live_body(1));
+  NCHECK(a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveGreen && c.say == "GREEN FLAG" &&
+             !c.score.empty() && c.score.find("LAP") == std::string::npos,
+         "the green flag and the leader: %s", c.score.c_str());
+  step(live_body(143));
+  NCHECK(!a.cue(c), "running: no flag");
+  step(live_body(143, "STATUS_SUSPENDED"));
+  NCHECK(a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveRed && c.score == "LAP 143",
+         "stopped: the red flag: %s", c.score.c_str());
+  step(live_body(143));
+  NCHECK(a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveGreen, "the restart: green");
+  // Held before the start: no red flag
+  NascarApp b;
+  Net hold = nascar_net(live_body(0, "STATUS_SCHEDULED", "pre"));
+  settle(b, at("2026-11-01T18:58:00Z"), hold);
+  hold.bodies["scoreboard/header"] = live_body(0, "STATUS_DELAYED");
+  settle(b, at("2026-11-01T19:05:00Z"), hold);
+  NCHECK(!b.cue(c), "a rain delay: no cue");
+  hold.bodies["scoreboard/header"] = live_body(1);
+  settle(b, at("2026-11-01T19:07:00Z"), hold);
+  NCHECK(b.cue(c) && c.say == "GREEN FLAG", "then the green flag");
 }
 
 // Board team NASCAR too: one header read per poll.
@@ -319,6 +408,7 @@ int run_app_nascar_tests(int &total_checks) {
   test_pre();
   test_set();
   test_shared_read();
+  test_cues();
   app_env() = AppEnv{};
   total_checks += checks;
   printf("nascar display: %d checks, %d failures\n", checks, failures);

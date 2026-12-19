@@ -3,6 +3,7 @@
 # with no number, sponsor or paint scheme. B is the body's color, L its
 # light edge, D its shade, W the glass, t the tires and h their hubs; the
 # two frames turn the wheels.
+# The open car: an original, generic open-wheel racer.
 @legend .BLDWthHabcdefgi
 
 @frame car.roll0 16x7 anchor 0,6 float
@@ -22,3 +23,21 @@ BBBBBBBBBBBBBBBB
 DDhthDDDDDDhthDD
 ..ttt......ttt..
 ..hth......hth..
+
+@frame open.roll0 24x7 anchor 0,6 float
+DDDD....................
+DD.....BBBW.............
+.D.ttt.BBBBBBBB...ttt...
+.DtttttLLLLLLLLLtttttLL.
+..tthttBBBBBBBBBtthttBBB
+..tttttDDDDDDDDDtttttDD.
+...ttt...........ttt.DDD
+
+@frame open.roll1 24x7 anchor 0,6 float
+DDDD....................
+DD.....BBBW.............
+.D.ttt.BBBBBBBB...ttt...
+.DttthtLLLLLLLLLttthtLL.
+..tttttBBBBBBBBBtttttBBB
+..thtttDDDDDDDDDthtttDD.
+...ttt...........ttt.DDD

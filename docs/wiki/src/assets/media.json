@@ -1574,12 +1574,12 @@
  {
   "file": "panel/weather-now-128x64.png",
   "alt": "Weather now: temperature, sky and wind",
-  "shows": "31 degrees and Cloudy with the high, low, chance of snow, feels-like and wind; a warning in the ticker.",
+  "shows": "31 degrees over the lake on a cloudy night, then Cloudy, the high, low, feels-like, wind and humidity; a warning in the ticker.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1737,
+  "bytes": 4741,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1592,12 +1592,12 @@
  {
   "file": "panel/weather-now-64x64.png",
   "alt": "Weather now on one 64x64 panel",
-  "shows": "The sky picture and temperature over the high, low, wind and feels-like.",
+  "shows": "The temperature on the night scene over the sky in words, the high, low, humidity and feels-like.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 1260,
+  "bytes": 3250,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1610,12 +1610,12 @@
  {
   "file": "panel/weather-now-128x128.png",
   "alt": "Weather now filling a 2x2 panel",
-  "shows": "The big sky picture and temperature over a table of feels-like, wind, sunrise, sunset and air.",
+  "shows": "The temperature on a taller scene over the sky in words and a table of feels-like, wind, sunrise, sunset and air.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 3020,
+  "bytes": 6569,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1626,14 +1626,86 @@
   ]
  },
  {
-  "file": "panel/weather-hourly-128x64.png",
-  "alt": "Hourly forecast with the temperature line",
-  "shows": "Six hours with pictures, temperatures, chances and the temperature trace.",
+  "file": "panel/weather-scene-storm-128x64.gif",
+  "alt": "A thunderstorm over a city on the Now page",
+  "shows": "Rain leaning in the wind over a skyline, and a lightning strike with its flash.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 383267,
+  "differs": "Sample weather with a city picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-coast-128x64.png",
+  "alt": "A clear evening on the coast",
+  "shows": "A low sun over the sea with its path on the water and a cloud lit gold.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1435,
+  "bytes": 5988,
+  "differs": "Sample weather with a coast and sunset picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-snow-128x64.png",
+  "alt": "Snow at night in the mountains",
+  "shows": "Flakes falling past snowy peaks, pines with white tips and snow on the ground.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 5592,
+  "differs": "Sample weather with mountains picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-scene-fog-64x64.png",
+  "alt": "Fog on one 64x64 panel",
+  "shows": "Grey bands of fog drifting over the hills.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 4202,
+  "differs": "Sample weather with hills picked for the scenery; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-hourly-128x64.png",
+  "alt": "Hourly forecast with a bar for each hour",
+  "shows": "Six times with small pictures and temperatures over a bar an hour, colored by temperature, under a lit curve, and the chances below.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1947,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1646,12 +1718,30 @@
  {
   "file": "panel/weather-hourly-256x64.png",
   "alt": "Hourly forecast across four panels",
-  "shows": "More hours across 256x64.",
+  "shows": "A day of hourly bars across 256x64.",
   "kind": "still",
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 2886,
+  "bytes": 3139,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-hourly-128x128.png",
+  "alt": "Hourly forecast filling a 2x2 panel",
+  "shows": "The hours from now to 20 hours ahead as tall bars, the temperature over them every four hours.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 3387,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1663,13 +1753,31 @@
  },
  {
   "file": "panel/weather-daily-128x64.png",
-  "alt": "Daily forecast",
-  "shows": "Six days with pictures, highs, lows and chances.",
+  "alt": "Daily forecast with the week's range bars",
+  "shows": "Five days, each with a picture, the low and the high either side of a bar in cool to warm colors, and the chance.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 2027,
+  "bytes": 2594,
+  "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-daily-256x64.png",
+  "alt": "Daily forecast across four panels",
+  "shows": "Seven days in two columns of range bars.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 3721,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1682,12 +1790,12 @@
  {
   "file": "panel/weather-air-128x64.png",
   "alt": "Air quality",
-  "shows": "Air quality 41, Good, in its band's color.",
+  "shows": "A band of sky, the scale of bands with a marker, and air quality 41, Good, in its band's color.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1043,
+  "bytes": 3592,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1705,8 +1813,44 @@
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 2215,
+  "bytes": 5771,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-air-unhealthy-128x64.png",
+  "alt": "Unhealthy air on the Air quality page",
+  "shows": "A hazy, rust-colored sky over the scale, the marker in the red band, and 176, Unhealthy.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 4144,
+  "differs": "Sample reading; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/weather.md",
+    "heading": "What the panel shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/weather-warning-storm-128x64.gif",
+  "alt": "A thunderstorm warning with its scene",
+  "shows": "Rain and lightning over a city in a band above Severe Thunderstorm Warning and when it ends.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 266424,
+  "differs": "A sample warning with a city picked for the scenery; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
    {
@@ -1718,12 +1862,12 @@
  {
   "file": "panel/weather-warning-128x64.png",
   "alt": "A weather warning page",
-  "shows": "Winter Storm Warning until 10a Sat with the warning sign, and the warning in red in the ticker.",
+  "shows": "Snow falling in a band over a red stripe, Winter Storm Warning, until 10a Sat and its first words, and the warning in red in the ticker.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 755,
+  "bytes": 2701,
   "differs": "Sample forecast for South Lake Tahoe; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1749,7 +1893,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 30495,
+  "bytes": 57936,
   "differs": "Sample forecast; pages held 2.5 s each, shorter than on a panel; the radar page shows its map before rain loads.",
   "source": "make -C tests review",
   "for": [
@@ -1778,27 +1922,9 @@
   ]
  },
  {
-  "file": "panel/f1-live-128x64.png",
-  "alt": "F1 running order during a race",
-  "shows": "US GP, Lap 34/56, six drivers in team colors with pit stops and gaps.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1906,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "During a session"
-   }
-  ]
- },
- {
   "file": "panel/f1-live-64x64.png",
   "alt": "F1 running order on one 64x64 panel",
-  "shows": "Driver codes and gaps in team colors.",
+  "shows": "Lap 34/56 on the green band over six rows of team bars, codes and gaps, Leader in gold.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
@@ -1821,7 +1947,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 34494,
+  "bytes": 41569,
   "differs": "Cards held 2.5 s each here, not the panel's times.",
   "source": "make -C tests review",
   "for": [
@@ -1834,30 +1960,12 @@
  {
   "file": "panel/f1-next-128x64.png",
   "alt": "F1: the next session and its countdown",
-  "shows": "Las Vegas GP sessions with days and times and the 7d 20h countdown.",
+  "shows": "Las Vegas GP and the 7d 20h countdown on the gray band, the sessions with days and times under it.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1540,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-circuit-128x64.png",
-  "alt": "F1: the circuit's outline and facts",
-  "shows": "Las Vegas Street Circuit: length, laps, turns and lap record beside its outline.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1403,
+  "bytes": 1608,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1870,66 +1978,12 @@
  {
   "file": "panel/f1-circuit-64x64.png",
   "alt": "F1 circuit on one 64x64 panel",
-  "shows": "The outline filling the panel.",
+  "shows": "Las Vegas on the gray band over the track with its kerbs, start line and gold marker.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 467,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-drivers-128x64.png",
-  "alt": "F1 drivers' standings",
-  "shows": "Six drivers in team colors with wins and points.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1744,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-constructors-128x64.png",
-  "alt": "F1 constructors' standings",
-  "shows": "Six teams in their colors with wins and points.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1751,
-  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/f1.md",
-    "heading": "Between sessions"
-   }
-  ]
- },
- {
-  "file": "panel/f1-last-race-128x64.png",
-  "alt": "F1: the last race's results",
-  "shows": "Brazilian GP top six with points and gaps.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1973,
+  "bytes": 1364,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1942,12 +1996,12 @@
  {
   "file": "panel/f1-weather-128x64.png",
   "alt": "F1: the weather at the track",
-  "shows": "Clear sky, air temperature, rain chance and wind at Las Vegas.",
+  "shows": "Clear sky, air temperature, rain chance and wind at Las Vegas over a night scene of that sky.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1263,
+  "bytes": 2471,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1960,12 +2014,12 @@
  {
   "file": "panel/f1-next-128x128.png",
   "alt": "F1 sessions filling a 2x2 panel",
-  "shows": "The big countdown over the session list and the circuit's name.",
+  "shows": "The gray band, the big countdown over the session list and the circuit's name.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 2302,
+  "bytes": 2308,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -1978,18 +2032,126 @@
  {
   "file": "panel/f1-circuit-256x64.png",
   "alt": "F1 circuit across four panels",
-  "shows": "Facts in the middle and the outline to the right.",
+  "shows": "Facts on the left and the track with its kerbs and gold marker beside them.",
   "kind": "still",
   "panel": "256x64",
   "width": 1024,
   "height": 256,
-  "bytes": 1832,
+  "bytes": 3241,
   "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
    {
     "page": "using/f1.md",
     "heading": "Sizes and layouts"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-128x64.gif",
+  "alt": "F1 running order beside the circuit with the cars going round",
+  "shows": "US GP over a green band lit 34 laps of 56, Austin's outline with ten cars in team colors on the left, codes, team bars and gaps on the right.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 45096,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-128x128.png",
+  "alt": "F1 running order under the circuit on a 2x2 panel",
+  "shows": "The circuit across the top, the cars parked in order behind the line, seven rows with team bars under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 4091,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-256x64.png",
+  "alt": "F1 running order with gap bars and the circuit across four panels",
+  "shows": "The full table with team bars, each gap to the leader as a bar in team color, the circuit on the right.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 4167,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-track-64x64.png",
+  "alt": "F1 track turn on one 64x64 panel",
+  "shows": "Lap 34/56 on the band over Austin's outline and the cars.",
+  "kind": "still",
+  "panel": "64x64",
+  "width": 256,
+  "height": 256,
+  "bytes": 1387,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "During a session"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-standings-bars-128x64.png",
+  "alt": "F1 drivers' standings with points bars",
+  "shows": "Three drivers, each with a chip in the team's color, their points and a points bar under the row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2101,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-circuit-track-128x64.png",
+  "alt": "F1 circuit card with the pace marker",
+  "shows": "Las Vegas Street Circuit's facts on the left, its track with red and white kerbs on the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2352,
+  "differs": "Rows use the firmware's layout; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
    }
   ]
  },
@@ -2102,50 +2264,14 @@
   ]
  },
  {
-  "file": "panel/nascar-live-128x64.png",
-  "alt": "NASCAR display running order with a followed driver in the last row",
-  "shows": "Martinsville, Lap 143/500 on the gray band, five drivers and 22 Dillon in gold, two laps down.",
-  "kind": "still",
-  "panel": "128x64",
-  "width": 512,
-  "height": 256,
-  "bytes": 1631,
-  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/racing.md",
-    "heading": "What it shows"
-   }
-  ]
- },
- {
   "file": "panel/nascar-live-64x64.png",
   "alt": "NASCAR display running order on one 64x64 panel",
-  "shows": "Lap 143/500 on the band over six rows of place and name.",
+  "shows": "Lap 143/500 on the green band over six rows with maker bars, 22 Dillon in gold last.",
   "kind": "still",
   "panel": "64x64",
   "width": 256,
   "height": 256,
-  "bytes": 1037,
-  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
-  "source": "make -C tests review",
-  "for": [
-   {
-    "page": "using/racing.md",
-    "heading": "What it shows"
-   }
-  ]
- },
- {
-  "file": "panel/nascar-live-128x128.png",
-  "alt": "NASCAR display running order filling a 2x2 panel",
-  "shows": "Eight rows and the gold line 22 Dillon #10 +2L under them. The oval below.",
-  "kind": "still",
-  "panel": "128x128",
-  "width": 512,
-  "height": 512,
-  "bytes": 3574,
+  "bytes": 1295,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2158,12 +2284,12 @@
  {
   "file": "panel/nascar-follow-128x64.png",
   "alt": "NASCAR display Following card",
-  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold. The oval below.",
+  "shows": "Following, Lap 143/500, and 22 Dillon 10 +2L in gold over Martinsville, #10 beside it.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 2027,
+  "bytes": 2871,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2176,12 +2302,12 @@
  {
   "file": "panel/nascar-next-128x64.png",
   "alt": "NASCAR display: the next race and its countdown",
-  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The oval to the right.",
+  "shows": "NEXT with 30:00 in amber, Miami, Today 12:00p and Homestead-Miami Speedway. The track to the right.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 1861,
+  "bytes": 2217,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2194,12 +2320,12 @@
  {
   "file": "panel/nascar-next-128x128.png",
   "alt": "NASCAR display: the next race filling a 2x2 panel",
-  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the track. The oval below.",
+  "shows": "Miami in big letters, the day and time, the 30:00 countdown and the venue's name. The track below.",
   "kind": "still",
   "panel": "128x128",
   "width": 512,
   "height": 512,
-  "bytes": 2931,
+  "bytes": 4239,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2210,14 +2336,50 @@
   ]
  },
  {
-  "file": "panel/nascar-final-128x64.png",
-  "alt": "NASCAR display: the final",
-  "shows": "FINAL, BYRON, #24, led 362 laps, places 2 to 5 with car numbers and a checkered strip. The oval beside the strip.",
-  "kind": "still",
+  "file": "panel/nascar-track-128x64.gif",
+  "alt": "NASCAR running order beside Martinsville with the cars going round",
+  "shows": "Martinsville over a green band lit 143 laps of 500, a banked paperclip track with the leading cars in maker colors on the left, the order with maker bars on the right.",
+  "kind": "animation",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 2391,
+  "bytes": 55508,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-128x128.png",
+  "alt": "NASCAR running order under the track on a 2x2 panel",
+  "shows": "The track with its wall, apron, pit road, stands and the cars parked in order behind the line, seven rows under it.",
+  "kind": "still",
+  "panel": "128x128",
+  "width": 512,
+  "height": 512,
+  "bytes": 5044,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-track-256x64.png",
+  "alt": "NASCAR running order and a wide track across four panels",
+  "shows": "The full table with maker bars on the left, laps led as bars, the track on the last panel.",
+  "kind": "still",
+  "panel": "256x64",
+  "width": 1024,
+  "height": 256,
+  "bytes": 4207,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2445,18 +2607,108 @@
  },
  {
   "file": "panel/nascar-scene-128x64.gif",
-  "alt": "NASCAR display Following card with the oval under it",
-  "shows": "Following and Lap 143/500 over the oval, six cars drafting round.",
+  "alt": "NASCAR display Following card with the track under it",
+  "shows": "Following and Lap 143/500 over Martinsville, the cars going round and #10 beside it.",
   "kind": "animation",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 33703,
+  "bytes": 76451,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
    {
     "page": "using/racing.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-standings-chips-128x64.png",
+  "alt": "F1 constructors' standings with team chips",
+  "shows": "Three teams, each with a chip in its color, its points and a points bar under the row.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2025,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-last-race-winner-128x64.png",
+  "alt": "F1 last race with the winner beside the team's chip",
+  "shows": "NORRIS in gold beside McLaren's chip, the team and race time, places 2 and 3 with team bars.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 1612,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Between sessions"
+   }
+  ]
+ },
+ {
+  "file": "panel/nascar-final-badge-128x64.png",
+  "alt": "NASCAR final with the winner's car number",
+  "shows": "#24 in its maker's color, BYRON, led 362 laps, places 2 and 3 with maker bars.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2400,
+  "differs": "Each chip or badge shows its code or number, as before the series' own logo loads; logos are never drawn here.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
+  "file": "panel/f1-anim-lights-128x64.gif",
+  "alt": "F1 lights out animation on a 128x64 panel",
+  "shows": "Five pairs of red lights come on one by one, go out, then LIGHTS OUT and the cars pull away.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 43290,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
+    "heading": "Animations"
+   }
+  ]
+ },
+ {
+  "file": "panel/race-anim-caution-128x64.gif",
+  "alt": "Caution flag animation on a 128x64 panel",
+  "shows": "CAUTION over a yellow flag unfurling and waving on its pole.",
+  "kind": "animation",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 342082,
+  "differs": "The Try it kit: the SAMPLE caption and made-up teams.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/f1.md",
     "heading": "Animations"
    }
   ]
@@ -2814,7 +3066,7 @@
  {
   "file": "page/page-home-desktop.png",
   "alt": "The device page on a computer",
-  "shows": "The next release's Apollo Automation Pulse heading, the live board mirror (DAL 14, PHI 10), Quick settings, the mode buttons and Up next.",
+  "shows": "The Apollo Automation Pulse heading, the live board mirror (DAL 14, PHI 10), Quick settings, the mode buttons and Up next.",
   "kind": "screenshot",
   "panel": null,
   "width": 2168,
@@ -2920,12 +3172,12 @@
  {
   "file": "page/page-quick-settings.png",
   "alt": "Quick settings",
-  "shows": "On the panel with a button for each display, Panel on, Brightness and Idle display.",
+  "shows": "On the panel with a button for each display and Rotate displays, Panel on, Brightness and Idle display.",
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 888,
-  "bytes": 35138,
+  "height": 1046,
+  "bytes": 44808,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -2942,12 +3194,12 @@
  {
   "file": "page/page-on-the-panel.png",
   "alt": "The On the panel row in Quick settings",
-  "shows": "A button for each display with Golf lit, and the links to the Golf and NASCAR cards.",
+  "shows": "A button for each display with Golf lit, the links to the Golf, NASCAR and Creator Stats cards, and Rotate displays off.",
   "kind": "screenshot",
   "panel": null,
   "width": 998,
-  "height": 371,
-  "bytes": 21242,
+  "height": 530,
+  "bytes": 29875,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -2958,6 +3210,24 @@
    {
     "page": "using/golf.md",
     "heading": "Turning it on"
+   }
+  ]
+ },
+ {
+  "file": "page/page-rotate-displays.png",
+  "alt": "Rotate displays in Quick settings",
+  "shows": "Rotate displays on under the On the panel row: a tick and a time for each display, NASCAR left out, notes on the Flight Tracker, Golf and Creator Stats, and the line saying Weather is up and Golf next.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 998,
+  "height": 1291,
+  "bytes": 58578,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/device-page.md",
+    "heading": "Rotate displays"
    }
   ]
  },
@@ -3092,8 +3362,8 @@
   "kind": "screenshot",
   "panel": null,
   "width": 1058,
-  "height": 1604,
-  "bytes": 70719,
+  "height": 1762,
+  "bytes": 80262,
   "differs": "The device page against the test mock; team logos left blank.",
   "source": "npm run shots (tests/web)",
   "for": [
@@ -3356,6 +3626,28 @@
    {
     "page": "using/wifi.md",
     "heading": "Saved networks"
+   }
+  ]
+ },
+ {
+  "file": "page/page-arcade-start.png",
+  "alt": "Can it run DOOM? in the Device card",
+  "shows": "The Pulse Arcade heading, and Can it run DOOM? with its note and the Start button.",
+  "kind": "screenshot",
+  "panel": null,
+  "width": 1030,
+  "height": 222,
+  "bytes": 11549,
+  "differs": "The device page against the test mock; team logos left blank.",
+  "source": "npm run shots (tests/web)",
+  "for": [
+   {
+    "page": "using/arcade.md",
+    "heading": "From the device page"
+   },
+   {
+    "page": "using/device-page.md",
+    "heading": "The Device card"
    }
   ]
  },

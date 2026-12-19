@@ -1,6 +1,7 @@
 // Golf's and NASCAR's celebrations: drawn for this project.
 #include "course_scene.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -13,6 +14,11 @@ namespace espn {
 namespace {
 
 constexpr uint32_t kLeadMs = 3600, kBirdieMs = 3000, kGolfWinMs = 4000, kPassMs = 3200, kRaceWinMs = 4200;
+constexpr uint32_t kStartMs = 4000, kOutMs = 2900, kFlagMs = 2600;
+// Outlasts any frame gap short of a resync
+constexpr uint32_t kWinMs = 200;
+// The cars go once the lights' repaint ends
+constexpr uint32_t kGoMs = kOutMs + kWinMs;
 constexpr uint32_t kFlagRed = 0xE02424, kFlagShade = 0xA01818, kPole = 0xE8E8E8, kBallRgb = 0xF4F4F4;
 constexpr uint32_t kSpark = 0xFFD84A;
 constexpr float kTau = 6.2831853f;
@@ -60,6 +66,7 @@ struct Geo {
   int tee_x;
   int far, near;  // the cars' lanes, bottom rows
   int stand, wall;
+  bool open;  // F1's open-wheel car
 };
 
 Geo geo(const Scene &sc) {
@@ -70,7 +77,8 @@ Geo geo(const Scene &sc) {
   G.s = g.s;
   const int s = g.s;
   const AnimKind k = sc.args.kind;
-  if (k == AnimKind::RACE_PASS || k == AnimKind::RACE_WIN) {
+  G.open = (sc.args.flags & kAnimOpen) != 0;
+  if (k == AnimKind::RACE_PASS || k == AnimKind::RACE_WIN || k == AnimKind::RACE_START || k == AnimKind::RACE_FLAG) {
     G.cs = g.w >= 128 ? 2 : 1;
     G.near = g.h - 3 * s;
     G.far = G.near - 5 * G.cs;
@@ -183,7 +191,10 @@ uint32_t bg_rgb(const Scene &sc, const Geo &G, int x, int y) {
       return win_rgb(G, x, y);
     case AnimKind::RACE_PASS:
     case AnimKind::RACE_WIN:
+    case AnimKind::RACE_START:
       return race_rgb(G, x, y);
+    case AnimKind::RACE_FLAG:
+      return mixc(0x020408, 0x0C1426, y * 256 / (G.h > 1 ? G.h : 1));
     default:
       return golf_rgb(sc, G, x, y);
   }
@@ -401,8 +412,29 @@ void car_pal(uint16_t pal[16], uint32_t body) {
 
 constexpr uint32_t kCarA = 0x2F6FD0, kCarB = 0xE04A20, kCarWin = 0xF0B020;
 
-int car_w(const Geo &G) { return kSprCar[0].w * G.cs; }
-int car_h(const Geo &G) { return kSprCar[0].h * G.cs; }
+const Sprite *car_spr(const Geo &G) { return G.open ? kSprOpen : kSprCar; }
+int car_w(const Geo &G) { return car_spr(G)[0].w * G.cs; }
+int car_h(const Geo &G) { return car_spr(G)[0].h * G.cs; }
+
+// A real car's color, bright enough on asphalt
+uint32_t car_rgb(uint32_t c, uint32_t fallback) {
+  if (c == 0)
+    return fallback;
+  const int r = (int) (c >> 16) & 255, g = (int) (c >> 8) & 255, b = (int) c & 255;
+  const int top = std::max(r, std::max(g, b));
+  if (top >= 0x90)
+    return c;
+  if (top == 0)
+    return 0x9A9AA0;
+  return (uint32_t) (r * 0x90 / top) << 16 | (uint32_t) (g * 0x90 / top) << 8 | (uint32_t) (b * 0x90 / top);
+}
+
+// The leader's car and the other's
+uint32_t lead_rgb(const Scene &sc, uint32_t fallback) { return car_rgb(sc.ez_rgb, fallback); }
+uint32_t other_rgb(const Scene &sc, uint32_t fallback) {
+  const uint32_t c = car_rgb(sc.crowd_a, fallback);
+  return c == lead_rgb(sc, 0) ? mixc(c, 0, 90) : c;
+}
 
 // RACE_PASS: both cars' left edges and bottoms
 void pass_cars(const Geo &G, uint32_t t, int &xa, int &ya, int &xb, int &yb) {
@@ -434,10 +466,116 @@ void draw_streaks(Px565 &p, const Geo &G, int x, int y, uint32_t t, int seed) {
 void draw_car(Px565 &p, const Geo &G, int x, int y, uint32_t body, int frame) {
   uint16_t pal[16];
   car_pal(pal, body);
-  px_sprite(p, kSprCar[frame & 1], x, y, pal, G.cs, false);
+  px_sprite(p, car_spr(G)[frame & 1], x, y, pal, G.cs, false);
 }
 
-PxBox car_box(const Geo &G, int x, int y) { return sprite_box(kSprCar[0], x, y, G.cs, false); }
+PxBox car_box(const Geo &G, int x, int y) { return sprite_box(car_spr(G)[0], x, y, G.cs, false); }
+
+// ---- F1's start lights ----
+
+struct Lights {
+  int x0, y0, r, pitch, gw, gh;
+};
+
+Lights lights(const Geo &G) {
+  Lights L{};
+  L.r = clampi(std::min(G.w / 20, G.h / 14), 3, 7);
+  L.pitch = 2 * L.r + 3;
+  L.gw = 5 * L.pitch + 3;
+  L.gh = 2 * (2 * L.r + 1) + 5;
+  L.x0 = (G.w - L.gw) / 2;
+  const int top = 14 * G.s, bottom = G.near - car_h(G) - 2;
+  L.y0 = top + std::max(0, (bottom - top - L.gh) / 2);
+  return L;
+}
+
+// Lamps lit at t: one pair each half second
+int lamps_lit(uint32_t t) { return t >= kOutMs ? 0 : t < 300 ? 0 : std::min(5, (int) (t - 300) / 500 + 1); }
+
+PxBox lights_box(const Geo &G) {
+  const Lights L = lights(G);
+  return box_of(L.x0, L.y0, L.gw, L.gh);
+}
+
+void draw_lights(Px565 &p, const Geo &G, uint32_t t) {
+  const Lights L = lights(G);
+  p.fill(L.x0, L.y0, L.gw, L.gh, rgb565(0x141418));
+  const int lit = lamps_lit(t), r = L.r;
+  for (int k = 0; k < 5; k++) {
+    const int px = L.x0 + 3 + k * L.pitch;
+    p.fill(px - 1, L.y0 + 1, 2 * r + 3, L.gh - 2, rgb565(0x060608));
+    for (int row = 0; row < 2; row++) {
+      const int cx = px + r, cy = L.y0 + 2 + r + row * (2 * r + 2);
+      for (int dy = -r; dy <= r; dy++)
+        for (int dx = -r; dx <= r; dx++) {
+          const int d2 = dx * dx + dy * dy;
+          if (d2 > r * r + r / 2)
+            continue;
+          const int edge = d2 * 256 / (r * r + 1);
+          const uint32_t c = k < lit ? mixc(dx < 0 && dy < 0 && d2 <= r ? 0xFFC0B0 : 0xFF2A1A, 0x900808, edge)
+                                     : mixc(0x3A0C0C, 0x1A0606, edge);
+          p.put(cx + dx, cy + dy, rgb565(c));
+        }
+    }
+  }
+}
+
+// The grid's two cars: still, then away at lights out
+void start_cars(const Geo &G, uint32_t t, int &xa, int &xb) {
+  const int cw = car_w(G), x0 = std::max(2, G.w / 5);
+  const float go = t > kGoMs ? (float) (t - kGoMs) / (kStartMs - kGoMs) : 0;
+  const int run = (int) lroundf((G.w + cw) * go * go);
+  xa = x0 + cw + 4 * G.cs + run;
+  xb = x0 + (int) lroundf(run * 0.92f);
+}
+
+// ---- A waving flag ----
+
+struct FlagGeo {
+  int pole_x, top, pole_h, fw, fh, amp;
+};
+
+FlagGeo flag_geo(const Geo &G) {
+  FlagGeo F{};
+  F.fw = std::min(G.w * 5 / 8, 80 * G.s);
+  F.pole_x = std::max(3, (G.w - F.fw) / 2 - 4 * G.s);
+  // The crest stays under the caption's lines
+  const int clear = 15 * G.s;
+  int fh = std::min((G.h - clear - 2 * G.s) * 7 / 10, F.fw * 2 / 3);
+  F.amp = std::max(1, fh / 8);
+  F.top = clear + F.amp + 1;
+  F.pole_h = G.h - F.top - 2 * G.s;
+  F.fh = std::min(F.pole_h * 7 / 10, F.fw * 2 / 3);
+  F.amp = std::min(F.amp, std::max(1, F.fh / 8));
+  return F;
+}
+
+uint32_t flag_rgb(const Scene &sc) {
+  return sc.args.dist == kWaveYellow ? 0xFFD000 : sc.args.dist == kWaveRed ? 0xE82020 : 0x22C845;
+}
+
+PxBox wave_box(const Geo &G) {
+  const FlagGeo F = flag_geo(G);
+  return box_of(F.pole_x + 1, F.top - F.amp - 1, F.fw + G.s, F.fh + 2 * F.amp + 2);
+}
+
+void draw_wave(Px565 &p, const Scene &sc, const Geo &G, uint32_t t) {
+  const FlagGeo F = flag_geo(G);
+  p.fill(F.pole_x, F.top - G.s, G.s, F.pole_h + G.s, rgb565(kPole));
+  p.fill(F.pole_x - G.s / 2, F.top - 2 * G.s, G.s + G.s / 2 + 1, G.s, rgb565(kSpark));
+  const uint32_t ink = flag_rgb(sc);
+  // Unfurls, then waves from the pole outward
+  const int fw = std::max(2, (int) lroundf(F.fw * ease_out(phase(t, 0, 450))));
+  for (int c = 0; c < fw; c++) {
+    const float a = kTau * (float) (t % 900) / 900 - (float) c / G.s * 0.16f;
+    const int dy = (int) lroundf(F.amp * sinf(a) * (c + 2) / (F.fw + 2));
+    const int shade = 150 + (int) lroundf(106 * cosf(a));
+    const uint32_t col = mixc(0, ink, shade);
+    const int x = F.pole_x + G.s + c;
+    for (int r = 0; r < F.fh; r++)
+      p.put(x, F.top + dy + r, rgb565(r == F.fh - 1 ? mixc(col, 0, 80) : col));
+  }
+}
 
 // RACE_WIN: the car, smoke, the flag and confetti
 int win_car_x(const Geo &G) { return (G.w - car_w(G)) / 2 - 2 * G.cs; }
@@ -549,6 +687,8 @@ void draw_confetti(Px565 &p, const Geo &G, uint32_t t) {
 
 }  // namespace
 
+uint32_t course_out_ms() { return kOutMs; }
+
 uint32_t course_ms(AnimKind k) {
   switch (k) {
     case AnimKind::GOLF_LEAD:
@@ -561,6 +701,10 @@ uint32_t course_ms(AnimKind k) {
       return kPassMs;
     case AnimKind::RACE_WIN:
       return kRaceWinMs;
+    case AnimKind::RACE_START:
+      return kStartMs;
+    case AnimKind::RACE_FLAG:
+      return kFlagMs;
     default:
       return 0;
   }
@@ -634,6 +778,22 @@ int course_boxes(const Scene &sc, uint32_t t, PxBox *out) {
         out[n++] = cluster_box(G, t, k);
       break;
     }
+    case AnimKind::RACE_START: {
+      // A lamp change, then LIGHTS OUT's line, for 200 ms
+      if (t < 34 || lamps_lit(t) != lamps_lit(t > kWinMs ? t - kWinMs : 0))
+        out[n++] = lights_box(G);
+      if (t >= kOutMs && t < kOutMs + kWinMs)
+        out[n++] = box_of(G.w / 2 - 24 * s, 0, 48 * s, 7 * s);
+      int xa, xb;
+      start_cars(G, t, xa, xb);
+      const bool trail = t > kGoMs + 100;
+      out[n++] = trail ? box_join(car_box(G, xa, G.near), streak_box(G, xa, G.near)) : car_box(G, xa, G.near);
+      out[n++] = trail ? box_join(car_box(G, xb, G.far), streak_box(G, xb, G.far)) : car_box(G, xb, G.far);
+      break;
+    }
+    case AnimKind::RACE_FLAG:
+      out[n++] = wave_box(G);
+      break;
     default:
       break;
   }
@@ -714,17 +874,33 @@ void course_draw(Px565 &p, const Scene &sc, uint32_t t) {
       for (int k = 0; k < 2; k++) {
         const bool b = (k == 0) == b_far;
         draw_streaks(p, G, b ? xb : xa, b ? yb : ya, t, b ? 7 : 3);
-        draw_car(p, G, b ? xb : xa, b ? yb : ya, b ? kCarB : kCarA, frame + k);
+        draw_car(p, G, b ? xb : xa, b ? yb : ya, b ? lead_rgb(sc, kCarB) : other_rgb(sc, kCarA), frame + k);
       }
       break;
     }
     case AnimKind::RACE_WIN: {
       draw_checker(p, G, t);
       draw_smoke(p, sc, G, t);
-      draw_car(p, G, win_car_x(G), G.near, kCarWin, t < kBurnMs ? (int) (t / 50) : 0);
+      draw_car(p, G, win_car_x(G), G.near, lead_rgb(sc, kCarWin), t < kBurnMs ? (int) (t / 50) : 0);
       draw_confetti(p, G, t);
       break;
     }
+    case AnimKind::RACE_START: {
+      draw_lights(p, G, t);
+      int xa, xb;
+      start_cars(G, t, xa, xb);
+      const int frame = t > kGoMs ? (int) (t / 50) : 0;
+      if (t > kGoMs + 150) {
+        draw_streaks(p, G, xb, G.far, t, 7);
+        draw_streaks(p, G, xa, G.near, t, 3);
+      }
+      draw_car(p, G, xb, G.far, other_rgb(sc, kCarA), frame);
+      draw_car(p, G, xa, G.near, lead_rgb(sc, kCarB), frame + 1);
+      break;
+    }
+    case AnimKind::RACE_FLAG:
+      draw_wave(p, sc, G, t);
+      break;
     default:
       break;
   }
@@ -774,6 +950,23 @@ CoursePose course_pose(const Scene &sc, uint32_t t) {
       r.x = (int16_t) win_car_x(G);
       r.y = (int16_t) G.near;
       break;
+    case AnimKind::RACE_START: {
+      int xa, xb;
+      start_cars(G, t, xa, xb);
+      r.shown = lamps_lit(t) > 0;
+      r.x = (int16_t) xa;
+      r.y = (int16_t) G.near;
+      r.x2 = (int16_t) xb;
+      break;
+    }
+    case AnimKind::RACE_FLAG: {
+      const PxBox b = wave_box(G);
+      r.shown = true;
+      r.x = b.x;
+      r.y = b.y;
+      r.x2 = (int16_t) (b.x + b.w);
+      break;
+    }
     default:
       break;
   }

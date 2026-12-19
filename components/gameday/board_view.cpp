@@ -10,6 +10,7 @@
 #include <esp_heap_caps.h>
 
 #include "esphome/core/hal.h"
+#include "esphome/core/log.h"
 
 #include "alerts.h"
 #include "badge.h"
@@ -376,7 +377,7 @@ void put_icons(BoardView &v, const UpdateFields &f) {
 
 // Bottom up: the canvas, the photo, the box
 void sink_layers(BoardView &v) {
-  for (lv_obj_t *o : {v.bar, v.photo, v.field})
+  for (lv_obj_t *o : {v.sky, v.bar, v.photo, v.field, v.back})
     if (o != nullptr)
       lv_obj_move_to_index(o, 0);
 }
@@ -399,6 +400,70 @@ void put_bar(BoardView &v, const UpdateFields &f) {
     put_bg(v.bar, b.color);
   }
   show(v.bar, on);
+}
+
+// The frame's boxes, painted once into one canvas
+void put_back(BoardView &v, const UpdateFields &f) {
+  const AppPics *pics = f.board && f.game_state == "APP" ? view_pics(v) : nullptr;
+  if (pics == nullptr || pics->n_fills == 0) {
+    show(v.back, false);
+    return;
+  }
+  int x0 = INT16_MAX, y0 = INT16_MAX, x1 = 0, y1 = 0;
+  for (int i = 0; i < pics->n_fills; i++) {
+    const ::espn::AppFill &b = pics->fills[i];
+    x0 = std::min<int>(x0, std::max<int>(b.x, 0));
+    y0 = std::min<int>(y0, std::max<int>(b.y, 0));
+    x1 = std::max<int>(x1, std::min<int>(b.x + b.w, v.w));
+    y1 = std::max<int>(y1, std::min<int>(b.y + b.h, v.h));
+  }
+  if (x1 <= x0 || y1 <= y0) {
+    show(v.back, false);
+    return;
+  }
+  const int bw = x1 - x0, bh = y1 - y0;
+  const size_t n = (size_t) bw * bh;
+  if (n > v.back_px) {
+    // The canvas goes with its old buffer
+    if (v.back != nullptr) {
+      lv_obj_delete(v.back);
+      v.back = nullptr;
+    }
+    heap_caps_free(v.back_buf);
+    v.back_buf = static_cast<uint16_t *>(heap_caps_malloc(n * 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    v.back_px = v.back_buf != nullptr ? n : 0;
+    v.back_key = 0;
+    if (v.back_buf == nullptr) {
+      show(v.back, false);
+      return;
+    }
+  }
+  if (v.back == nullptr) {
+    if (v.board == nullptr)
+      return;
+    v.back = lv_canvas_create(v.board);
+    lv_obj_remove_flag(v.back, (lv_obj_flag_t) (LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    sink_layers(v);
+  }
+  const int16_t box[4] = {(int16_t) x0, (int16_t) y0, (int16_t) bw, (int16_t) bh};
+  const uint32_t key = ::espn::logo_key(reinterpret_cast<const char *>(pics->fills), sizeof(::espn::AppFill) * pics->n_fills) ^
+                       ::espn::logo_key(reinterpret_cast<const char *>(box), sizeof box) ^ pics->n_fills;
+  if (key != v.back_key) {
+    memset(v.back_buf, 0, n * 2);
+    for (int i = 0; i < pics->n_fills; i++) {
+      const ::espn::AppFill &b = pics->fills[i];
+      const uint16_t c = ::espn::rgb565(b.color);
+      for (int y = std::max<int>(b.y, y0); y < std::min<int>(b.y + b.h, y1); y++)
+        for (int x = std::max<int>(b.x, x0); x < std::min<int>(b.x + b.w, x1); x++)
+          v.back_buf[(y - y0) * bw + (x - x0)] = c;
+    }
+    lv_canvas_set_buffer(v.back, v.back_buf, bw, bh, LV_COLOR_FORMAT_RGB565);
+    lv_obj_set_pos(v.back, x0, y0);
+    lv_obj_set_size(v.back, bw, bh);
+    lv_obj_invalidate(v.back);
+    v.back_key = key;
+  }
+  show(v.back, true);
 }
 
 // Team logo screen's logos, or its abbreviation
@@ -545,29 +610,51 @@ void put_art(BoardView &v, const UpdateFields &f) {
   }
 }
 
-// Takes the painted pixels; redraws only the box that changed
+// Takes the painted pixels; redraws only the rows that changed
 void blit(lv_obj_t *o, uint16_t *shown, const uint16_t *next, int bw, int bh, bool fresh) {
-  int x0 = bw, y0 = bh, x1 = -1, y1 = -1;
-  for (int y = 0; y < bh; y++)
-    for (int x = 0; x < bw; x++) {
-      const size_t i = (size_t) y * bw + x;
-      if (!fresh && shown[i] == next[i])
-        continue;
-      x0 = std::min(x0, x);
-      x1 = std::max(x1, x);
-      y0 = std::min(y0, y);
-      y1 = std::max(y1, y);
-      shown[i] = next[i];
-    }
   if (fresh) {
+    memcpy(shown, next, (size_t) bw * bh * 2);
     lv_obj_invalidate(o);
-  } else if (x1 >= 0) {
+    return;
+  }
+  lv_area_t c;
+  lv_obj_get_coords(o, &c);
+  // Bands of changed rows, joined over short gaps
+  int y0 = -1, y1 = -1, x0 = bw, x1 = -1, bands = 0;
+  auto flush = [&]() {
+    if (y0 < 0)
+      return;
     // LVGL takes screen coordinates: the area's are offset
-    lv_area_t c, a;
-    lv_obj_get_coords(o, &c);
+    lv_area_t a;
     lv_area_set(&a, c.x1 + x0, c.y1 + y0, c.x1 + x1, c.y1 + y1);
     lv_obj_invalidate_area(o, &a);
+    bands++;
+  };
+  for (int y = 0; y < bh; y++) {
+    uint16_t *a = shown + (size_t) y * bw;
+    const uint16_t *b = next + (size_t) y * bw;
+    if (memcmp(a, b, (size_t) bw * 2) == 0)
+      continue;
+    int l = 0, r = bw - 1;
+    while (a[l] == b[l])
+      l++;
+    while (a[r] == b[r])
+      r--;
+    memcpy(a + l, b + l, (size_t) (r - l + 1) * 2);
+    if (y0 >= 0 && (y - y1 > 3 && bands < 3)) {
+      flush();
+      y0 = -1;
+    }
+    if (y0 < 0) {
+      y0 = y;
+      x0 = l;
+      x1 = r;
+    }
+    x0 = std::min(x0, l);
+    x1 = std::max(x1, r);
+    y1 = y;
   }
+  flush();
 }
 
 // Only the pixels that changed redraw
@@ -640,13 +727,61 @@ void sky_draw(BoardView &v, bool fresh) {
   ::espn::AppSky s = v.sky_shown;
   if (::espn::app_env().still)
     s.flags |= ::espn::kSkyStill;
+  const bool wx = s.scene == ::espn::kSkyWeather || s.scene == ::espn::kSkyTrack;
+  // The track needs it: tried again at each new box
+  const bool track = s.scene == ::espn::kSkyTrack;
+  if (wx && v.sky_cache == nullptr && (!v.sky_cache_tried || (track && fresh))) {
+    const size_t bytes = ::espn::wx_cache_size();
+    v.sky_cache = static_cast<::espn::WxCache *>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+    if (v.sky_cache != nullptr)
+      ::espn::wx_cache_clear(v.sky_cache);
+    else if (!v.sky_cache_tried)
+      ESP_LOGW("gameday.sky", "No memory for the scene's still layer: %u bytes; Weather paints whole, the track black",
+               (unsigned) bytes);
+    v.sky_cache_tried = true;
+  }
   ::espn::Px565 p;
   p.px = v.sky_next;
   p.w = p.stride = s.w;
   p.h = s.h;
   p.clip = ::espn::PxBox{0, 0, s.w, s.h};
-  ::espn::sky_paint(p, s, millis() - v.sky_t0);
+  const uint32_t start = micros();
+  const bool built = ::espn::sky_paint(p, s, millis() - v.sky_t0, wx ? v.sky_cache : nullptr);
+  const uint32_t painted = micros();
   blit(v.sky, v.sky_buf, v.sky_next, s.w, s.h, fresh);
+  const uint32_t done = micros();
+  if (built) {
+    v.sky_build_us = std::max(v.sky_build_us, painted - start);
+  } else {
+    v.sky_worst_us = std::max(v.sky_worst_us, painted - start);
+    v.sky_draw_us = std::max(v.sky_draw_us, done - start);
+  }
+  v.sky_frames++;
+}
+
+// The sky's times, when it leaves or changes scene
+void sky_report(BoardView &v) {
+  if (v.sky_frames == 0)
+    return;
+  ESP_LOGD("gameday.sky",
+           "Sky: scene %u %ux%u, %u frames, worst paint %u us, paint+blit %u us, refresh %u us, still layer %u us",
+           (unsigned) v.sky_shown.scene, (unsigned) v.sky_shown.w, (unsigned) v.sky_shown.h, (unsigned) v.sky_frames,
+           (unsigned) v.sky_worst_us, (unsigned) v.sky_draw_us, (unsigned) v.sky_refr_us, (unsigned) v.sky_build_us);
+  v.sky_frames = v.sky_worst_us = v.sky_draw_us = v.sky_refr_us = v.sky_build_us = 0;
+}
+
+// The display's whole redraw while the sky shows
+void sky_refr(lv_event_t *e) {
+  BoardView &v = *static_cast<BoardView *>(lv_event_get_user_data(e));
+  const uint32_t now = micros();
+  if (lv_event_get_code(e) == LV_EVENT_REFR_START) {
+    v.sky_refr_t0 = now;
+    return;
+  }
+  if (v.sky_refr_t0 == 0 || v.sky == nullptr || lv_obj_has_flag(v.sky, LV_OBJ_FLAG_HIDDEN))
+    return;
+  v.sky_refr_us = std::max(v.sky_refr_us, now - v.sky_refr_t0);
+  v.sky_refr_t0 = 0;
 }
 
 void sky_tick(lv_timer_t *t) {
@@ -666,6 +801,7 @@ void sky_tick(lv_timer_t *t) {
 void put_sky(BoardView &v, const UpdateFields &f) {
   const AppPics *pics = f.game_state == "APP" ? view_pics(v) : nullptr;
   if (!f.board || pics == nullptr || pics->sky.w == 0 || pics->sky.h == 0) {
+    sky_report(v);
     show(v.sky, false);
     if (v.sky_timer != nullptr)
       lv_timer_pause(v.sky_timer);
@@ -679,6 +815,7 @@ void put_sky(BoardView &v, const UpdateFields &f) {
       heap_caps_free(v.sky_buf);
       heap_caps_free(v.sky_next);
       v.sky_buf = v.sky_next = nullptr;
+      ESP_LOGW("gameday.sky", "No memory for the moving sky: %u bytes", (unsigned) (2 * bytes));
       return;
     }
   }
@@ -687,7 +824,15 @@ void put_sky(BoardView &v, const UpdateFields &f) {
       return;
     v.sky = lv_canvas_create(v.board);
     lv_obj_remove_flag(v.sky, (lv_obj_flag_t) (LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE));
+    // Under the labels: Weather's number sits on it
+    sink_layers(v);
     v.sky_shown = ::espn::AppSky();
+  }
+  if (!v.sky_hooked) {
+    lv_display_t *d = lv_obj_get_display(v.sky);
+    lv_display_add_event_cb(d, sky_refr, LV_EVENT_REFR_START, &v);
+    lv_display_add_event_cb(d, sky_refr, LV_EVENT_REFR_READY, &v);
+    v.sky_hooked = true;
   }
   const ::espn::AppSky &s = pics->sky;
   ::espn::AppSky &was = v.sky_shown;
@@ -700,8 +845,14 @@ void put_sky(BoardView &v, const UpdateFields &f) {
   }
   if (memcmp(&s, &was, sizeof s) != 0) {
     // A new box or craft restarts; the rest updates
-    if (fresh || was.kind != s.kind || was.flip != s.flip || was.scale != s.scale || was.scene != s.scene)
+    if (fresh || was.kind != s.kind || was.flip != s.flip || was.scale != s.scale || was.scene != s.scene) {
+      if (was.scene != s.scene || was.w != s.w || was.h != s.h)
+        sky_report(v);
       v.sky_t0 = millis();
+      // Weather joins its clip midway: visits differ
+      if (s.scene == ::espn::kSkyWeather)
+        v.sky_t0 -= v.sky_t0 % 600000;
+    }
     was = s;
   }
   show(v.sky, true);
@@ -1048,6 +1199,7 @@ DrawResult board_draw(BoardView &v, const UpdateFields &f, image::Image *team_lo
     show(v.no_game, false);
   }
   show(v.board, f.board);
+  put_back(v, f);
   put_bar(v, f);
   put_line(v, f);
   put_texts(v, f);

@@ -15,6 +15,32 @@ bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there. It starts
 at v2026.10.1, the first release from Apollo Automation.
 
+## v2026.12.5
+
+Can it run DOOM? now starts from the panel's own device page too, with or without Home Assistant.
+
+- On an Apollo M-1, the device page's **Device** card has a **Pulse Arcade** section with a **Start** button beside **Can it run DOOM?**, just above **Restart and reset**. See [From the device page](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/arcade/#from-the-device-page).
+- **Start** asks you to confirm first, and shows the panel's address to note, since its `.local` name doesn't work while the arcade runs.
+- It's the same start as the button in Home Assistant: the same download, about 5 MB the first time, and only one start at a time. If Home Assistant has already started the arcade, the page follows that start.
+- Once the panel is in the arcade, the page says how to go back: hold **View** or **Share** on the controller for 2 seconds, or open the panel's `/arcade/back` address. The page comes back by itself when Pulse does.
+- If an update is installing or just installed, or the download fails, the page says so and Pulse keeps running. See [Pressing the button does nothing](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/arcade/#pressing-the-button-does-nothing).
+- The scoreboard75 firmware doesn't have the arcade, so its device page has no **Pulse Arcade** section.
+- Updating keeps your team, favorites and every other setting.
+
+## v2026.12.4
+
+The panel can rotate through its displays by itself, Weather's pages draw the weather as moving scenes, and F1 and NASCAR draw the track with the cars going round.
+
+- **Rotate displays**, under **On the panel** in Quick settings, moves the main board from one display to the next by itself, like Weather, then F1, then the Scoreboard. Each display has a tick and a time, from 15 seconds to 5 minutes, and every display starts ticked; one with nothing to show, like the Flight Tracker with no planes near, is skipped and rejoins once it has something. See [Rotate displays](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/device-page/#rotate-displays).
+- A game you follow takes the panel from whichever display is up and keeps it through the final, then rotation picks up. Tapping a display holds it for 5 minutes, with **Resume now** to go on at once. The night hours and **Off or dim** still decide what shows.
+- Home Assistant has the switch as **Rotate Displays**, and **Showing** says which display the main board shows, changing with each turn; picking one there puts it up. See [Home Assistant](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/home-assistant/).
+- Weather's **Now** page draws the weather as a moving scene behind the temperature: the sky by the sun at your home, stars and the moon at night, your home's hills, mountains, city, coast or plains in their season, and drifting clouds, rain, snow, fog, wind and lightning. See [Weather](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/weather/#what-the-panel-shows).
+- Weather's other pages are drawn anew: **Warning** has a moving band for the alert's hazard, like a storm, driving snow or a hot haze, over a stripe in its color; **Hours** draws a bar an hour colored from cold to hot under a temperature curve; **Days** lights each day's low to high on the week's range; and **Air quality** draws a sky hazier the worse the air over the colored scale.
+- F1 and NASCAR draw the race's track beside the running order, with the leading cars going round it in their team or maker colors, under a band that lights up with the laps run, and a color bar on every row. F1's circuit card draws the track with a marker lapping it, its weather card the weather at the track, and its standings points bars. The **Animations** switch in the F1 and NASCAR cards turns the track off and brings back the full table. See [F1](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/f1/#during-a-session) and [Racing](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/racing/#the-nascar-display).
+- F1's standings and last race show each team's logo on a chip in its color, and NASCAR's final and Following cards show each car's number badge, both downloaded from the series' own websites, with the team's letters or the car number in its color until they arrive. NASCAR's team and maker logos aren't shown, only the makers' colors.
+- New racing celebrations: F1 plays lights out at the start, yellow, red and green flags, a new leader and the winner, and NASCAR adds green and red flags. **Try it** buttons in the F1 and NASCAR cards play each one now. See [F1 animations](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/f1/#animations) and [NASCAR animations](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/racing/#animations).
+- Updating keeps your team, favorites and every other setting.
+
 ## v2026.12.3
 
 Golf and NASCAR have displays of their own, with animations, and Creator Stats shows the counts of your own YouTube, Bluesky, Mastodon and GitHub accounts.

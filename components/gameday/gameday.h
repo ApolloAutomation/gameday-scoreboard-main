@@ -77,7 +77,7 @@ using ::espn::Schedule;
 using ::espn::Splash;
 using ::espn::TickerOptions;
 
-enum class SelectType : uint8_t { TEAM, TIMEZONE, MODE, FAVORITE };
+enum class SelectType : uint8_t { TEAM, TIMEZONE, MODE, FAVORITE, SHOWING };
 
 // Favorite Teams mode holds up to this many teams. The WizMote's buttons 1-4
 // jump to the first four.
@@ -114,6 +114,7 @@ class GamedaySelect : public select::Select, public Component {
 // The component is also the web handler for /gameday/*: the device page reads
 // one JSON document and posts settings there instead of driving entities.
 //   GET  /gameday/state              full snapshot + settings, and "wifi" (wifi_history.h)
+//                                    and "arcade" 0/1 (starting) where the build has it
 //   GET  /gameday/heap               free heap now: internal, largest internal block, PSRAM (KiB)
 //   POST /gameday/set?key=value...   (the keys and limits are in set_request.h)
 //                                    team=nfl:6|none mode=0-5 rotate=1-30 fav1..fav4=nfl:6|none
@@ -129,6 +130,8 @@ class GamedaySelect : public select::Select, public Component {
 //                                    field: a sample Field view for 15 s;
 //                                    qc: the factory check, firmware/pages/qc.yaml;
 //                                    power_ok: lifts the brownout brightness cap, guard.h)
+//                                    do=arcade presses the arcade button where the build has it;
+//                                    409 {"error":"busy|updating|unconfirmed"} when it would refuse
 //   GET  /gameday/wifi               the saved Wi-Fi networks in the order they are tried,
 //                                    names only (components/saved_networks)
 //   POST /gameday/wifi?forget=<ssid> drops one saved network; 404 when it is not saved
@@ -162,6 +165,7 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void set_team_select(select::Select *s) { this->team_select_ = s; }
   void set_timezone_select(select::Select *s) { this->timezone_select_ = s; }
   void set_mode_select(select::Select *s) { this->mode_select_ = s; }
+  void set_showing_select(select::Select *s) { this->showing_select_ = s; }
   void set_favorite_select(uint8_t slot, select::Select *s) {
     if (slot >= 1 && slot <= 4)
       this->favorite_selects_[slot - 1] = s;
@@ -326,6 +330,11 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void set_split_team(uint8_t league, uint32_t id);
   // The main area's display; refuses one the firmware lacks.
   void set_display(int display);
+  // Rotate displays (turns.h); first on ticks every display.
+  bool turns_on() const { return (this->split_prefs_.turns & ::espn::kTurnsOn) != 0; }
+  void set_turns(bool on);
+  void set_turn_show(int display, bool on);
+  void set_turn_secs(int display, int code);
   ::espn::SplitArea split_area() const {
     return this->panels_ != nullptr ? ::espn::split_area(this->panels_->cols(), this->panels_->rows(),
                                                          this->split_prefs_.show, this->full_on_)
@@ -387,6 +396,8 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   // Pauses other downloads, as an install does
   void arcade_hold(bool on);
   http_request::HttpRequestComponent *arcade_http() { return this->http_; }
+  // The device page presses this one
+  void set_arcade(ArcadeButton *b) { this->arcade_ = b; }
 #endif
 
   // AsyncWebHandler (HTTP task)
@@ -1296,18 +1307,7 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   void recap_card_(size_t step, bool side, GameSnapshot &card, std::string &message, std::string &ticker);
 
   // ---- Split mode (split.h) ----
-  // Fixed size: resizing the blob resets every setting.
-  struct SplitPrefs {
-    uint8_t show;
-    uint8_t team_league;
-    uint32_t team_id;     // 0 means no team
-    uint8_t display;      // the main area's Display, 0 on older panels
-    uint8_t full;         // 1: that display fills the panel
-    uint8_t game_board;   // 1 Field view; 0, older panels too, Scoreboard
-    uint8_t area_detail;  // Game details in the area; 0 off
-    uint8_t spare[6];
-  } __attribute__((packed));
-  static_assert(sizeof(SplitPrefs) == 16, "SplitPrefs keeps its size, or every setting in it resets");
+  using SplitPrefs = ::espn::SplitPrefs;
   ESPPreferenceObject split_pref_;
   SplitPrefs split_prefs_{};
   // Full screen as laid out; apply_full_ follows main_view_.
@@ -1419,7 +1419,25 @@ class GamedayComponent : public Component, public AsyncWebHandler {
 
   // ---- Other displays (apps.h) ----
   ::espn::Display main_display_() const {
-    return ::espn::display_effective(this->split_prefs_.display, ::espn::app_slots().mask());
+    return ::espn::display_effective(this->turns_on() ? (uint8_t) this->turn_.cur : this->split_prefs_.display,
+                                     ::espn::app_slots().mask());
+  }
+  ::espn::Turns turn_;
+  uint8_t showing_pub_{0xFF};  // the Showing select's last
+  select::Select *showing_select_{nullptr};
+  // Per second, before idle_update_; true: redraw
+  bool turns_tick_();
+  void turns_start_();
+  void publish_showing_();
+  // The Scoreboard page is up, or no LVGL
+  bool board_page_up_() const;
+  // On screen, or reading ahead of its turn
+  bool app_reading_(::espn::Display d) const {
+    return this->app_on_screen_(d) || (this->turns_on() && ((int) d == this->turn_.warm || this->probing_(d, false)));
+  }
+  // Rotation's retry read, by day or night cadence
+  bool probing_(::espn::Display d, bool night) const {
+    return this->turns_on() && (int) d == this->turn_.probe && this->idle_.night == night;
   }
   bool app_busy_(::espn::Display d) const;
   bool app_lit_(::espn::Display d) const;
@@ -1604,6 +1622,9 @@ class GamedayComponent : public Component, public AsyncWebHandler {
   bool land_bad_{false};
   bool land_saved_{false};  // false: kept only until restart
   std::atomic<uint32_t> land_home_{::espn::kLandNoHome};
+#ifdef USE_GAMEDAY_ARCADE
+  ArcadeButton *arcade_{nullptr};
+#endif
 };
 
 class UpdateTrigger : public Trigger<const UpdateFields &> {

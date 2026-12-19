@@ -197,6 +197,13 @@ void MarketsApp::state(JsonObject out, int64_t now) const {
     out["read"] = this->read_at_;
 }
 
+AppContent MarketsApp::content(int64_t /*now*/) const {
+  for (const MarketQuote &q : this->quotes_)
+    if (q.valid)
+      return AppContent::READY;
+  return this->read_at_ == 0 && !this->failing_ ? AppContent::UNREAD : AppContent::NONE;
+}
+
 bool MarketsApp::busy(int64_t now) const {
   const MarketBlob &b = this->symbols();
   for (uint8_t i = 0; i < market_count(b); i++)

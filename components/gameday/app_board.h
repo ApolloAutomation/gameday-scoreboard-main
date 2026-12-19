@@ -55,12 +55,17 @@ struct LbWin {
   char top_l[4][24]{};  // places 2 to 5: "T2 Fleetwood"
   char top_r[4][8]{};   // the score or number: "-18", "#9"
   uint8_t n_top{0};
+  // NASCAR's: the winner's number and makers, by nascar_make_of
+  char num[4]{};
+  uint8_t make{0};
+  uint8_t top_make[4]{};
 };
 
 void lb_next_frame(const LbNext &n, int w, int h, AppFrame &out);
 // The biggest box clear of the frame's words and art.
-AppBox lb_free_box(const AppFrame &f, int w, int h);
-constexpr int kLbSceneMinW = 24, kLbSceneMinH = 16;
+constexpr int kLbSceneMinW = 24, kLbSceneMinH = 16, kLbSceneMaxH = 48;
+// max_h: Golf's 48; the racing track may take more
+AppBox lb_free_box(const AppFrame &f, int w, int h, int max_h = kLbSceneMaxH);
 
 // One read's sole leader, winner and followed, for cues.
 struct CueRow {
@@ -70,10 +75,15 @@ struct CueRow {
   bool known{false};
   char name[24]{};
   char score[5]{};
+  uint32_t rgb{0};  // racing: the car's color
 };
 struct CueView {
   bool valid{false};
   uint8_t phase{0};  // 0 other, 1 on, 2 final
+  bool held{false};  // racing: stopped or held up
+  char flag{0};      // racing: 'Y' yellow, 'R' red
+  uint16_t lap{0};
+  uint32_t start{0};  // racing: the shown session's start
   CueRow lead;       // id 0: tied or none
   CueRow winner;
   CueRow follow[kFollowMax];
@@ -81,6 +91,43 @@ struct CueView {
 // prev to cur's cue; lead: the last sole leader
 AnimKind golf_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out);
 AnimKind nascar_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out);
+// Racing's: win, start, flag, then a new leader. open: F1's
+AnimKind race_cue(const CueView &prev, const CueView &cur, uint32_t lead, AppCue *out, bool open);
+// A race session's cue phase; held: stopped
+uint8_t race_cue_phase(RacePhase p);
+bool race_held(GolfStatus s);
+
+// A display's cues between reads, one pending at most.
+struct CueTrack {
+  CueView was;
+  bool armed{false};
+  bool pending{false};
+  int64_t read{0}, last{0};
+  uint32_t lead{0};
+  uint32_t waved{0};  // the last yellow or green flag
+  std::string event;
+  AppCue cue;
+  // The same event's next read, within 20 min
+  bool fresh(const std::string &ev, int64_t now) const { return armed && ev == event && now - read <= 20 * 60; }
+  // Kept unless another small cue played within 90 s
+  void offer(AnimKind k, AppCue &&c, int64_t now);
+  void after(const CueView &cur, const std::string &ev, int64_t now);
+  bool take(AppCue &out);
+  void played(AnimKind k);
+  // One read: of(prev, cur, out) picks its cue while on
+  template<class F> void step(const CueView &cur, const std::string &ev, int64_t now, bool on, F of) {
+    this->pending = false;
+    const bool f = this->fresh(ev, now);
+    if (!f)
+      this->lead = 0;
+    if (f && on) {
+      AppCue c;
+      const AnimKind k = of(this->was, cur, &c);
+      this->offer(k, std::move(c), now);
+    }
+    this->after(cur, ev, now);
+  }
+};
 // head: "FINAL" or "LAST EVENT"; checker: a flag strip.
 void lb_win_frame(const LbWin &x, const char *head, bool checker, int w, int h, AppFrame &out);
 
@@ -113,6 +160,7 @@ class BoardApp : public App {
   void frame(int w, int h, int64_t now, AppFrame &out) const override;
   uint32_t redraw_ms() const override { return this->redraw_; }
   void shown(bool on) override;
+  AppContent content(int64_t now) const override;
   bool cue(AppCue &out) override;
   void cue_played(AnimKind k) override;
   bool anim_on() const { return this->prefs_.anim_off == 0; }
@@ -151,20 +199,24 @@ class BoardApp : public App {
   // LIVE or FOLLOW rows into l; FOLLOW: the followed alone.
   virtual void lines_(size_t rows, bool wide, bool follow, BoardLines &l) const = 0;
   virtual std::string strip_line_(size_t k, size_t chars) const = 0;
-  virtual void band_(LbCard /*c*/, int /*w*/, AppFrame & /*out*/) const {}
+  virtual void band_(LbCard /*c*/, int /*w*/, int /*h*/, AppFrame & /*out*/) const {}
   virtual LbNext next_card_(int64_t now, int w) const = 0;
   virtual const char *last_head_() const = 0;
   virtual bool checker_() const { return false; }
   virtual std::string ticker_(LbCard c, int64_t now) const = 0;
   virtual CueView cue_view_() const = 0;
   virtual AnimKind cue_of_(const CueView &prev, const CueView &cur, AppCue *out) const = 0;
-  virtual uint8_t scene_() const = 0;  // kSkyGreen or kSkyOval
+  virtual uint8_t scene_() const = 0;  // kSkyGreen or kSkyTrack
+  // LIVE drawn whole, track and all; false: the shared table
+  virtual bool race_frame_(int /*w*/, int /*h*/, int64_t /*now*/, AppFrame & /*out*/) const { return false; }
+  // The free box's scene: its venue and cars
+  virtual void scene_fill_(LbCard /*c*/, AppSky & /*k*/) const {}
   // "0" or "1": its animations switch
   AppSet anim_key_(const std::string &value);
   // The next read starts the cues over
-  void disarm_() { this->cue_armed_ = false; }
+  void disarm_() { this->cues_.armed = false; }
   void cue_check_(int64_t now);
-  void scene_box_(int w, int h, int64_t now, AppFrame &out) const;
+  void scene_box_(LbCard c, int w, int h, int64_t now, AppFrame &out) const;
   // Settings changed: every read from the start.
   void reset_reads_();
   bool followed_(uint32_t id) const;
@@ -187,14 +239,9 @@ class BoardApp : public App {
   int64_t ok_[kReads]{};
   int64_t last_any_{0};
   mutable uint32_t redraw_{1000};
+  mutable uint32_t turn_ms_{0};  // a 64 wide LIVE's track turn
   // Cues: the last read's view, the sole leader
-  CueView cue_was_;
-  bool cue_armed_{false};
-  bool cue_pending_{false};
-  int64_t cue_read_{0}, cue_last_{0};
-  uint32_t cue_lead_{0};
-  std::string cue_event_;
-  AppCue cue_;
+  CueTrack cues_;
 };
 
 }  // namespace espn

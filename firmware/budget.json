@@ -8,17 +8,17 @@
   },
   "firmware": {
     "moonhub75": {
-      "flash": 3053300,
+      "flash": 3116400,
       "static_ram": 150050,
       "loop_stack": 8192
     },
     "moonhub75-2panel": {
-      "flash": 3053300,
+      "flash": 3116400,
       "static_ram": 150050,
       "loop_stack": 8192
     },
     "scoreboard75": {
-      "flash": 3026000,
+      "flash": 3089500,
       "static_ram": 149200,
       "loop_stack": 8192
     }
@@ -30,7 +30,7 @@
     },
     "app_nascar_header": {
       "heap": 1600,
-      "json": 23600
+      "json": 28400
     },
     "box_mlb_final": {
       "heap": 2000,

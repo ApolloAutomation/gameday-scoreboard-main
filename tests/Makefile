@@ -14,8 +14,8 @@ all: build/test_parse build/test_networks
 	./build/test_parse
 	./build/test_networks
 
-TESTS = test_parse.cpp golden_football.cpp test_set.cpp test_alerts.cpp test_bets.cpp test_watch.cpp test_players.cpp test_mlbstats.cpp test_hockeytech.cpp test_split.cpp test_layout.cpp test_props.cpp test_apps.cpp test_f1.cpp test_app_f1.cpp test_app_golf.cpp test_app_nascar.cpp test_board_anim.cpp test_markets.cpp test_markets_app.cpp test_creators.cpp test_flights.cpp test_plane_art.cpp test_logo_decode.cpp test_pictures.cpp test_field.cpp test_weather.cpp test_app_polls.cpp test_request_size.cpp test_landmarks.cpp test_sky.cpp test_boot_brand.cpp test_ticker.cpp test_live_parts.cpp test_arcade.cpp
-SRCS = $(TESTS) ../components/gameday/espn_parse.cpp ../components/gameday/box_score.cpp ../components/gameday/sport_baseball.cpp ../components/gameday/sport_soccer.cpp ../components/gameday/sport_basketball.cpp ../components/gameday/sport_hockey.cpp ../components/gameday/sport_golf.cpp ../components/gameday/sport_racing.cpp ../components/gameday/source_mlbstats.cpp ../components/gameday/source_hockeytech.cpp ../components/gameday/f1.cpp ../components/gameday/f1_parse.cpp ../components/gameday/app_f1.cpp ../components/gameday/source_markets.cpp ../components/gameday/app_markets.cpp ../components/gameday/flights.cpp ../components/gameday/app_flights.cpp ../components/gameday/plane_art.cpp ../components/gameday/scene.cpp ../components/gameday/course_scene.cpp ../components/gameday/field.cpp ../components/gameday/weather.cpp ../components/gameday/weather_art.cpp ../components/gameday/app_weather.cpp ../components/gameday/app_board.cpp ../components/gameday/landmarks.cpp ../components/gameday/sky.cpp ../components/gameday/creators.cpp ../components/gameday/app_creators.cpp
+TESTS = test_parse.cpp golden_football.cpp test_set.cpp test_alerts.cpp test_bets.cpp test_watch.cpp test_players.cpp test_mlbstats.cpp test_hockeytech.cpp test_split.cpp test_layout.cpp test_props.cpp test_apps.cpp test_f1.cpp test_app_f1.cpp test_app_golf.cpp test_app_nascar.cpp test_board_anim.cpp test_markets.cpp test_markets_app.cpp test_creators.cpp test_flights.cpp test_plane_art.cpp test_logo_decode.cpp test_pictures.cpp test_field.cpp test_weather.cpp test_app_polls.cpp test_request_size.cpp test_landmarks.cpp test_sky.cpp test_boot_brand.cpp test_ticker.cpp test_live_parts.cpp test_arcade.cpp test_turns.cpp
+SRCS = $(TESTS) ../components/gameday/espn_parse.cpp ../components/gameday/box_score.cpp ../components/gameday/sport_baseball.cpp ../components/gameday/sport_soccer.cpp ../components/gameday/sport_basketball.cpp ../components/gameday/sport_hockey.cpp ../components/gameday/sport_golf.cpp ../components/gameday/sport_racing.cpp ../components/gameday/source_mlbstats.cpp ../components/gameday/source_hockeytech.cpp ../components/gameday/f1.cpp ../components/gameday/f1_parse.cpp ../components/gameday/app_f1.cpp ../components/gameday/source_markets.cpp ../components/gameday/app_markets.cpp ../components/gameday/flights.cpp ../components/gameday/app_flights.cpp ../components/gameday/plane_art.cpp ../components/gameday/scene.cpp ../components/gameday/course_scene.cpp ../components/gameday/field.cpp ../components/gameday/weather.cpp ../components/gameday/weather_art.cpp ../components/gameday/app_weather.cpp ../components/gameday/app_board.cpp ../components/gameday/landmarks.cpp ../components/gameday/sky.cpp ../components/gameday/track.cpp ../components/gameday/racing_view.cpp ../components/gameday/creators.cpp ../components/gameday/app_creators.cpp
 
 # The connect card's QR encoder, in C
 QR_OBJ = build/qrcodegen.o
@@ -31,6 +31,18 @@ build/test_networks: test_networks.cpp ../components/saved_networks/network_list
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) -I../components/saved_networks test_networks.cpp -o $@ $(LDFLAGS)
 
+# Not in all: palette PNGs through a firmware build's pngle
+# PNGLE_DIR names one; LOGO_DIR=<dir> decodes real marks too
+PNGLE_DIR ?= $(firstword $(wildcard ../firmware/.esphome/pio_components/idf/*/kikuchan98/pngle/src))
+png: build/test_logo_png
+	./build/test_logo_png
+build/test_logo_png: test_logo_png.cpp logo_png.h ../components/gameday/logo_decode.h ../components/gameday/logo_icon.h
+	@mkdir -p build
+	@test -n "$(PNGLE_DIR)" || (echo "No pngle: build the firmware once or set PNGLE_DIR" && false)
+	$(CC) -O1 -w -I$(PNGLE_DIR) -c $(PNGLE_DIR)/pngle.c -o build/pngle.o
+	$(CC) -O1 -w -I$(PNGLE_DIR) -c $(PNGLE_DIR)/miniz.c -o build/miniz.o
+	$(CXX) $(CXXFLAGS) -I$(PNGLE_DIR) test_logo_png.cpp build/pngle.o build/miniz.o -o $@ $(LDFLAGS)
+
 # Not part of `all`: replays a folder of recorded single-event documents
 # (`.../scoreboard/<event id>`, named ev_<id>_<UTC time>.json) through the
 # parse, text and splash code and reports failures and odd splashes.
@@ -41,13 +53,25 @@ build/replay: replay.cpp $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components
 	@mkdir -p build
 	$(CXX) $(CXXFLAGS) replay.cpp $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
 
+# Not part of `all`: Weather's scene per frame, painted whole
+# against its kept still layer, in microseconds on this machine
+#   make bench
+bench: build/bench_sky
+	./build/bench_sky
+
+build/bench_sky: bench_sky.cpp $(QR_OBJ) $(filter-out $(TESTS),$(SRCS)) $(wildcard ../components/gameday/*.h)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) bench_sky.cpp $(QR_OBJ) $(filter-out $(TESTS),$(SRCS)) -o $@ $(LDFLAGS)
+
 # Not part of `all`: review images of the panel's screens
 #   make review            writes build/review/*.gif and *.png (REVIEW_DIR to move it)
 #   REVIEW_FONTS=<dir>     spleen BDFs: labels drawn as on the panel
 #   REVIEW_ONLY=<kind>     one kind: field, map, planes, wide, ticker, sky,
 #                          flights, boot, weather, f1, markets, golf,
 #                          nascar, course (Golf's and NASCAR's
-#                          celebrations), creators, or a play
+#                          celebrations), creators, wxscene (Weather's
+#                          Now card in each weather), wxpages (its
+#                          other pages in each hazard and band), or a play
 REVIEW_DIR ?= build/review
 REVIEW_BIN = build/review_gifs
 REVIEW_HDRS = gif_write.h png_write.h scene_render.h field_render.h review_field.h review_map.h review_ticker.h \
@@ -162,4 +186,4 @@ sanitize: build/test_parse_san
 
 clean:
 	rm -rf build
-.PHONY: review board all clean replay heap fuzz fuzz-long sanitize
+.PHONY: png review board all clean replay heap fuzz fuzz-long sanitize bench

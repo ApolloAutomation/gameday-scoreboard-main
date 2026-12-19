@@ -182,6 +182,7 @@ class MarketsApp final : public App {
   void state(JsonObject out, int64_t now) const override;
   // A listed market's trading day, as a game is on
   bool busy(int64_t now) const override;
+  AppContent content(int64_t now) const override;
   uint32_t poll_ms(int64_t now) const override;
   uint32_t night_poll_ms(int64_t now) const override;
   bool request(int64_t now, AppRequest &out) override;
