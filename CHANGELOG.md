@@ -15,6 +15,19 @@ bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there. It starts
 at v2026.10.1, the first release from Apollo Automation.
 
+## v2026.12.6
+
+A panel you switch off now stays off through a restart, an update or a crash.
+
+- With **Panel on** off on the device page, or **Power** off in Home Assistant, the panel stays dark through a restart, an update (an overnight one included) or a crash, and keeps following your games. See [Turning the panel off and on](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/brightness-and-clock/#turning-the-panel-off-and-on).
+- Plugging the panel in, or the power coming back after a cut, still turns it on.
+- A panel that restarts into setup, after **Reset Wi-Fi** or with no saved network, turns on so you can see the setup screens. One that can't get back on your Wi-Fi within about 30 seconds of starting turns on so you can see the Wi-Fi and hotspot screens.
+- Coming back from Pulse Arcade turns the panel on.
+- A dark panel shows no address when it restarts. A changed address waits and shows the next time the panel starts lit; hold the button for about 2 seconds to see it now. See [The address can change](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/wifi/#the-address-can-change).
+- The bedtime automation's second trigger is now only needed for a power cut in the night. See [Turn the panel off at bedtime and on in the morning](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/home-assistant/#turn-the-panel-off-at-bedtime-and-on-in-the-morning).
+- The update that installs this version still turns a dark panel on once.
+- Updating keeps your team, favorites and every other setting.
+
 ## v2026.12.5
 
 Can it run DOOM? now starts from the panel's own device page too, with or without Home Assistant.

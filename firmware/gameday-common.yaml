@@ -5,7 +5,7 @@ substitutions:
   # The MAC suffix keeps two panels on one network apart: gameday-2f6a70.local
   name: "gameday"
   friendly_name: "Apollo Automation Pulse"
-  version: "2026.12.5"
+  version: "2026.12.6"
   # Set by each board's top-level file; names the manifest folder.
   variant: "moonhub75"
   # The project's site, GitHub Pages today, with no trailing slash. The
@@ -94,13 +94,17 @@ esphome:
     # exists (template entities set up at priority ~800, the display at 400),
     # and the driver starts at its config default instead. Apply the number
     # once the display is up, or the panel lights at the wrong brightness.
-    # The Power switch is ALWAYS_ON now, so there is no saved off state to
-    # restore; the ternary stays because the switch can be turned off in the
-    # moment it takes to get here. The repaint is belt and braces: nothing has
+    # The repaint is belt and braces: nothing has
     # rendered this early and HUB75Display::setup leaves the driver enabled,
     # so on this path there should be nothing dropped to redraw.
     - priority: 300.0
       then:
+        # Switched off before a restart, stays off
+        - if:
+            condition:
+              lambda: 'return gameday::boot_panel_was_off();'
+            then:
+              - switch.turn_off: power
         - hub75.set_brightness:
             id: matrix
             brightness: !lambda 'return id(power).state ? id(gameday_ctl).guard_brightness((uint8_t) id(brightness).state) : 0;'
@@ -163,6 +167,12 @@ esphome:
             then:
               - script.execute: gd_ble_grace
             else:
+              # Setup screens need a lit panel
+              - if:
+                  condition:
+                    switch.is_off: power
+                  then:
+                    - switch.turn_on: power
               - if:
                   condition:
                     lambda: 'return id(gd_panels).bluetooth_ok();'
@@ -798,14 +808,17 @@ switch:
     name: "Power"
     id: power
     icon: "mdi:power"
+    # Plugging in lights it; on_boot restores off after restarts
     restore_mode: ALWAYS_ON
     optimistic: true
     turn_on_action:
+      - lambda: 'gameday::note_panel_power(true);'
       - hub75.set_brightness:
           id: matrix
           brightness: !lambda 'return id(gameday_ctl).guard_brightness((uint8_t) id(brightness).state);'
       - script.execute: gd_repaint
     turn_off_action:
+      - lambda: 'gameday::note_panel_power(false);'
       - hub75.set_brightness:
           id: matrix
           brightness: 0

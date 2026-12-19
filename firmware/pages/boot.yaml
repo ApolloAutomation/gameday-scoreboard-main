@@ -52,7 +52,7 @@
 # New panel: 45 s, or until a team.
 # A panel with a team: 15 s.
 # "Show the address when the panel starts" turns that off.
-# A changed address still shows once.
+# A changed address still shows once, on a lit start.
 # Back on the same network after a drop shows nothing.
 # A boot button hold shows the card for 20 s.
 # Off Wi-Fi the overlay never hides.
@@ -412,6 +412,9 @@ script:
               have_creds, id(boot_net_at_start) == 1, was_on, id(boot_had_creds), millis(),
               fresh ? millis() - id(boot_join_since_ms) : 0, !w->has_sta() || w->is_ap_active());
           const bool lost = view == gameday::OffWifiView::LOST;
+          // Kept dark at start and still off Wi-Fi
+          if (lost && !was_on && !id(power).state && gameday::boot_panel_was_off())
+            id(power).turn_on();
           // The panel's IPv4 address on its network, empty while it has none.
           auto sta_ip = [w]() -> std::string {
             for (auto &a : w->wifi_sta_ip_addresses()) {
@@ -448,8 +451,9 @@ script:
               const std::string ssid = w->wifi_ssid_to(buf);
               const bool same = !id(boot_joined_ssid).empty() && ssid == id(boot_joined_ssid);
               id(boot_joined_ssid) = ssid;
-              // A new address shows once, even with the setting off
-              const bool moved = !same && id(gameday_ctl).boot_ip_changed(sta_ip());
+              // A new address shows once, even with the setting off.
+              // A dark panel keeps it for a lit start.
+              const bool moved = !same && id(power).state && id(gameday_ctl).boot_ip_changed(sta_ip());
               const bool show = !same && (id(gameday_ctl).show_boot_address() || moved);
               id(boot_join_qr) = !id(gameday_ctl).setup_done() || show;
               id(boot_join_ticker) = show;
