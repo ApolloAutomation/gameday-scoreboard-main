@@ -2390,6 +2390,24 @@
   ]
  },
  {
+  "file": "panel/nascar-caution-128x64.png",
+  "alt": "NASCAR running order under caution, the band yellow and the cars nose to tail",
+  "shows": "Martinsville and Caution on a yellow band, the leading cars nose to tail on the track at the left, the order with maker bars on the right.",
+  "kind": "still",
+  "panel": "128x64",
+  "width": 512,
+  "height": 256,
+  "bytes": 2970,
+  "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
+  "source": "make -C tests review",
+  "for": [
+   {
+    "page": "using/racing.md",
+    "heading": "What it shows"
+   }
+  ]
+ },
+ {
   "file": "panel/creator-stats-128x64.png",
   "alt": "Creator Stats: a YouTube channel's subscribers and views",
   "shows": "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",
@@ -2589,13 +2607,13 @@
  },
  {
   "file": "panel/nascar-anim-win-128x64.gif",
-  "alt": "NASCAR winner animation on a 128x64 panel",
-  "shows": "WINNER!: a burnout in smoke, the checkered flag waving, then confetti.",
+  "alt": "NASCAR winner doing donuts in tire smoke on a 128x64 panel",
+  "shows": "WINNER!: seen from above, the car spins two and a half donuts in tire smoke, laying rings of rubber, then confetti.",
   "kind": "animation",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 153163,
+  "bytes": 346622,
   "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
   "source": "make -C tests review",
   "for": [

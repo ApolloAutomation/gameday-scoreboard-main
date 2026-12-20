@@ -40,8 +40,10 @@ inline std::string body_for(const Net &net, const std::string &url) {
 // The body read as the firmware reads it.
 inline bool read_body(espn::App &a, const std::string &body, int64_t now) {
   JsonDocument filter;
-  if (!a.filter(filter))
-    return false;
+  if (!a.filter(filter)) {
+    espn::AppTextStream in(body);
+    return a.parse(in, now);
+  }
   JsonDocument doc;
   return !deserializeJson(doc, body, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(40)) &&
          a.parse_doc(doc.as<JsonObjectConst>(), now);
