@@ -523,6 +523,9 @@ inline void settle_bodies(App &a, int64_t now, const std::function<std::string(c
       JsonDocument doc;
       ok = !deserializeJson(doc, body, DeserializationOption::Filter(filter), DeserializationOption::NestingLimit(40)) &&
            a.parse_doc(doc.as<JsonObjectConst>(), now);
+    } else if (!body.empty()) {
+      AppTextStream in(body);
+      ok = a.parse(in, now);
     }
     a.ended(AppResult{body.empty() ? 404 : 200, false, 0});
     a.apply(ok, now);
@@ -649,6 +652,20 @@ inline int render_nascar_views(const std::string &dir, const ReviewFonts &fonts)
     a.set("nascarfollow", "4511");
     settle_bodies(a, t, bodies(live));
     board_stills(dir, "nascar", a, t, {LbCard::LIVE, LbCard::FOLLOW}, fonts, n);
+  }
+  {
+    // Under caution, as NASCAR's own feed says
+    NascarApp a;
+    const int64_t t = parse_iso8601_z("2026-11-01T21:00:00Z");
+    const std::string head = "{\"lap_number\":143,\"elapsed_time\":5400,\"flag_state\":2,\"race_id\":5632,"
+                             "\"laps_in_race\":500,\"laps_to_go\":357,\"vehicles\":[";
+    auto with_feed = [&](const std::string &u) -> std::string {
+      return u.find("cf.nascar.com") != std::string::npos ? head : bodies(live)(u);
+    };
+    settle_bodies(a, t, with_feed);
+    a.set("nascarfollow", "4511");
+    settle_bodies(a, t, with_feed);
+    board_stills(dir, "nascar_caution", a, t, {LbCard::LIVE, LbCard::FOLLOW}, fonts, n);
   }
   {
     NascarApp a;

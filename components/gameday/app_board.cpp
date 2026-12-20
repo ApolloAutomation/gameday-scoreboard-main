@@ -1324,6 +1324,8 @@ std::string nascar_status_text(const GameSnapshot &s) {
   const Racing &r = s.race;
   if (r.phase == RacePhase::FINAL)
     return "Checkered";
+  if (r.phase == RacePhase::LIVE && r.flag == 'Y')
+    return s.period > 0 ? "Caution L" + std::to_string(s.period) : std::string("Caution");
   // Waved with one lap to go
   if (r.phase == RacePhase::LIVE && r.kind == RaceKind::RACE && r.laps > 0 && s.period == r.laps - 1)
     return "White flag";
@@ -1347,6 +1349,54 @@ std::string nascar_follow_text(const RaceRow &r, const RaceRowExt &x) {
   if (x.start > 0)
     s += ", started " + ordinal(x.start);
   return s;
+}
+
+// One number after "key": in the feed's head
+static bool feed_num(const char *s, const char *key, long &out) {
+  const char *p = strstr(s, key);
+  if (p == nullptr)
+    return false;
+  char *end = nullptr;
+  out = strtol(p + strlen(key), &end, 10);
+  return end != p + strlen(key);
+}
+
+bool nascar_feed_head(const char *s, size_t n, NascarFeed &out) {
+  char buf[kNascarFeedHead + 1];
+  n = std::min(n, kNascarFeedHead);
+  memcpy(buf, s, n);
+  buf[n] = 0;
+  out = NascarFeed{};
+  long v = 0;
+  if (!feed_num(buf, "\"flag_state\":", v) || v < 0 || v > 99)
+    return false;
+  out.flag = (int8_t) v;
+  if (feed_num(buf, "\"race_id\":", v))
+    out.race = (int32_t) std::max(-1L, std::min(v, 999999L));
+  if (feed_num(buf, "\"lap_number\":", v))
+    out.lap = (int16_t) std::max(-1L, std::min(v, 9999L));
+  if (feed_num(buf, "\"laps_in_race\":", v))
+    out.laps = (int16_t) std::max(-1L, std::min(v, 9999L));
+  return true;
+}
+
+int nascar_feed_flag(const NascarFeed &f, int lap, int laps) {
+  // Another series' race, or one long over
+  if (f.race <= 0 || f.lap < 0 || std::abs(f.lap - lap) > 25)
+    return -1;
+  if (laps > 0 && f.laps > 0 && std::abs(f.laps - laps) > std::max(10, laps / 10))
+    return -1;
+  switch (f.flag) {
+    case 1:
+    case 4:
+      return 0;
+    case 2:
+      return 'Y';
+    case 3:
+      return 'R';
+    default:
+      return -1;  // before the start, or none on
+  }
 }
 
 // One row as racing_lines lays it out.
@@ -1404,6 +1454,95 @@ uint32_t NascarApp::night_poll_ms(int64_t now) const {
   return ms == 0 ? 1 : ms;
 }
 
+// ---- NASCAR's flag, from its own feed ----
+
+bool NascarApp::flag_due_(int64_t now, int64_t &at) const {
+  const GameSnapshot &s = this->snap_;
+  const int64_t heard = this->ok_[(int) Read::HEADER];
+  if (!s.valid || s.race.kind != RaceKind::RACE || s.race.phase != RacePhase::LIVE || heard == 0 ||
+      now - heard > 10 * 60)
+    return false;
+  at = this->flag_at_ == 0 ? now : this->flag_at_ + this->flag_wait_;
+  return true;
+}
+
+uint32_t NascarApp::poll_ms(int64_t now) const {
+  const uint32_t ms = BoardApp::poll_ms(now);
+  int64_t at;
+  if (!this->flag_due_(now, at))
+    return ms;
+  if (at <= now || at <= this->last_any_)
+    return 0;
+  return std::min(ms, (uint32_t) ((at - this->last_any_) * 1000));
+}
+
+bool NascarApp::request(int64_t now, AppRequest &out) {
+  // A flag read given up on counts as failed
+  if (this->flag_inflight_)
+    this->flag_take_(false, now);
+  int64_t at = 0, fat = 0;
+  const bool espn = this->next_read(now, at) != Read::NONE && at <= now;
+  if (espn || !this->flag_due_(now, fat) || fat > now)
+    return BoardApp::request(now, out);
+  out = AppRequest{};
+  out.url = kNascarFeedUrl;
+  // Its head alone: the flag, never the cars
+  app_header(out, "Range", "bytes=0-" + std::to_string(kNascarFeedHead - 1));
+  this->flag_inflight_ = true;
+  this->flag_at_ = this->last_any_ = now;
+  return true;
+}
+
+bool NascarApp::filter(JsonDocument &f) { return !this->flag_inflight_ && BoardApp::filter(f); }
+
+bool NascarApp::parse(AppStream &in, int64_t /*now*/) {
+  if (!this->flag_inflight_)
+    return false;
+  char buf[kNascarFeedHead];
+  const size_t n = in.readBytes(buf, sizeof buf);
+  return nascar_feed_head(buf, n, this->p_feed_);
+}
+
+void NascarApp::apply(bool ok, int64_t now) {
+  if (this->flag_inflight_)
+    this->flag_take_(ok, now);
+  else
+    BoardApp::apply(ok, now);
+}
+
+void NascarApp::dropped() {
+  this->flag_inflight_ = false;
+  BoardApp::dropped();
+}
+
+bool NascarApp::share(League league) { return !this->flag_inflight_ && BoardApp::share(league); }
+
+void NascarApp::flag_take_(bool ok, int64_t now) {
+  this->flag_inflight_ = false;
+  const Racing &g = this->snap_.race;
+  const int f = ok ? nascar_feed_flag(this->p_feed_, this->snap_.period, g.laps) : -1;
+  // Backs off to 8 minutes; stale after 3
+  this->flag_wait_ = ok ? 30 : (uint16_t) std::min(480, this->flag_wait_ * 2);
+  if (f < 0) {
+    if (this->flag_ != 0 && now - this->flag_ok_ > 3 * 60) {
+      this->flag_ = this->snap_.race.flag = 0;
+      this->cues_.was.flag = this->cue_view_().flag;
+    }
+    return;
+  }
+  // A new race or a long gap: taken without a cue
+  const bool quiet = this->p_feed_.race != this->flag_race_ || now - this->flag_ok_ > 3 * 60;
+  this->flag_race_ = this->p_feed_.race;
+  this->flag_ok_ = now;
+  if ((char) f == this->flag_)
+    return;
+  this->flag_ = this->snap_.race.flag = (char) f;
+  if (quiet)
+    this->cues_.was.flag = this->cue_view_().flag;
+  else
+    this->cue_check_(now);
+}
+
 void NascarApp::header_filter_(JsonDocument &f) const { detail::fill_racing_filter_ext(f); }
 void NascarApp::calendar_filter_(JsonDocument &f) const { detail::fill_racing_calendar_filter(f); }
 
@@ -1424,8 +1563,11 @@ void NascarApp::header_take_(int64_t /*now*/) {
     this->snap_ = std::move(this->p_snap_);
   else
     this->snap_.clear();
-  // NASCAR's flag field is unproven: lap words only
-  this->snap_.race.flag = 0;
+  // ESPN's NASCAR flag is unproven: NASCAR's own feed's
+  const bool racing = this->snap_.race.phase == RacePhase::LIVE && this->snap_.race.kind == RaceKind::RACE;
+  if (!racing)
+    this->flag_ = 0;
+  this->snap_.race.flag = this->flag_;
   for (size_t k = 0; k < kFollowMax; k++) {
     this->ext_.follow[k] = this->p_ext_.follow[k];
     this->ext_.follow_x[k] = this->p_ext_.follow_x[k];
@@ -1626,6 +1768,8 @@ void NascarApp::band_(LbCard c, int w, int h, AppFrame &out) const {
 
 static uint8_t nascar_state(const GameSnapshot &s) {
   const RacePhase p = s.race.phase;
+  if (p == RacePhase::LIVE && s.race.flag != 0)
+    return s.race.flag == 'Y' ? kTrackYellow : kTrackRed;
   return p == RacePhase::FINAL ? kTrackDone : p == RacePhase::BREAK ? kTrackRed : kTrackGreen;
 }
 
@@ -1662,7 +1806,9 @@ bool NascarApp::race_frame_(int w, int h, int64_t now, AppFrame &out) const {
   const bool on = racing_on_track(s, now), turn = w < 128 && scene && on && race_track_turn(now);
   if (w < 128 && scene && on)
     this->turn_ms_ = race_turn_left(now) * 1000;
-  const std::string status = f1_fit(nascar_status_text(s), w < 128 ? 12 : (size_t) (w - 2) / 5);
+  // One panel: the caution's word, its lap left out
+  const bool caution = w < 128 && state == kTrackYellow;
+  const std::string status = caution ? "Caution" : f1_fit(nascar_status_text(s), w < 128 ? 12 : (size_t) (w - 2) / 5);
   const size_t room = w < 128 ? 0 : (size_t) std::max(0, (w - 10 - 5 * (int) status.size()) / 5);
   race_band(out, w, racing_event_name(s.game_name, room), status, state, s.race.kind == RaceKind::RACE, s.period,
             s.race.laps);
@@ -1809,7 +1955,7 @@ CueView NascarApp::cue_view_() const {
   v.start = (uint32_t) g.session_start;
   // Stopped after the start: a red flag
   v.held = race_held(g.status);
-  v.flag = v.held && v.lap > 0 ? 'R' : 0;
+  v.flag = v.held && v.lap > 0 ? 'R' : g.phase == RacePhase::LIVE ? this->flag_ : 0;
   if (!g.rows.empty() && g.rows[0].place == 1)
     cue_row(v.lead, this->ext_.rows_x[0].id, g.rows[0], this->ext_.rows_x[0].make);
   for (size_t i = 0; i < g.rows.size() && i < kRaceRows; i++)

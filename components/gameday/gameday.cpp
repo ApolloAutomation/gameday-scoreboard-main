@@ -3463,7 +3463,8 @@ std::shared_ptr<http_request::HttpContainer> GamedayComponent::open_(const std::
     ESP_LOGW(TAG, "Request failed: %s", url.c_str());
     return nullptr;
   }
-  if (container->status_code != 200) {
+  // 206: the part a display's Range asked for
+  if (container->status_code != 200 && container->status_code != 206) {
     ESP_LOGW(TAG, "HTTP %d for %s", container->status_code, url.c_str());
     if (::espn::is_throttle_status(container->status_code)) {
       // Worker task: the job is this task's until it reports done.

@@ -373,10 +373,11 @@ void test_app_cues() {
   }
 }
 
-// Slow frames across the lamps' changes miss nothing
+// Slow frames across the lamps' changes and the rubber miss nothing
 void test_lights_slow_frames() {
   for (const ScenePlay &play : kCoursePlays) {
-    if (std::string(play.play) != "f1start")
+    const std::string name = play.play;
+    if (name != "f1start" && name != "nascarwin")
       continue;
     for (const auto &sz : kSceneScreens) {
       const int w = sz[0], h = sz[1];
@@ -392,7 +393,7 @@ void test_lights_slow_frames() {
           scene_full(full, sc, t);
           same = same && inc == full;
         }
-        ACHECK(same, "f1start %dx%d, frames %u ms apart: no lamp left lit", w, h, gap);
+        ACHECK(same, "%s %dx%d, frames %u ms apart: no lamp lit or rubber missed", play.play, w, h, gap);
       }
     }
   }
@@ -454,6 +455,25 @@ void test_course_scenes() {
         if (k == AnimKind::RACE_PASS) {
           const CoursePose start = course_pose(sc, 0);
           ACHECK(start.x < start.x2 && end.x > end.x2 && end.y == start.y, "%s %dx%d: the pass", play.play, w, h);
+        }
+        if (k == AnimKind::RACE_WIN) {
+          // NASCAR's car spins in place; F1's does its burnout
+          int lo = 9999, hi = -9999, top = 9999, last = 0;
+          bool turns = true;
+          for (uint32_t t = 500; t <= scene_ms(k); t += 33) {
+            const CoursePose p = course_pose(sc, t);
+            lo = std::min<int>(lo, p.x);
+            hi = std::max<int>(hi, p.x);
+            top = std::min<int>(top, p.y);
+            turns = turns && p.deg >= last;
+            last = p.deg;
+          }
+          if ((sc.args.flags & kAnimOpen) == 0)
+            ACHECK(end.deg >= 720 && turns && hi - lo <= 16 * sc.g.s && top >= 23 * sc.g.s,
+                   "%s %dx%d: two donuts in place under the caption (%d deg, x %d to %d, top %d)", play.play, w, h,
+                   end.deg, lo, hi, top);
+          else
+            ACHECK(end.deg == 0 && lo == hi, "%s %dx%d: the burnout stays", play.play, w, h);
         }
       }
     }

@@ -5942,7 +5942,10 @@ test("the Golf and NASCAR cards switch their animations and try each one", async
   // The hint the docs quote
   await expect(nascar.locator(".ctl", { has: page.locator("[data-anim]") }).locator("label small"))
     .toHaveText(/^Plays a sample now on the Scoreboard page, its name line marked SAMPLE, /);
-  for (const [name, play] of [["New leader", "nascarpass"], ["Winner", "nascarwin"], ["Green flag", "flaggreen"], ["Red flag", "flagred"]]) {
+  await expect(page.locator("#nascarAnim").locator("..")).toContainText("a yellow flag under caution");
+  await expect(page.locator("#nascarAnim").locator("..")).toContainText("does donuts in tire smoke");
+  await expect(nascar.locator("[data-anim]")).toHaveText(["New leader", "Winner", "Yellow flag", "Green flag", "Red flag"]);
+  for (const [name, play] of [["New leader", "nascarpass"], ["Winner", "nascarwin"], ["Yellow flag", "flagyellow"], ["Green flag", "flaggreen"], ["Red flag", "flagred"]]) {
     await nascar.getByRole("button", { name, exact: true }).click();
     await expect(page.locator("#toast")).toHaveText("Playing on the panel");
     await expect.poll(actions).toContainEqual({ do: "anim", play });
