@@ -331,6 +331,10 @@ The **Golf** and **NASCAR** cards come after the Panel card. They start open unt
 | **Golfers you follow**, **Drivers you follow** | Up to four, each with where they stand while they're in the current event, like **Chanettee Wannasaen T15 -8 thru 14** or **#10 Ty Dillon P22 +2 laps**. The × stops following them. |
 | **Find a golfer**, **Find a driver** | Type part of a name, or for NASCAR a car number like **#24**, and tap a match to follow them. Accents don't matter. The list is the names in ESPN's listing for this week, which the panel reads while the display is on it, so tap **Show now** first. With four followed, the hint says **You follow 4, the most. Remove one to add another.** |
 
+:::note[Coming in the next release]
+NASCAR's **Animations** also plays a yellow flag when a race goes under caution, and its winner's car does donuts in tire smoke instead of a burnout. Its **Try it** adds **Yellow flag**, between **Winner** and **Green flag**. See [Racing](/using/racing/#animations).
+:::
+
 NASCAR draws the race's track: beside the running order during a race, and in the free room of the other cards, with the next race's venue and a gold marker lapping it, or the final's cars parked in order. **Animations** off turns the track off too and brings back the full table on every size.
 
 A line at the bottom points to the other way, a tour or series as your team: **Change team**, then the **Golf** or **Racing** tab. See [Golf](/using/golf/#the-golf-display) and [Racing](/using/racing/#the-nascar-display).

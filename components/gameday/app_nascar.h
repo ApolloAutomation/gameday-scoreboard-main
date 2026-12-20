@@ -10,6 +10,19 @@ std::string nascar_status_text(const GameSnapshot &s);
 // "#24 Byron P12, led 40 laps, started 8th"
 std::string nascar_follow_text(const RaceRow &r, const RaceRowExt &x);
 
+// NASCAR's own timing feed, keyless; its head holds the flag
+constexpr const char *kNascarFeedUrl = "https://cf.nascar.com/live/feeds/live-feed.json";
+constexpr size_t kNascarFeedHead = 256;
+struct NascarFeed {
+  int32_t race{-1};
+  int16_t lap{-1}, laps{-1};
+  int8_t flag{-1};  // flag_state: 1 green, 2 yellow, 3 red, 4 checkered
+};
+// The head's numbers; false without a flag_state
+bool nascar_feed_head(const char *s, size_t n, NascarFeed &out);
+// 'Y', 'R', 0 green, 'C' finished; -1 none
+int nascar_feed_flag(const NascarFeed &f, int lap, int laps);
+
 class NascarApp final : public BoardApp {
  public:
   NascarApp();
@@ -22,6 +35,21 @@ class NascarApp final : public BoardApp {
   bool busy(int64_t now) const override;
   // Through a race's hours behind the night clock
   uint32_t night_poll_ms(int64_t now) const override;
+  // ESPN's reads, and NASCAR's flag between them while racing
+  uint32_t poll_ms(int64_t now) const override;
+  bool request(int64_t now, AppRequest &out) override;
+  bool filter(JsonDocument &f) override;
+  bool parse(AppStream &in, int64_t now) override;
+  void apply(bool ok, int64_t now) override;
+  void dropped() override;
+  bool share(League league) override;
+  // A flag gone stale clears before either
+  void state(JsonObject out, int64_t now) const override;
+  void frame(int w, int h, int64_t now, AppFrame &out) const override;
+  // A flag read's failure waits on its own
+  bool failed(bool /*refused*/) override { return this->flag_inflight_; }
+  // The flag from NASCAR's feed: 'Y', 'R' or 0
+  char flag() const { return this->flag_; }
   const RaceExt &ext() const { return this->ext_; }
 
  protected:
@@ -59,7 +87,17 @@ class NascarApp final : public BoardApp {
 
  private:
   bool race_window_(int64_t now) const;
+  // The flag read's time, while a race runs
+  bool flag_due_(int64_t now, int64_t &at) const;
+  void flag_take_(bool ok, int64_t now);
+  void flag_stale_(int64_t now);
   RaceExt ext_, p_ext_;
+  NascarFeed p_feed_;
+  int64_t flag_at_{0}, flag_ok_{0};
+  int32_t flag_race_{0};
+  uint16_t flag_wait_{30};
+  char flag_{0};
+  bool flag_inflight_{false};
 };
 
 }  // namespace espn

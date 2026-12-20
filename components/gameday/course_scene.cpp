@@ -79,7 +79,7 @@ Geo geo(const Scene &sc) {
   const AnimKind k = sc.args.kind;
   G.open = (sc.args.flags & kAnimOpen) != 0;
   if (k == AnimKind::RACE_PASS || k == AnimKind::RACE_WIN || k == AnimKind::RACE_START || k == AnimKind::RACE_FLAG) {
-    G.cs = g.w >= 128 ? 2 : 1;
+    G.cs = g.w >= 128 && (G.open || k != AnimKind::RACE_WIN) ? 2 : s;
     G.near = g.h - 3 * s;
     G.far = G.near - 5 * G.cs;
     G.wall = g.field_y - 3 * s;
@@ -647,12 +647,12 @@ void draw_checker(Px565 &p, const Geo &G, uint32_t t) {
   }
 }
 
-constexpr uint32_t kConfettiMs = 2300;
-int clusters(const Geo &G) { return G.w >= 192 ? 6 : 4; }
+constexpr uint32_t kConfettiMs = 2300, kDonutConfettiMs = 3000;
+int clusters(const Geo &G) { return G.w >= 192 && G.open ? 6 : 4; }
 
 // Cluster k's top left; false before it falls
 bool cluster_at(const Geo &G, uint32_t t, int k, int &x, int &y) {
-  const uint32_t start = kConfettiMs + (uint32_t) k * 150;
+  const uint32_t start = (G.open ? kConfettiMs : kDonutConfettiMs) + (uint32_t) k * 150;
   if (t < start)
     return false;
   const int n = clusters(G);
@@ -683,6 +683,364 @@ void draw_confetti(Px565 &p, const Geo &G, uint32_t t) {
       p.fill(x, y, flat ? 2 * cs : cs, flat ? cs : 2 * cs, rgb565(kBits[(k + j) % 5]));
     }
   }
+}
+
+// ---- NASCAR's winner: donuts, seen from above ----
+
+constexpr uint32_t kInMs = 450, kSpinMs = 3150, kPuffMs = 45, kSmokeMs = 1000;
+constexpr float kTurns = 2.5f;
+constexpr int kPuffs = (int) ((kSpinMs - kInMs) / kPuffMs), kGroup = 5, kAlive = 24;
+// Car, rubber, smoke groups and confetti: twelve boxes
+static_assert(2 + (int) (kSmokeMs / kPuffMs + kGroup - 1) / kGroup + 1 + 4 <= kSceneBoxes, "the boxes fit");
+static_assert((int) (kSmokeMs / kPuffMs) + 1 <= kAlive, "the puffs fit");
+// The car in s units: forward u, rightward v
+constexpr float kHalfL = 7.0f, kHalfW = 3.4f, kAxleF = 4.0f, kAxleR = -4.5f, kTireV = 3.0f;
+// Tires from the pivot (front left): radius, angle
+struct Ring {
+  float r, a;
+  uint8_t ink;  // mark strength at one pass
+};
+constexpr Ring kRings[3] = {{8.5f, 3.1415927f, 150}, {10.404f, 2.5272f, 150}, {6.0f, 1.5707963f, 90}};
+
+int dn_top(const Geo &G) { return 17 * G.s; }
+int dn_edge(const Geo &G) { return G.h - 8 * G.s; }
+float dn_px(const Geo &G) { return G.w / 2.0f + (G.w < 128 ? 3 * G.s : 0); }
+float dn_py(const Geo &G) { return (dn_top(G) + dn_edge(G)) / 2.0f; }
+// The car's scale: a pixel is this many s units
+float dn_s(const Geo &G) { return G.s > 1 ? 2.2f : G.w >= 128 ? 1.5f : 1.25f; }
+// Smoke's drift left: farther on wide panels
+float dn_drift(const Geo &G) { return G.s == 1 && G.w >= 128 ? 12.0f : 9.0f; }
+
+// Spin's share done: eased in and out
+float spin_q(uint32_t t) {
+  const float q = phase(t, kInMs, kSpinMs), a = 0.18f, d = 0.24f, vm = 1 / (1 - a / 2 - d / 2);
+  if (q < a)
+    return vm * q * q / (2 * a);
+  if (q < 1 - d)
+    return vm * (a / 2 + q - a);
+  return 1 - vm * (1 - q) * (1 - q) / (2 * d);
+}
+
+// Radians turned by t, left
+float spun(uint32_t t) { return kTau * kTurns * spin_q(t); }
+
+struct Pose {
+  float cx, cy;  // the car's middle
+  float fx, fy;  // its heading, a unit vector
+};
+
+Pose dn_pose(const Geo &G, uint32_t t) {
+  const float s = dn_s(G), h = 3.1415927f - spun(t);
+  // Drives in from the right, slowing to the pivot
+  const float in = (G.w / 2.0f + 20 * s) * (1 - ease_out(phase(t, 0, kInMs)));
+  Pose P{};
+  P.fx = cosf(h);
+  P.fy = sinf(h);
+  const float qx = dn_px(G) + in, qy = dn_py(G);
+  // The middle, back from the front left pivot
+  P.cx = qx - kAxleF * s * P.fx - kTireV * s * P.fy;
+  P.cy = qy - kAxleF * s * P.fy + kTireV * s * P.fx;
+  return P;
+}
+
+PxBox dn_car_box(const Geo &G, const Pose &P) {
+  const float s = dn_s(G), a = (kHalfL + 0.5f) * s, b = (kHalfW + 0.7f) * s;
+  const float ex = fabsf(P.fx) * a + fabsf(P.fy) * b, ey = fabsf(P.fy) * a + fabsf(P.fx) * b;
+  const int x0 = (int) floorf(P.cx - ex) - 1, y0 = (int) floorf(P.cy - ey) - 1;
+  return box_of(x0, y0, (int) ceilf(P.cx + ex) + 2 - x0, (int) ceilf(P.cy + ey) + 2 - y0);
+}
+
+// Rubber laid since one resync gap back
+PxBox marks_box(const Geo &G, uint32_t t) {
+  if (t <= kInMs)
+    return PxBox{};
+  const float s = dn_s(G), a0 = spun(t > kInMs + kWinMs ? t - kWinMs : kInMs), a1 = spun(t);
+  float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+  for (int i = 0; i <= 8; i++) {
+    const float h = 3.1415927f - (a0 + (a1 - a0) * i / 8);
+    for (const Ring &k : kRings) {
+      const float x = dn_px(G) + k.r * s * cosf(h + k.a), y = dn_py(G) + k.r * s * sinf(h + k.a);
+      x0 = fminf(x0, x);
+      y0 = fminf(y0, y);
+      x1 = fmaxf(x1, x);
+      y1 = fmaxf(y1, y);
+    }
+  }
+  const int px = (int) floorf(x0 - s) - 1, py = (int) floorf(y0 - s) - 1;
+  return box_of(px, py, (int) ceilf(x1 + s) + 2 - px, (int) ceilf(y1 + s) + 2 - py);
+}
+
+// A puff of tire smoke at t
+struct Puff {
+  float x, y, r, a;
+};
+
+// The puffs alive at t: lo to hi
+void puff_span(uint32_t t, int &lo, int &hi) {
+  const int e = (int) t - (int) (kInMs + 40);
+  hi = e < 0 ? -1 : std::min(kPuffs - 1, e / (int) kPuffMs);
+  lo = e < (int) kSmokeMs ? 0 : (e - (int) kSmokeMs) / (int) kPuffMs + 1;
+}
+
+bool puff_of(const Geo &G, uint32_t t, int i, Puff &out) {
+  const uint32_t born = kInMs + 40 + (uint32_t) i * kPuffMs;
+  if (i < 0 || i >= kPuffs || t < born || t >= born + kSmokeMs)
+    return false;
+  // Doubled pixels: a tighter cloud, a smaller redraw
+  const float s = dn_s(G), u = (float) (t - born) / kSmokeMs, m = G.s > 1 ? 0.7f * s : s;
+  const Ring &k = kRings[i & 1];
+  const float b = 3.1415927f - spun(born) + k.a;
+  const uint32_t hv = hash((uint32_t) i * 977u + 5u);
+  // Thrown along the tire's path, then blown away
+  const float kick = 7.2f * m * u / (0.25f + u), jit = ((int) (hv % 5) - 2) * 0.5f * m;
+  out.x = dn_px(G) + k.r * s * cosf(b) + kick * sinf(b) - dn_drift(G) * m * u + jit;
+  out.y = dn_py(G) + k.r * s * sinf(b) - kick * cosf(b) + 1.5f * m * u + jit * 0.5f;
+  out.r = (1.8f + 5.6f * u + (hv >> 8) % 3 * 0.4f) * m;
+  out.a = 0.8f * (1 - u) * (1 - u) * (0.6f + 0.4f * fminf(1.0f, (float) (t - born) / 120));
+  return true;
+}
+
+PxBox puff_box(const Puff &f) {
+  const int x0 = (int) floorf(f.x - f.r), y0 = (int) floorf(f.y - f.r);
+  return box_of(x0, y0, (int) ceilf(f.x + f.r) + 1 - x0, (int) ceilf(f.y + f.r) + 1 - y0);
+}
+
+// The puffs alive at t: kGroup together
+int puff_groups(const Geo &G, uint32_t t, PxBox *out) {
+  int n = 0, lo, hi;
+  puff_span(t, lo, hi);
+  for (int g = lo / kGroup; g <= hi / kGroup && hi >= 0; g++) {
+    PxBox b{};
+    for (int i = g * kGroup; i < (g + 1) * kGroup; i++) {
+      Puff f;
+      if (puff_of(G, t, i, f))
+        b = box_join(b, puff_box(f));
+    }
+    if (!b.empty())
+      out[n++] = b;
+  }
+  return n;
+}
+
+// The track from above: stands, wall, asphalt, grass
+uint32_t donut_rgb(const Geo &G, int x, int y) {
+  const int s = G.s, top = dn_top(G), edge = dn_edge(G);
+  if (y < 14 * s) {
+    // The stands, dim under the caption
+    static const uint32_t kCrowd[] = {0x4A2020, 0x20304E, 0x564A28, 0x284228, 0x404040, 0x4A3420};
+    if ((y / s) % 3 == 2)
+      return 0x101016;
+    const uint32_t hv = hash((uint32_t) (x / s) * 131u + (uint32_t) (y / s) * 7919u);
+    return hv % 3 == 0 ? kCrowd[(hv >> 8) % 6] : 0x16161E;
+  }
+  if (y < 15 * s)
+    return (x / s) % 6 == 0 ? 0x6A6A72 : 0x30303A;
+  if (y < 16 * s)
+    return 0xE0E0E0;
+  if (y < top)
+    return 0x8A8A90;
+  if (y < edge) {
+    // The start line's checks
+    const int fx = (int) dn_px(G) - 23 * s;
+    if (x >= fx && x < fx + 2 * s)
+      return (((x - fx) / s + (y - top) / s) & 1) ? 0x141414 : 0xE8E8E8;
+    const uint32_t hv = hash((uint32_t) x * 2654435761u + (uint32_t) y);
+    return (hv & 15) == 0 ? 0x3C3C46 : (hv & 15) == 1 ? 0x2A2A32 : 0x32323A;
+  }
+  if (y < edge + s)
+    return 0xC8C8C8;
+  if (y < G.h - 4 * s)
+    return 0x24242A;
+  return (x / (6 * s)) & 1 ? 0x1C5426 : 0x226030;
+}
+
+// A quick atan2, near enough for rubber
+float fast_atan2(float y, float x) {
+  const float ax = fabsf(x), ay = fabsf(y);
+  if (ax == 0 && ay == 0)
+    return 0;
+  const float a = std::min(ax, ay) / std::max(ax, ay), q = a * a;
+  float r = ((-0.0464964749f * q + 0.15931422f) * q - 0.327622764f) * q * a + a;
+  if (ay > ax)
+    r = 1.5707963f - r;
+  if (x < 0)
+    r = 3.1415927f - r;
+  return y < 0 ? -r : r;
+}
+
+// The rubber rings' fixed numbers, once a draw
+struct Marks {
+  float px, py, s, w, lo2, hi2, done;
+  int top, edge;
+  bool on;
+  float band[3][2];  // each ring's squared reach
+};
+
+Marks marks_of(const Geo &G, uint32_t t) {
+  const float s = dn_s(G);
+  Marks M{dn_px(G), dn_py(G), s, 0.9f * s, 25 * s * s, 132.25f * s * s, spun(t), dn_top(G), dn_edge(G), t > kInMs, {}};
+  for (int i = 0; i < 3; i++) {
+    const float a = kRings[i].r * s - M.w, b = kRings[i].r * s + M.w;
+    M.band[i][0] = a * a;
+    M.band[i][1] = b * b;
+  }
+  return M;
+}
+
+// Rubber laid on the asphalt by t
+uint32_t marks_rgb(const Marks &M, int x, int y, uint32_t c) {
+  if (!M.on || y < M.top || y >= M.edge)
+    return c;
+  const float dx = x + 0.5f - M.px, dy = y + 0.5f - M.py, d2 = dx * dx + dy * dy;
+  if (d2 > M.hi2 || d2 < M.lo2)
+    return c;
+  // Between the rings: no root needed
+  bool near = false;
+  for (const auto &b : M.band)
+    near = near || (d2 > b[0] && d2 < b[1]);
+  if (!near)
+    return c;
+  const float rho = sqrtf(d2), w = M.w;
+  float al = 9;
+  int ink = 0;
+  for (const Ring &k : kRings) {
+    const float off = fabsf(rho - k.r * M.s);
+    if (off >= w)
+      continue;
+    if (al > 8)
+      al = fast_atan2(dy, dx);
+    // Passes over this angle so far
+    float d = 3.1415927f + k.a - al;
+    while (d < 0)
+      d += kTau;
+    while (d >= kTau)
+      d -= kTau;
+    if (d > M.done)
+      continue;
+    const int passes = 1 + (int) ((M.done - d) / kTau);
+    const int a = k.ink + (passes - 1) * 40;
+    ink = std::max(ink, (int) (std::min(a, 235) * (1 - off / w)));
+  }
+  return ink > 0 ? mixc(c, 0x0A0A0C, ink) : c;
+}
+
+uint32_t from565(uint16_t c) {
+  const uint32_t r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+  return (r << 3 | r >> 2) << 16 | (g << 2 | g >> 4) << 8 | (b << 3 | b >> 2);
+}
+
+// A point's car color; 0 off the car
+uint32_t car_at(float u, float v, const uint32_t ink[6]) {
+  const float av = fabsf(v);
+  // Tires peek out at the corners
+  if (av >= 2.4f && av <= 3.9f && (fabsf(u - kAxleF) <= 1.4f || fabsf(u - kAxleR) <= 1.4f))
+    return ink[5];
+  if (u < -kHalfL || u > kHalfL || av > kHalfW)
+    return 0;
+  // A rounded nose
+  if (u > 5.4f && av > kHalfW - (u - 5.4f) * 0.9f)
+    return 0;
+  if (u < -6.2f)
+    return ink[4];  // the rear spoiler
+  if (av <= 2.5f) {
+    if (u >= -5.0f && u < -3.2f)
+      return ink[3];
+    if (u >= -3.2f && u < 0.6f)
+      return ink[1];
+    if (u >= 0.6f && u < 2.5f)
+      return ink[3];
+  }
+  return av > 2.6f ? ink[2] : ink[0];
+}
+
+void draw_spin_car(Px565 &p, const Geo &G, const Pose &P, uint32_t body) {
+  const uint32_t ink[6] = {body, mixc(body, 0xFFFFFF, 90), mixc(body, 0, 80), 0x18263A, 0x1A1A1E, 0x0C0C0C};
+  const PxBox b = box_clip(dn_car_box(G, P), box_clip(p.clip, PxBox{0, 0, p.w, p.h}));
+  const float is = 1.0f / dn_s(G);
+  // Samples per pixel's side: big pixels need fewer
+  const int q = G.s > 1 ? 2 : 3, all = q * q;
+  // Pixels this far from the middle miss it
+  const float reach = 0.71f * is;
+  for (int y = b.y; y < b.y + b.h; y++)
+    for (int x = b.x; x < b.x + b.w; x++) {
+      const float cx = x + 0.5f - P.cx, cy = y + 0.5f - P.cy;
+      if (fabsf((cx * P.fx + cy * P.fy) * is) > kHalfL + reach || fabsf((cy * P.fx - cx * P.fy) * is) > 3.9f + reach)
+        continue;
+      uint32_t r = 0, g = 0, bl = 0;
+      int n = 0;
+      for (int j = 0; j < q; j++)
+        for (int i = 0; i < q; i++) {
+          const float dx = x + (i + 0.5f) / q - P.cx, dy = y + (j + 0.5f) / q - P.cy;
+          const uint32_t c = car_at((dx * P.fx + dy * P.fy) * is, (dy * P.fx - dx * P.fy) * is, ink);
+          if (c == 0)
+            continue;
+          r += c >> 16;
+          g += (c >> 8) & 255;
+          bl += c & 255;
+          n++;
+        }
+      if (n == 0)
+        continue;
+      uint16_t &px = p.px[y * p.stride + x];
+      const uint32_t was = from565(px);
+      const uint32_t m = (uint32_t) (all - n);
+      r = (r + (was >> 16) * m) / all;
+      g = (g + ((was >> 8) & 255) * m) / all;
+      bl = (bl + (was & 255) * m) / all;
+      px = rgb565(r << 16 | g << 8 | bl);
+    }
+}
+
+void draw_donut(Px565 &p, const Scene &sc, const Geo &G, uint32_t t) {
+  const Marks M = marks_of(G, t);
+  Puff puffs[kAlive];
+  int np = 0, lo, hi;
+  puff_span(t, lo, hi);
+  const PxBox c = box_clip(p.clip, PxBox{0, 0, p.w, p.h});
+  for (int i = lo; i <= hi && np < kAlive; i++)
+    if (puff_of(G, t, i, puffs[np]) && box_overlap(puff_box(puffs[np]), c))
+      np++;
+  // Smoke per s-wide cell, a chunk at a time
+  constexpr int kChunk = 64;
+  const int s = G.s, cx0 = c.x / s, cx1 = (c.x + c.w - 1) / s;
+  float sm[kChunk];
+  int16_t ai[kChunk];
+  for (int y = c.y; y < c.y + c.h; y++) {
+    const float my = (y / s) * s + s * 0.5f;
+    // A cell's lower rows reuse its smoke
+    const bool same = y > c.y && y % s != 0 && cx1 - cx0 < kChunk;
+    for (int k0 = cx0; k0 <= cx1; k0 += kChunk) {
+      const int k1 = std::min(cx1, k0 + kChunk - 1);
+      if (!same)
+        std::fill(sm, sm + (k1 - k0 + 1), 0.0f);
+      for (int i = 0; i < np && !same; i++) {
+        const Puff &f = puffs[i];
+        const float dy = my - f.y, r2 = f.r * f.r, dd = dy * dy;
+        if (dd >= r2)
+          continue;
+        const float half = sqrtf(r2 - dd), ir = 1 / r2;
+        const int a = std::max(k0, (int) floorf((f.x - half) / s - 0.5f));
+        const int b = std::min(k1, (int) ceilf((f.x + half) / s - 0.5f));
+        for (int k = a; k <= b; k++) {
+          const float dx = k * s + s * 0.5f - f.x, q = (dx * dx + dd) * ir;
+          if (q < 1)
+            sm[k - k0] += f.a * (1 - q);
+        }
+      }
+      // Each cell's smoke as a whole mix
+      for (int k = 0; k <= k1 - k0 && !same; k++)
+        ai[k] = sm[k] > 0 ? (int16_t) (fminf(sm[k], 0.85f) * 256) : 0;
+      const int xa = std::max<int>(c.x, k0 * s), xb = std::min<int>(c.x + c.w - 1, k1 * s + s - 1);
+      for (int x = xa; x <= xb; x++) {
+        uint32_t col = marks_rgb(M, x, y, donut_rgb(G, x, y));
+        const int al = ai[x / s - k0];
+        if (al > 0)
+          col = mixc(col, 0xE4E4E8, al);
+        p.px[y * p.stride + x] = rgb565(col);
+      }
+    }
+  }
+  draw_spin_car(p, G, dn_pose(G, t), lead_rgb(sc, kCarWin));
 }
 
 }  // namespace
@@ -770,6 +1128,23 @@ int course_boxes(const Scene &sc, uint32_t t, PxBox *out) {
       break;
     }
     case AnimKind::RACE_WIN: {
+      if (!G.open) {
+        out[n++] = dn_car_box(G, dn_pose(G, t));
+        if (t <= kSpinMs + kWinMs)
+          out[n++] = marks_box(G, t);
+        n += puff_groups(G, t, out + n);
+        // Overlapping smoke joins, drawn once
+        for (int i = 0; i < n; i++)
+          for (int j = i + 1; j < n; j++)
+            if (box_overlap(out[i], out[j])) {
+              out[i] = box_join(out[i], out[j]);
+              out[j] = out[--n];
+              j = i;
+            }
+        for (int k = 0; k < clusters(G); k++)
+          out[n++] = cluster_box(G, t, k);
+        break;
+      }
       out[n++] = checker_box(G);
       if (t < kBurnMs + 60)
         out[n++] = car_box(G, win_car_x(G), G.near);
@@ -811,6 +1186,11 @@ void course_draw(Px565 &p, const Scene &sc, uint32_t t) {
   const Geo G = geo(sc);
   const int s = G.s;
   p.mirror = false;
+  if (sc.args.kind == AnimKind::RACE_WIN && !G.open) {
+    draw_donut(p, sc, G, t);
+    draw_confetti(p, G, t);
+    return;
+  }
   const PxBox c = box_clip(p.clip, PxBox{0, 0, p.w, p.h});
   for (int y = c.y; y < c.y + c.h; y++)
     for (int x = c.x; x < c.x + c.w; x++)
@@ -949,6 +1329,12 @@ CoursePose course_pose(const Scene &sc, uint32_t t) {
       r.shown = true;
       r.x = (int16_t) win_car_x(G);
       r.y = (int16_t) G.near;
+      if (!G.open) {
+        const Pose P = dn_pose(G, t);
+        r.x = (int16_t) lroundf(P.cx);
+        r.y = (int16_t) lroundf(P.cy);
+        r.deg = (int16_t) lroundf(spun(t) * 360 / kTau);
+      }
       break;
     case AnimKind::RACE_START: {
       int xa, xb;
