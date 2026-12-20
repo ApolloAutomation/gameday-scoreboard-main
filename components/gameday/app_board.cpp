@@ -1523,6 +1523,22 @@ void NascarApp::flag_stale_(int64_t now) {
   this->cues_.was.flag = this->cue_view_().flag;
 }
 
+// Main loop only, as apply; reads may wait
+void NascarApp::state(JsonObject out, int64_t now) const {
+  const_cast<NascarApp *>(this)->flag_stale_(now);
+  BoardApp::state(out, now);
+}
+
+void NascarApp::frame(int w, int h, int64_t now, AppFrame &out) const {
+  const_cast<NascarApp *>(this)->flag_stale_(now);
+  BoardApp::frame(w, h, now, out);
+  // Redrawn once the flag goes stale
+  if (this->flag_ != 0) {
+    const int64_t left = std::max<int64_t>(1, this->flag_ok_ + 3 * 60 + 1 - now);
+    this->redraw_ = (uint32_t) std::min<int64_t>(this->redraw_, left * 1000);
+  }
+}
+
 void NascarApp::dropped() {
   this->flag_inflight_ = false;
   BoardApp::dropped();

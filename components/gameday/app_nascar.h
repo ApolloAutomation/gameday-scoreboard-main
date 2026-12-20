@@ -43,6 +43,9 @@ class NascarApp final : public BoardApp {
   void apply(bool ok, int64_t now) override;
   void dropped() override;
   bool share(League league) override;
+  // A flag gone stale clears before either
+  void state(JsonObject out, int64_t now) const override;
+  void frame(int w, int h, int64_t now, AppFrame &out) const override;
   // A flag read's failure waits on its own
   bool failed(bool /*refused*/) override { return this->flag_inflight_; }
   // The flag from NASCAR's feed: 'Y', 'R' or 0

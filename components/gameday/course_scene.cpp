@@ -707,7 +707,7 @@ int dn_edge(const Geo &G) { return G.h - 8 * G.s; }
 float dn_px(const Geo &G) { return G.w / 2.0f + (G.w < 128 ? 3 * G.s : 0); }
 float dn_py(const Geo &G) { return (dn_top(G) + dn_edge(G)) / 2.0f; }
 // The car's scale: a pixel is this many s units
-float dn_s(const Geo &G) { return G.s > 1 ? 2.8f : G.w >= 128 ? 1.5f : 1.25f; }
+float dn_s(const Geo &G) { return G.s > 1 ? 2.2f : G.w >= 128 ? 1.5f : 1.25f; }
 // Smoke's drift left: farther on wide panels
 float dn_drift(const Geo &G) { return G.s == 1 && G.w >= 128 ? 12.0f : 9.0f; }
 
@@ -786,15 +786,16 @@ bool puff_of(const Geo &G, uint32_t t, int i, Puff &out) {
   const uint32_t born = kInMs + 40 + (uint32_t) i * kPuffMs;
   if (i < 0 || i >= kPuffs || t < born || t >= born + kSmokeMs)
     return false;
-  const float s = dn_s(G), u = (float) (t - born) / kSmokeMs;
+  // Doubled pixels: a tighter cloud, a smaller redraw
+  const float s = dn_s(G), u = (float) (t - born) / kSmokeMs, m = G.s > 1 ? 0.7f * s : s;
   const Ring &k = kRings[i & 1];
   const float b = 3.1415927f - spun(born) + k.a;
   const uint32_t hv = hash((uint32_t) i * 977u + 5u);
   // Thrown along the tire's path, then blown away
-  const float kick = 7.2f * s * u / (0.25f + u), jit = ((int) (hv % 5) - 2) * 0.5f * s;
-  out.x = dn_px(G) + k.r * s * cosf(b) + kick * sinf(b) - dn_drift(G) * s * u + jit;
-  out.y = dn_py(G) + k.r * s * sinf(b) - kick * cosf(b) + 1.5f * s * u + jit * 0.5f;
-  out.r = (1.8f + 5.6f * u + (hv >> 8) % 3 * 0.4f) * s;
+  const float kick = 7.2f * m * u / (0.25f + u), jit = ((int) (hv % 5) - 2) * 0.5f * m;
+  out.x = dn_px(G) + k.r * s * cosf(b) + kick * sinf(b) - dn_drift(G) * m * u + jit;
+  out.y = dn_py(G) + k.r * s * sinf(b) - kick * cosf(b) + 1.5f * m * u + jit * 0.5f;
+  out.r = (1.8f + 5.6f * u + (hv >> 8) % 3 * 0.4f) * m;
   out.a = 0.8f * (1 - u) * (1 - u) * (0.6f + 0.4f * fminf(1.0f, (float) (t - born) / 120));
   return true;
 }
@@ -872,12 +873,18 @@ struct Marks {
   float px, py, s, w, lo2, hi2, done;
   int top, edge;
   bool on;
+  float band[3][2];  // each ring's squared reach
 };
 
 Marks marks_of(const Geo &G, uint32_t t) {
   const float s = dn_s(G);
-  return Marks{dn_px(G), dn_py(G), s, 0.9f * s, 25 * s * s, 132.25f * s * s, spun(t), dn_top(G), dn_edge(G),
-               t > kInMs};
+  Marks M{dn_px(G), dn_py(G), s, 0.9f * s, 25 * s * s, 132.25f * s * s, spun(t), dn_top(G), dn_edge(G), t > kInMs, {}};
+  for (int i = 0; i < 3; i++) {
+    const float a = kRings[i].r * s - M.w, b = kRings[i].r * s + M.w;
+    M.band[i][0] = a * a;
+    M.band[i][1] = b * b;
+  }
+  return M;
 }
 
 // Rubber laid on the asphalt by t
@@ -886,6 +893,12 @@ uint32_t marks_rgb(const Marks &M, int x, int y, uint32_t c) {
     return c;
   const float dx = x + 0.5f - M.px, dy = y + 0.5f - M.py, d2 = dx * dx + dy * dy;
   if (d2 > M.hi2 || d2 < M.lo2)
+    return c;
+  // Between the rings: no root needed
+  bool near = false;
+  for (const auto &b : M.band)
+    near = near || (d2 > b[0] && d2 < b[1]);
+  if (!near)
     return c;
   const float rho = sqrtf(d2), w = M.w;
   float al = 9;
@@ -991,12 +1004,16 @@ void draw_donut(Px565 &p, const Scene &sc, const Geo &G, uint32_t t) {
   constexpr int kChunk = 64;
   const int s = G.s, cx0 = c.x / s, cx1 = (c.x + c.w - 1) / s;
   float sm[kChunk];
+  int16_t ai[kChunk];
   for (int y = c.y; y < c.y + c.h; y++) {
     const float my = (y / s) * s + s * 0.5f;
+    // A cell's lower rows reuse its smoke
+    const bool same = y > c.y && y % s != 0 && cx1 - cx0 < kChunk;
     for (int k0 = cx0; k0 <= cx1; k0 += kChunk) {
       const int k1 = std::min(cx1, k0 + kChunk - 1);
-      std::fill(sm, sm + (k1 - k0 + 1), 0.0f);
-      for (int i = 0; i < np; i++) {
+      if (!same)
+        std::fill(sm, sm + (k1 - k0 + 1), 0.0f);
+      for (int i = 0; i < np && !same; i++) {
         const Puff &f = puffs[i];
         const float dy = my - f.y, r2 = f.r * f.r, dd = dy * dy;
         if (dd >= r2)
@@ -1010,12 +1027,15 @@ void draw_donut(Px565 &p, const Scene &sc, const Geo &G, uint32_t t) {
             sm[k - k0] += f.a * (1 - q);
         }
       }
+      // Each cell's smoke as a whole mix
+      for (int k = 0; k <= k1 - k0 && !same; k++)
+        ai[k] = sm[k] > 0 ? (int16_t) (fminf(sm[k], 0.85f) * 256) : 0;
       const int xa = std::max<int>(c.x, k0 * s), xb = std::min<int>(c.x + c.w - 1, k1 * s + s - 1);
       for (int x = xa; x <= xb; x++) {
         uint32_t col = marks_rgb(M, x, y, donut_rgb(G, x, y));
-        const float al = sm[x / s - k0];
+        const int al = ai[x / s - k0];
         if (al > 0)
-          col = mixc(col, 0xE4E4E8, (int) (fminf(al, 0.85f) * 256));
+          col = mixc(col, 0xE4E4E8, al);
         p.px[y * p.stride + x] = rgb565(col);
       }
     }
