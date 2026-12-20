@@ -2392,12 +2392,12 @@
  {
   "file": "panel/nascar-caution-128x64.png",
   "alt": "NASCAR running order under caution, the band yellow and the cars nose to tail",
-  "shows": "Martinsville and Caution L143 on a yellow band, the leading cars nose to tail on the track at the left, the order with maker bars on the right.",
+  "shows": "Martinsville and Caution on a yellow band, the leading cars nose to tail on the track at the left, the order with maker bars on the right.",
   "kind": "still",
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 2982,
+  "bytes": 2970,
   "differs": "Past events from the test fixtures; labels drawn with the panel's fonts.",
   "source": "make -C tests review",
   "for": [
@@ -2613,7 +2613,7 @@
   "panel": "128x64",
   "width": 512,
   "height": 256,
-  "bytes": 255456,
+  "bytes": 346622,
   "differs": "Stand-in names in the caption; the panel shows the golfer's or driver's own.",
   "source": "make -C tests review",
   "for": [

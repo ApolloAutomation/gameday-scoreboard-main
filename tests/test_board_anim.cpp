@@ -373,7 +373,7 @@ void test_app_cues() {
   }
 }
 
-// Slow frames across the lamps' changes and the rubber miss nothing
+// Slow frames miss no lamp or rubber
 void test_lights_slow_frames() {
   for (const ScenePlay &play : kCoursePlays) {
     const std::string name = play.play;

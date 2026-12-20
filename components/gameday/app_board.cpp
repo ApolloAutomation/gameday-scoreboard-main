@@ -1388,8 +1388,9 @@ int nascar_feed_flag(const NascarFeed &f, int lap, int laps) {
     return -1;
   switch (f.flag) {
     case 1:
-    case 4:
       return 0;
+    case 4:
+      return 'C';  // the finish: no green
     case 2:
       return 'Y';
     case 3:
@@ -1480,6 +1481,7 @@ bool NascarApp::request(int64_t now, AppRequest &out) {
   // A flag read given up on counts as failed
   if (this->flag_inflight_)
     this->flag_take_(false, now);
+  this->flag_stale_(now);
   int64_t at = 0, fat = 0;
   const bool espn = this->next_read(now, at) != Read::NONE && at <= now;
   if (espn || !this->flag_due_(now, fat) || fat > now)
@@ -1488,6 +1490,7 @@ bool NascarApp::request(int64_t now, AppRequest &out) {
   out.url = kNascarFeedUrl;
   // Its head alone: the flag, never the cars
   app_header(out, "Range", "bytes=0-" + std::to_string(kNascarFeedHead - 1));
+  out.side = true;
   this->flag_inflight_ = true;
   this->flag_at_ = this->last_any_ = now;
   return true;
@@ -1504,10 +1507,20 @@ bool NascarApp::parse(AppStream &in, int64_t /*now*/) {
 }
 
 void NascarApp::apply(bool ok, int64_t now) {
-  if (this->flag_inflight_)
+  if (this->flag_inflight_) {
     this->flag_take_(ok, now);
-  else
-    BoardApp::apply(ok, now);
+    return;
+  }
+  BoardApp::apply(ok, now);
+  this->flag_stale_(now);
+}
+
+// No word from the feed for 3 minutes
+void NascarApp::flag_stale_(int64_t now) {
+  if (this->flag_ == 0 || now - this->flag_ok_ <= 3 * 60)
+    return;
+  this->flag_ = this->snap_.race.flag = 0;
+  this->cues_.was.flag = this->cue_view_().flag;
 }
 
 void NascarApp::dropped() {
@@ -1524,19 +1537,17 @@ void NascarApp::flag_take_(bool ok, int64_t now) {
   // Backs off to 8 minutes; stale after 3
   this->flag_wait_ = ok ? 30 : (uint16_t) std::min(480, this->flag_wait_ * 2);
   if (f < 0) {
-    if (this->flag_ != 0 && now - this->flag_ok_ > 3 * 60) {
-      this->flag_ = this->snap_.race.flag = 0;
-      this->cues_.was.flag = this->cue_view_().flag;
-    }
+    this->flag_stale_(now);
     return;
   }
-  // A new race or a long gap: taken without a cue
-  const bool quiet = this->p_feed_.race != this->flag_race_ || now - this->flag_ok_ > 3 * 60;
+  // New race, long gap or finish: no cue
+  const bool quiet = this->p_feed_.race != this->flag_race_ || now - this->flag_ok_ > 3 * 60 || f == 'C';
   this->flag_race_ = this->p_feed_.race;
   this->flag_ok_ = now;
-  if ((char) f == this->flag_)
+  const char flag = f == 'C' ? 0 : (char) f;
+  if (flag == this->flag_)
     return;
-  this->flag_ = this->snap_.race.flag = (char) f;
+  this->flag_ = this->snap_.race.flag = flag;
   if (quiet)
     this->cues_.was.flag = this->cue_view_().flag;
   else
@@ -1808,10 +1819,17 @@ bool NascarApp::race_frame_(int w, int h, int64_t now, AppFrame &out) const {
     this->turn_ms_ = race_turn_left(now) * 1000;
   // One panel: the caution's word, its lap left out
   const bool caution = w < 128 && state == kTrackYellow;
-  const std::string status = caution ? "Caution" : f1_fit(nascar_status_text(s), w < 128 ? 12 : (size_t) (w - 2) / 5);
-  const size_t room = w < 128 ? 0 : (size_t) std::max(0, (w - 10 - 5 * (int) status.size()) / 5);
-  race_band(out, w, racing_event_name(s.game_name, room), status, state, s.race.kind == RaceKind::RACE, s.period,
-            s.race.laps);
+  std::string status = caution ? "Caution" : f1_fit(nascar_status_text(s), w < 128 ? 12 : (size_t) (w - 2) / 5);
+  auto room = [w](const std::string &t) {
+    return w < 128 ? (size_t) 0 : (size_t) std::max(0, (w - 10 - 5 * (int) t.size()) / 5);
+  };
+  std::string name = racing_event_name(s.game_name, room(status));
+  // The venue cut short: the caution's lap gives way
+  if (w >= 128 && state == kTrackYellow && name != racing_event_name(s.game_name, 64)) {
+    status = "Caution";
+    name = racing_event_name(s.game_name, room(status));
+  }
+  race_band(out, w, name, status, state, s.race.kind == RaceKind::RACE, s.period, s.race.laps);
   const std::vector<RaceRow> &all = s.race.rows;
   uint32_t colors[kRaceRows];
   uint16_t follow = 0;

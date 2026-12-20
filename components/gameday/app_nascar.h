@@ -20,7 +20,7 @@ struct NascarFeed {
 };
 // The head's numbers; false without a flag_state
 bool nascar_feed_head(const char *s, size_t n, NascarFeed &out);
-// 'Y', 'R' or 0; -1 for another race
+// 'Y', 'R', 0 green, 'C' finished; -1 none
 int nascar_feed_flag(const NascarFeed &f, int lap, int laps);
 
 class NascarApp final : public BoardApp {
@@ -87,6 +87,7 @@ class NascarApp final : public BoardApp {
   // The flag read's time, while a race runs
   bool flag_due_(int64_t now, int64_t &at) const;
   void flag_take_(bool ok, int64_t now);
+  void flag_stale_(int64_t now);
   RaceExt ext_, p_ext_;
   NascarFeed p_feed_;
   int64_t flag_at_{0}, flag_ok_{0};

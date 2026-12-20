@@ -436,7 +436,7 @@ MEDIA = [
       "lb"),
     R("nascar_caution_live_128x64.png", "nascar-caution-128x64",
       "NASCAR running order under caution, the band yellow and the cars nose to tail",
-      "Martinsville and Caution L143 on a yellow band, the leading cars nose to tail on the track at the left, "
+      "Martinsville and Caution on a yellow band, the leading cars nose to tail on the track at the left, "
       "the order with maker bars on the right.", N + "#What it shows", "lb"),
     # Creator Stats: cards, turns and a key problem
     R("creators_0_128x64.png", "creator-stats-128x64", "Creator Stats: a YouTube channel's subscribers and views",
