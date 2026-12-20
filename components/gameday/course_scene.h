@@ -19,6 +19,7 @@ void course_draw(Px565 &p, const Scene &sc, uint32_t t);
 struct CoursePose {
   int16_t x{-1}, y{-1};  // ball or leading car, top left
   int16_t x2{-1};        // the other car
+  int16_t deg{0};        // NASCAR's donuts: degrees turned
   bool shown{false};
 };
 CoursePose course_pose(const Scene &sc, uint32_t t);

@@ -1,9 +1,12 @@
 // The NASCAR display: its parse extras, reads, picks and cards.
 #include <ArduinoJson.h>
 
+#include <algorithm>
+#include <climits>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "app_nascar.h"
 #include "board_app_check.h"
@@ -54,11 +57,40 @@ std::string live_body(int lap, const char *name = "STATUS_IN_PROGRESS", const ch
   return out;
 }
 
+// NASCAR's live feed's head, as its Range read returns it
+std::string feed_head(int lap, int flag, int race = 5632, int laps = 500) {
+  std::string s = "{\"lap_number\":" + std::to_string(lap) + ",\"elapsed_time\":2739.125,\"flag_state\":" +
+                  std::to_string(flag) + ",\"race_id\":" + std::to_string(race) + ",\"laps_in_race\":" +
+                  std::to_string(laps) + ",\"laps_to_go\":" + std::to_string(laps - lap) +
+                  ",\"vehicles\":[{\"average_restart_speed\":159.839,\"average_running_position\":6.769,\"av";
+  s.resize(kNascarFeedHead, 'x');
+  return s;
+}
+
+// Every read due now, and their cues
+std::vector<AppCue> settle_cues(NascarApp &a, int64_t now, Net &net) {
+  std::vector<AppCue> out;
+  for (int i = 0; i < 10 && a.poll_ms(now) == 0 && serve(a, now, net); i++) {
+    AppCue c;
+    if (a.cue(c))
+      out.push_back(c);
+  }
+  return out;
+}
+
 Net nascar_net(const std::string &header) {
   Net n;
   n.bodies["scoreboard/header"] = header;
   n.bodies["dates="] = slurp("fixtures/racing_calendar_nascar_2026.json");
+  n.bodies["cf.nascar.com/live/feeds/live-feed.json"] = feed_head(143, 1);
   return n;
+}
+
+size_t espn_reads(const Net &n) {
+  size_t k = 0;
+  for (const std::string &u : n.asked)
+    k += u.find("espn.com") != std::string::npos ? 1 : 0;
+  return k;
 }
 
 void check_cards(const NascarApp &a, int64_t now, const char *what) {
@@ -161,7 +193,7 @@ void test_live() {
   Net net = nascar_net(live_body(143));
   int64_t now = at("2026-11-01T21:00:00Z");
   settle(a, now, net);
-  NCHECK(net.asked.size() == 1 && net.asked[0].find("league=nascar-premier") != std::string::npos, "one header read");
+  NCHECK(espn_reads(net) == 1 && net.asked[0].find("league=nascar-premier") != std::string::npos, "one header read");
   const int64_t start = a.snap().race.race_epoch;
   NCHECK(start > 0 && now > start && now < start + 5 * 3600, "the race's start: %lld", (long long) start);
   NCHECK(a.busy(now), "busy while the race runs");
@@ -328,9 +360,9 @@ void test_cues() {
     net.bodies["scoreboard/header"] = body;
     for (int i = 0; i < 20; i++) {
       t += 31;
-      const size_t was = net.asked.size();
+      const size_t was = espn_reads(net);
       settle(a, t, net);
-      if (net.asked.size() != was)
+      if (espn_reads(net) != was)
         return;
     }
   };
@@ -357,6 +389,334 @@ void test_cues() {
   NCHECK(b.cue(c) && c.say == "GREEN FLAG", "then the green flag");
 }
 
+// NASCAR's own feed: what its head says
+void test_feed_head() {
+  NascarFeed f;
+  // Off season, as the feed reads between races
+  const char *off = "{\"lap_number\":0,\"elapsed_time\":0,\"flag_state\":9,\"race_id\":-1,\"laps_in_race\":0,"
+                    "\"laps_to_go\":0,\"vehicles\":[],\"run_id\":-1,\"run_name\":null,\"series_id\":0,";
+  NCHECK(nascar_feed_head(off, strlen(off), f) && f.flag == 9 && f.race == -1 && f.lap == 0 && f.laps == 0,
+         "the off season's head: %d %d", f.flag, (int) f.race);
+  NCHECK(nascar_feed_flag(f, 0, 0) == -1, "no race: no flag");
+  // The 2026 final's head, cut where the Range stops
+  const char *fin = "{\"lap_number\":267,\"elapsed_time\":10798,\"flag_state\":9,\"race_id\":5601,"
+                    "\"laps_in_race\":267,\"laps_to_go\":0,\"vehicles\":[{\"average_restart_speed\":159.8";
+  NCHECK(nascar_feed_head(fin, strlen(fin), f) && f.race == 5601 && f.lap == 267 && f.laps == 267 && f.flag == 9,
+         "a race's head");
+  NCHECK(!nascar_feed_head("{\"lap_number\":3,", 15, f) && !nascar_feed_head("", 0, f), "no flag_state: nothing");
+  const std::string head = feed_head(143, 2);
+  NCHECK(head.size() == kNascarFeedHead && nascar_feed_head(head.data(), head.size(), f) && f.flag == 2,
+         "a full head");
+  // flag_state codes, as NASCAR's feed sends them
+  const int want[10] = {-1, 0, 'Y', 'R', 'C', -1, -1, -1, -1, -1};
+  for (int k = 0; k < 10; k++) {
+    nascar_feed_head(feed_head(143, k).c_str(), kNascarFeedHead, f);
+    NCHECK(nascar_feed_flag(f, 143, 500) == want[k], "flag_state %d", k);
+  }
+  nascar_feed_head(feed_head(143, 2).c_str(), kNascarFeedHead, f);
+  NCHECK(nascar_feed_flag(f, 140, 500) == 'Y' && nascar_feed_flag(f, 0, 0) == -1 && nascar_feed_flag(f, 175, 500) == -1,
+         "ESPN's lap a little behind, not far");
+  NCHECK(nascar_feed_flag(f, 143, 250) == -1 && nascar_feed_flag(f, 143, 505) == 'Y' && nascar_feed_flag(f, 143, 0) == 'Y',
+         "another series' race is refused");
+  nascar_feed_head(feed_head(143, 2, -1).c_str(), kNascarFeedHead, f);
+  NCHECK(nascar_feed_flag(f, 143, 500) == -1, "no race id");
+}
+
+// A feed caution: band, track and cue
+void test_feed_flag() {
+  NascarApp a;
+  Net net = nascar_net(live_body(143));
+  int64_t t = at("2026-11-01T21:00:00Z");
+  settle(a, t, net);
+  NCHECK(net.asked.size() == 2 && net.asked[1] == kNascarFeedUrl && a.flag() == 0, "the header, then the flag");
+  AppRequest rq;
+  NCHECK(!a.request(t, rq), "nothing more now");
+  NCHECK(a.request(t + 31, rq) && rq.url.find("espn.com") != std::string::npos && !rq.side, "the header first");
+  a.apply(read_body(a, body_for(net, rq.url), t + 31), t + 31);
+  NCHECK(a.request(t + 31, rq) && rq.url == kNascarFeedUrl && rq.headers.size() == 1 &&
+             rq.headers[0].name == "Range" && rq.headers[0].value == "bytes=0-255" && rq.side,
+         "then the flag's head alone, a side read");
+  NCHECK(a.failed(false) && !a.share(League::NASCAR), "its own failure, no share meanwhile");
+  net.bodies["cf.nascar.com"] = feed_head(144, 2);
+  net.bodies.erase("cf.nascar.com/live/feeds/live-feed.json");
+  a.apply(read_body(a, body_for(net, rq.url), t + 31), t + 31);
+  NCHECK(!a.failed(false), "an ESPN read's failure isn't");
+  AppCue c;
+  NCHECK(a.flag() == 'Y' && a.cue(c) && c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveYellow &&
+             c.say == "CAUTION" && c.score == "LAP 143" && (c.args.flags & kAnimOpen) == 0,
+         "the caution: %s %s", c.say.c_str(), c.score.c_str());
+  t += 31;
+  AppFrame f;
+  a.frame(128, 64, t, f);
+  NCHECK(text_at(f, "Caution") != nullptr && text_at(f, "Martinsville") != nullptr &&
+             f.fills[0].color == race_band_look(kTrackYellow, true).fill && (f.sky.race & kTrackState) == kTrackYellow,
+         "the band amber, the cars bunched, the venue whole");
+  AppFrame wide;
+  a.frame(192, 64, t, wide);
+  NCHECK(text_at(wide, "Caution L143") != nullptr && text_at(wide, "Martinsville") != nullptr, "wider: the lap too");
+  NCHECK(f.ticker.find("yellow flag") != std::string::npos, "the ticker says so: %s", f.ticker.c_str());
+  // Reads over a span, and their cues
+  auto run = [&](int64_t until) {
+    std::vector<AppCue> all;
+    for (; t < until; t++)
+      for (AppCue &k : settle_cues(a, t, net))
+        all.push_back(k);
+    return all;
+  };
+  std::vector<AppCue> got = run(t + 40);
+  NCHECK(a.flag() == 'Y' && a.snap().race.flag == 'Y' && got.empty(), "kept through the header");
+  // Green inside 90 s of the caution: the band alone
+  net.bodies["cf.nascar.com"] = feed_head(149, 1);
+  got = run(t + 40);
+  NCHECK(a.flag() == 0 && got.empty(), "green under 90 s: the band only (%d cues)", (int) got.size());
+  a.frame(128, 64, t, f);
+  NCHECK(text_at(f, "Lap 143/500") != nullptr && (f.sky.race & kTrackState) == kTrackGreen, "back to green");
+  net.bodies["cf.nascar.com"] = feed_head(160, 2);
+  got = run(t + 100);
+  NCHECK(a.flag() == 'Y' && got.size() == 1 && got[0].args.dist == kWaveYellow, "the next caution");
+  net.bodies["cf.nascar.com"] = feed_head(166, 1);
+  got = run(t + 100);
+  NCHECK(a.flag() == 0 && got.size() == 1 && got[0].args.dist == kWaveGreen && got[0].say == "GREEN FLAG",
+         "green after 90 s");
+  // The feed's red flag, then the restart
+  net.bodies["cf.nascar.com"] = feed_head(165, 3);
+  got = run(t + 40);
+  NCHECK(a.flag() == 'R' && got.size() == 1 && got[0].args.dist == kWaveRed && got[0].say == "RED FLAG",
+         "a red flag from the feed");
+  net.bodies["cf.nascar.com"] = feed_head(166, 2);
+  got = run(t + 40);
+  NCHECK(a.flag() == 'Y', "yellow under the red");
+  // Failing: backs off, then the caution goes stale quietly
+  net.bodies.erase("cf.nascar.com");
+  const size_t before = net.asked.size();
+  got = run(t + 6 * 60);
+  size_t feeds = 0;
+  for (size_t k = before; k < net.asked.size(); k++)
+    feeds += net.asked[k] == kNascarFeedUrl ? 1 : 0;
+  NCHECK(feeds >= 3 && feeds <= 5 && a.flag() == 0 && got.empty(), "backed off (%d reads), then stale: no cue",
+         (int) feeds);
+  // A different race id comes back quietly
+  net.bodies["cf.nascar.com"] = feed_head(150, 2, 5700);
+  got = run(t + 10 * 60);
+  NCHECK(a.flag() == 'Y' && got.empty(), "a feed taken afresh: no cue (%d)", (int) got.size());
+  // No flag reads off the race
+  NascarApp b;
+  Net fin = nascar_net(slurp("fixtures/racing_header_nascar_final.json"));
+  fin.bodies["cf.nascar.com"] = feed_head(500, 2);
+  settle(b, at("2026-11-02T03:00:00Z"), fin);
+  for (const std::string &u : fin.asked)
+    NCHECK(u.find("nascar.com") == std::string::npos, "no feed after the race: %s", u.c_str());
+  NCHECK(b.flag() == 0 && b.snap().race.flag == 0, "no flag");
+}
+
+// The finish under caution or red: no green flag
+void test_feed_finish() {
+  for (const int under : {2, 3}) {
+    NascarApp a;
+    Net net = nascar_net(live_body(498));
+    int64_t t = at("2026-11-01T21:00:00Z");
+    net.bodies["cf.nascar.com/live/feeds/live-feed.json"] = feed_head(498, 1);
+    settle(a, t, net);
+    net.bodies["cf.nascar.com/live/feeds/live-feed.json"] = feed_head(498, under);
+    std::vector<AppCue> got;
+    for (const int64_t end = t + 200; t < end; t++)
+      for (AppCue &k : settle_cues(a, t, net))
+        got.push_back(k);
+    NCHECK(a.flag() == (under == 2 ? 'Y' : 'R') && got.size() == 1, "under %d: its cue", under);
+    net.bodies["cf.nascar.com/live/feeds/live-feed.json"] = feed_head(500, 4);
+    got.clear();
+    for (const int64_t end = t + 200; t < end; t++)
+      for (AppCue &k : settle_cues(a, t, net))
+        got.push_back(k);
+    NCHECK(a.flag() == 0 && a.snap().race.flag == 0, "under %d, then checkered: the flag down", under);
+    bool green = false;
+    for (const AppCue &k : got)
+      green = green || k.args.dist == kWaveGreen;
+    NCHECK(!green, "under %d, then checkered: no green flag (%d cues)", under, (int) got.size());
+  }
+}
+
+// As start_app_job_ and apply_app_job_ schedule, a second a pass
+struct Sched {
+  NascarApp &a;
+  Net &net;
+  Sched(NascarApp &app, Net &n) : a(app), net(n) {}
+  int espn_status{200};  // ESPN's answer; 200 serves the body
+  uint32_t retry_ms{0};  // a refusal's Retry-After
+  HostWait w;             // ESPN's host
+  Backoff espn_run;       // Game Day's ESPN wait
+  uint32_t espn_since{0}, espn_ms{0}, last_ms{0}, rnd{7}, drawn_ms{0}, redraw{0};
+  size_t espn{0}, feed{0}, side_touched{0};
+  int64_t feed_ok{0};  // the last flag read's time
+  std::vector<int64_t> espn_at;
+  std::vector<AppCue> cues;
+  AppFrame f;
+
+  void draw(int64_t t, uint32_t ms) {
+    f = AppFrame{};
+    a.frame(192, 64, t, f);
+    drawn_ms = ms;
+    redraw = a.redraw_ms();
+  }
+  void pass(int64_t t, uint32_t ms) {
+    if (drawn_ms == 0 || ms - drawn_ms >= redraw)
+      draw(t, ms);
+    const uint32_t wait = espn_ms != 0 && ms - espn_since < espn_ms ? espn_ms - (ms - espn_since) : 0;
+    app_env().espn_wait_ms = wait;
+    AppRequest rq;
+    if (!app_read_due(a, true, false, w, wait, last_ms, ms, t) || !a.request(t, rq))
+      return;
+    last_ms = ms | 1;
+    net.asked.push_back(rq.url);
+    const bool from_espn = rq.url.find("espn.com") != std::string::npos;
+    std::string body = body_for(net, rq.url);
+    if (from_espn && espn_status != 200)
+      body.clear();
+    const int status = !body.empty() ? 200 : from_espn ? espn_status : 500;
+    const bool refused = is_throttle_status(status);
+    const bool ok = !body.empty() && read_body(a, body, t);
+    (from_espn ? espn : feed)++;
+    if (from_espn)
+      espn_at.push_back(t);
+    else if (ok)
+      feed_ok = t;
+    a.ended(AppResult{status, refused, refused ? retry_ms : 0});
+    const HostWait before = w;
+    if (ok && !rq.side) {
+      w.clear();
+    } else if (!ok && !rq.side) {
+      if (refused && app_refused_espn(rq.url, status) && wait == 0) {
+        espn_ms = espn_run.fail(true, retry_ms, rnd);
+        espn_since = ms;
+      }
+      rnd = rnd * 1664525u + 1013904223u;
+      app_read_failed(&a, w, refused, retry_ms, rnd, ms);
+    }
+    if (rq.side && (w.run.streak != before.run.streak || w.wait_ms != before.wait_ms))
+      side_touched++;
+    a.apply(ok, t);
+    AppCue c;
+    if (a.cue(c))
+      cues.push_back(c);
+    draw(t, ms);
+  }
+  // Passes until the band is green; its time
+  int64_t run_until_green(int64_t &t, uint32_t &ms, int64_t span) {
+    const int64_t end = t + span;
+    for (; t < end && (f.sky.race & kTrackState) != kTrackGreen; t++, ms += 1000)
+      pass(t, ms);
+    return t;
+  }
+};
+
+bool waves_green(const std::vector<AppCue> &all) {
+  for (const AppCue &c : all)
+    if (c.args.kind == AnimKind::RACE_FLAG && c.args.dist == kWaveGreen)
+      return true;
+  return false;
+}
+
+// ESPN failing or refusing under caution: the band still clears
+void test_feed_espn_down() {
+  struct Case {
+    const char *what;
+    int status;
+    uint32_t retry_ms;
+  };
+  for (const Case &k : {Case{"500s", 500, 0}, Case{"429s, 10 minutes each", 429, 600000}}) {
+    NascarApp a;
+    Net net = nascar_net(live_body(143));
+    net.bodies["cf.nascar.com/live/feeds/live-feed.json"] = feed_head(143, 2);
+    Sched s(a, net);
+    int64_t t = at("2026-11-01T21:00:00Z");
+    uint32_t ms = 1000;
+    for (const int64_t end = t + 40; t < end; t++, ms += 1000)
+      s.pass(t, ms);
+    NCHECK(a.flag() == 'Y' && (s.f.sky.race & kTrackState) == kTrackYellow && s.feed >= 1,
+           "%s: the caution on screen", k.what);
+    // ESPN goes; the feed's caution its last word
+    s.espn_status = k.status;
+    s.retry_ms = k.retry_ms;
+    net.bodies.erase("cf.nascar.com/live/feeds/live-feed.json");
+    const size_t espns = s.espn;
+    s.cues.clear();
+    s.run_until_green(t, ms, 60 * 60);
+    // Stale after 3 minutes, redrawn then
+    const int64_t last = s.feed_ok;
+    NCHECK((s.f.sky.race & kTrackState) == kTrackGreen && t - last > 3 * 60 && t - last <= 3 * 60 + 2 &&
+               text_at(s.f, "Caution L143") == nullptr && s.f.ticker.find("yellow flag") == std::string::npos,
+           "%s: cleared %d s after the last read", k.what, (int) (t - last));
+    NCHECK(!waves_green(s.cues), "%s: gone stale, no green flag", k.what);
+    NCHECK(s.side_touched == 0, "%s: no side read moved ESPN's wait", k.what);
+    if (k.status == 429)
+      NCHECK(s.espn_ms >= 600000 && s.espn - espns == 1, "%s: Game Day waits %u s, %d ESPN reads", k.what,
+             s.espn_ms / 1000, (int) (s.espn - espns));
+  }
+  // The device page too, with nothing drawn
+  NascarApp b;
+  Net net = nascar_net(live_body(143));
+  net.bodies["cf.nascar.com/live/feeds/live-feed.json"] = feed_head(143, 2);
+  int64_t t = at("2026-11-01T21:00:00Z");
+  settle(b, t, net);
+  JsonDocument d;
+  b.state(d.to<JsonObject>(), t + 60);
+  NCHECK(std::string(d["status"] | "").find("yellow flag") != std::string::npos, "the page: under caution");
+  JsonDocument e;
+  b.state(e.to<JsonObject>(), t + 3 * 60 + 1);
+  NCHECK(std::string(e["status"] | "").find("yellow flag") == std::string::npos && b.flag() == 0,
+         "the page: gone stale: %s", (const char *) (e["status"] | ""));
+}
+
+// Flag reads leave ESPN's own reads and backoff alone
+void test_feed_espn_timing() {
+  NascarApp a;
+  Net net = nascar_net(live_body(143));
+  Sched s(a, net);
+  int64_t t = at("2026-11-01T21:00:00Z");
+  uint32_t ms = 1000;
+  for (const int64_t end = t + 10 * 60; t < end; t++, ms += 1000)
+    s.pass(t, ms);
+  int lo = INT32_MAX, hi = 0;
+  for (size_t i = 1; i < s.espn_at.size(); i++) {
+    lo = std::min(lo, (int) (s.espn_at[i] - s.espn_at[i - 1]));
+    hi = std::max(hi, (int) (s.espn_at[i] - s.espn_at[i - 1]));
+  }
+  NCHECK(s.feed >= 15 && s.espn >= 18 && lo >= 29 && hi <= 32, "ESPN every %d-%d s beside %d flag reads", lo, hi,
+         (int) s.feed);
+  // ESPN failing: its backoff grows under the flag reads
+  s.espn_status = 500;
+  uint8_t most = 0;
+  for (const int64_t end = t + 10 * 60; t < end; t++, ms += 1000) {
+    s.pass(t, ms);
+    most = std::max(most, s.w.run.streak);
+  }
+  NCHECK(most >= 3 && s.w.run.streak == most && s.side_touched == 0, "streak %d, kept through flag reads", (int) most);
+  s.espn_status = 200;
+  for (const int64_t end = t + 5 * 60; t < end; t++, ms += 1000)
+    s.pass(t, ms);
+  NCHECK(s.w.run.streak == 0 && a.fails() == 0, "an ESPN read clears it");
+}
+
+// ESPN's own flag for NASCAR is never taken
+void test_espn_flag_ignored() {
+  for (const char *fl : {"YELLOW", "CAUTION", "RED"}) {
+    JsonDocument doc;
+    deserializeJson(doc, live_body(143));
+    doc["sports"][0]["leagues"][0]["events"][0]["fullStatus"]["flag"] = fl;
+    std::string body;
+    serializeJson(doc, body);
+    NascarApp a;
+    Net net = nascar_net(body);
+    net.bodies["cf.nascar.com/live/feeds/live-feed.json"] = feed_head(143, 1);
+    settle(a, at("2026-11-01T21:00:00Z"), net);
+    AppFrame f;
+    a.frame(192, 64, at("2026-11-01T21:00:00Z"), f);
+    NCHECK(a.snap().valid && a.flag() == 0 && a.snap().race.flag == 0 && (f.sky.race & kTrackState) == kTrackGreen &&
+               text_at(f, "Lap 143/500") != nullptr,
+           "ESPN's %s: green", fl);
+  }
+}
+
 // Board team NASCAR too: one header read per poll.
 void test_shared_read() {
   NascarApp a;
@@ -373,7 +733,7 @@ void test_shared_read() {
     }
     AppRequest rq;
     if (a.request(t, rq)) {
-      own++;
+      own += rq.url == kNascarFeedUrl ? 0 : 1;
       a.apply(read_body(a, body_for(net, rq.url), t), t);
     }
   }
@@ -384,18 +744,27 @@ void test_shared_read() {
   NCHECK(a.share(League::NASCAR), "taken by the board's next read");
   NCHECK(read_body(a, body, t0 + 601), "parsed with the follow");
   a.apply(true, t0 + 601);
-  NCHECK(a.ext().follow_x[0].id == kDillon && a.poll_ms(t0 + 601) != 0, "their row, no read of its own");
+  AppRequest fq;
+  NCHECK(a.ext().follow_x[0].id == kDillon && (!a.request(t0 + 601, fq) || fq.url == kNascarFeedUrl),
+         "their row, no read of its own");
+  if (!fq.url.empty())
+    a.apply(read_body(a, body_for(net, fq.url), t0 + 601), t0 + 601);
   // A dropped share leaves it to read itself
   NCHECK(a.share(League::NASCAR) && !a.share(League::NASCAR), "one at a time");
   a.dropped();
   // Game Day stops: its own read within half a poll more
   int64_t t = t0 + 602;
   AppRequest rq;
-  while (t < t0 + 700 && !a.request(t, rq))
-    t++;
+  for (; t < t0 + 700; t++) {
+    if (!a.request(t, rq))
+      continue;
+    if (rq.url != kNascarFeedUrl)
+      break;
+    a.apply(read_body(a, body_for(net, rq.url), t), t);
+  }
   NCHECK(t >= t0 + 601 + 30 && t <= t0 + 601 + 45, "own read %d s on", (int) (t - t0 - 601));
   a.apply(read_body(a, body_for(net, rq.url), t), t);
-  NCHECK(a.poll_ms(t) == 30000, "back to its own poll: %u", a.poll_ms(t));
+  NCHECK(a.poll_ms(t) <= 30000 && a.poll_ms(t) > 0, "back to its own poll: %u", a.poll_ms(t));
 }
 
 }  // namespace
@@ -409,6 +778,12 @@ int run_app_nascar_tests(int &total_checks) {
   test_set();
   test_shared_read();
   test_cues();
+  test_feed_head();
+  test_feed_flag();
+  test_feed_finish();
+  test_feed_espn_down();
+  test_feed_espn_timing();
+  test_espn_flag_ignored();
   app_env() = AppEnv{};
   total_checks += checks;
   printf("nascar display: %d checks, %d failures\n", checks, failures);

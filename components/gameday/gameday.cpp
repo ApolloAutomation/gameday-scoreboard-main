@@ -3463,7 +3463,8 @@ std::shared_ptr<http_request::HttpContainer> GamedayComponent::open_(const std::
     ESP_LOGW(TAG, "Request failed: %s", url.c_str());
     return nullptr;
   }
-  if (container->status_code != 200) {
+  // 206: the part a display's Range asked for
+  if (container->status_code != 200 && container->status_code != 206) {
     ESP_LOGW(TAG, "HTTP %d for %s", container->status_code, url.c_str());
     if (::espn::is_throttle_status(container->status_code)) {
       // Worker task: the job is this task's until it reports done.
@@ -6748,6 +6749,11 @@ void GamedayComponent::espn_refused_(uint32_t retry_after_ms) {
 
 // Also for a worker given up on.
 void GamedayComponent::app_failed_(::espn::Display d, uint32_t took_ms) {
+  // A side read backs off itself
+  if (this->job_.app_req.side) {
+    ESP_LOGW(TAG, "%s: side read failed", ::espn::display_name(d));
+    return;
+  }
   // One owner's slow server isn't the display's time
   if (!this->job_.app_req.own_host)
     this->app_times_.took(d, took_ms, false);
@@ -6781,8 +6787,10 @@ void GamedayComponent::apply_app_job_() {
   a->ended(h.read ? ::espn::AppResult{this->host_status_[(size_t) src].load(), h.throttled, h.retry_after_ms}
                   : ::espn::AppResult{});
   if (j.app_ok) {
-    this->app_times_.took(d, j.took_ms, true);
-    this->host_wait_[(size_t) src].clear();
+    if (!j.app_req.side) {
+      this->app_times_.took(d, j.took_ms, true);
+      this->host_wait_[(size_t) src].clear();
+    }
   } else {
     this->app_failed_(d, j.took_ms);
   }

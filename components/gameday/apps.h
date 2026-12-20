@@ -485,6 +485,8 @@ struct AppRequest {
   bool no_redirect{false};  // a redirect is the answer
   // A host the owner named: short, capped, untimed
   bool own_host{false};
+  // Another host's small read: untimed, no host wait
+  bool side{false};
 };
 
 // One copy of each, shared by every display.

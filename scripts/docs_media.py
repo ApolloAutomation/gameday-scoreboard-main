@@ -434,6 +434,10 @@ MEDIA = [
     R("nascar_live_256x64.png", "nascar-track-256x64", "NASCAR running order and a wide track across four panels",
       "The full table with maker bars on the left, laps led as bars, the track on the last panel.", N + "#What it shows",
       "lb"),
+    R("nascar_caution_live_128x64.png", "nascar-caution-128x64",
+      "NASCAR running order under caution, the band yellow and the cars nose to tail",
+      "Martinsville and Caution on a yellow band, the leading cars nose to tail on the track at the left, "
+      "the order with maker bars on the right.", N + "#What it shows", "lb"),
     # Creator Stats: cards, turns and a key problem
     R("creators_0_128x64.png", "creator-stats-128x64", "Creator Stats: a YouTube channel's subscribers and views",
       "YouTube 1/4, @examplechannel, 2.42M subscribers and 123M views, the ticker along the bottom.",
@@ -465,8 +469,10 @@ MEDIA = [
       G + "#Animations", "lb"),
     R("anim_nascarpass_128x64_named.gif", "nascar-anim-pass-128x64", "NASCAR new leader animation on a 128x64 panel",
       "NEW LEADER: the second car drafts, pulls out and slingshots past.", N + "#Animations", "course"),
-    R("anim_nascarwin_128x64_named.gif", "nascar-anim-win-128x64", "NASCAR winner animation on a 128x64 panel",
-      "WINNER!: a burnout in smoke, the checkered flag waving, then confetti.", N + "#Animations", "course"),
+    R("anim_nascarwin_128x64_named.gif", "nascar-anim-win-128x64",
+      "NASCAR winner doing donuts in tire smoke on a 128x64 panel",
+      "WINNER!: seen from above, the car spins two and a half donuts in tire smoke, laying rings of rubber, "
+      "then confetti.", N + "#Animations", "course"),
     R("nascar_follow_128x64.gif", "nascar-scene-128x64", "NASCAR display Following card with the track under it",
       "Following and Lap 143/500 over Martinsville, the cars going round and #10 beside it.", N + "#Animations", "lb"),
     R("f1_constructors_128x64.png", "f1-standings-chips-128x64", "F1 constructors' standings with team chips",
