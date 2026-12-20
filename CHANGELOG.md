@@ -15,6 +15,18 @@ bullet, or a plain line between the heading and the bullets when a release
 needs a better one. Panels link to their release's section there. It starts
 at v2026.10.1, the first release from Apollo Automation.
 
+## v2026.12.7
+
+The NASCAR display shows cautions from NASCAR's own live timing, and the NASCAR winner's car does donuts in tire smoke.
+
+- Under caution the NASCAR running order's band turns yellow with "Caution" and the lap, like "Caution L143", the cars on the track bunch up nose to tail behind the leader, and the ticker says "yellow flag". When the race goes green again the band does too, and a red flag turns it red with "Red flag". See [Cautions](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/racing/#what-it-shows).
+- With **Animations** on, a yellow flag waves under **CAUTION** and the lap when a race goes under caution, the green flag waves when racing resumes, and NASCAR's own timing can play the red flag on a stoppage before ESPN says so. See [Animations](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/racing/#animations).
+- ESPN doesn't send NASCAR's flag, so it comes from NASCAR's own live timing, with no account or key. The panel reads it, a few hundred bytes every 30 seconds, only while a race is on. See [How often it reads](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/racing/#how-often-it-reads).
+- The caution has not yet been seen through a live race, so the first races may show some quirks.
+- The NASCAR winner's car, seen from above, does donuts in tire smoke on the frontstretch, leaving rings of rubber, then confetti falls. F1's winner keeps its burnout.
+- **Try it** in the NASCAR card adds **Yellow flag**, so it plays **New leader**, **Winner**, **Yellow flag**, **Green flag** and **Red flag**. See [The Golf and NASCAR cards](https://apolloautomation.github.io/gameday-scoreboard-main/docs/using/device-page/#the-golf-and-nascar-cards).
+- Updating keeps your team, favorites and every other setting.
+
 ## v2026.12.6
 
 A panel you switch off now stays off through a restart, an update or a crash.
